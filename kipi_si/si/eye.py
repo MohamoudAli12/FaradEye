@@ -2,6 +2,12 @@
 
 **Patterns.** PRBS7 to PRBS31 from their standard LFSRs.
 
+**Modulation.** NRZ sends 0 or 1 a symbol; PAM-M sends one of M equally spaced levels
+0, 1/(M−1), …, 1 (PAM4 two bits a symbol, Gray coded; PAM3 three bits on two symbols).
+The UI is a symbol's. A PAM-M eye has M − 1 eyes stacked one over another; the
+statistical eye finds each one's edges at the BER and reports the worst
+(:attr:`EyeResult.sub_eyes` holds them all).
+
 **Linear eyes.** A linear channel's received waveform is its pulse response p(t) (the
 response to one bit) superposed bit by bit: v(t) = Σ_n b_n·p(t − nT). The waveform eye
 folds a PRBS's waveform on the UI. The **statistical eye** (StatEye's method) takes the
@@ -32,6 +38,23 @@ from typing import List, Optional, Sequence, Tuple
 import numpy as np
 
 PRBS_TAPS = {7: (7, 6), 9: (9, 5), 11: (11, 9), 15: (15, 14), 23: (23, 18), 31: (31, 28)}
+
+
+def symbols(bits: np.ndarray, n_levels: int = 2) -> np.ndarray:
+    """``bits`` (0/1) as symbols on ``n_levels`` levels, scaled to 0…1: NRZ the bits
+    themselves; PAM4 each pair Gray coded (00 0, 01 1/3, 11 2/3, 10 1); PAM3 each three
+    bits as two ternary digits (0…7 → 0…8 of 9; the ninth is unused, as in USB4 v2's
+    11b/7t coding's spirit); other levels a bit at a time on the two outer ones."""
+    b = np.asarray(bits, dtype=int)
+    if n_levels == 4:
+        b = b[:len(b) // 2 * 2].reshape(-1, 2)
+        gray = np.array([0, 1, 3, 2])                  # (msb, lsb) → level
+        return gray[2 * b[:, 0] + b[:, 1]] / 3.0
+    if n_levels == 3:
+        b = b[:len(b) // 3 * 3].reshape(-1, 3)
+        v = 4 * b[:, 0] + 2 * b[:, 1] + b[:, 2]
+        return np.stack([v // 3, v % 3], axis=1).ravel() / 2.0
+    return b.astype(float)
 
 
 def prbs(order: int, n_bits: Optional[int] = None, seed: int = 1) -> np.ndarray:
@@ -154,18 +177,27 @@ class EyeResult:
     eq: Equalizer = field(default_factory=Equalizer)
     kind: str = "statistical"
     notes: List[str] = field(default_factory=list)
+    # The modulation's levels (2: NRZ) and, for more than two, each of its eyes from the
+    # bottom one up (this result's own figures are the worst one's).
+    n_levels: int = 2
+    sub_eyes: List["EyeResult"] = field(default_factory=list)
 
 
 def waveform_eye(t: np.ndarray, v: np.ndarray, ui_s: float, t0: float = 0.0,
                  levels: int = 400, phases: int = 512, skip_ui: int = 4,
-                 upsample: int = 8) -> EyeResult:
+                 upsample: int = 8, n_levels: int = 2) -> EyeResult:
     """A waveform eye: the waveform folded on two UIs around the eye's middle (phase 0),
-    drawn as lines (``upsample`` points between samples) so each trace is continuous."""
+    drawn as lines (``upsample`` points between samples) so each trace is continuous.
+    ``n_levels`` > 2: a PAM eye, measured at each of its thresholds, the worst reported."""
     keep = t >= t0 + skip_ui * ui_s
     tt, vv = t[keep] - t0, v[keep]
     ph = ((tt / ui_s) + 0.5) % 2.0 - 0.5
-    res = EyeResult(np.zeros(0), np.zeros(0), np.zeros((0, 0)), kind="waveform")
-    _measure_waveform(res, ph, vv)
+    res = EyeResult(np.zeros(0), np.zeros(0), np.zeros((0, 0)), kind="waveform",
+                    n_levels=n_levels)
+    if n_levels > 2:
+        _measure_pam_waveform(res, ph, vv, n_levels)
+    else:
+        _measure_waveform(res, ph, vv)
     c = res.center_ui
     lo, hi = vv.min(), vv.max()
     pad = 0.08 * (hi - lo + 1e-12)
@@ -185,15 +217,44 @@ def waveform_eye(t: np.ndarray, v: np.ndarray, ui_s: float, t0: float = 0.0,
     d, _, _ = np.histogram2d(ph, vv, bins=[np.append(pr, pr[-1] + dp) - dp / 2,
                                            np.append(lv, lv[-1] + dl) - dl / 2])
     res.phases_ui, res.levels_v, res.density = pr, lv, d
+    for e in res.sub_eyes:                                 # the same phase axis as res
+        e.center_ui = (e.center_ui - c + 0.5) % 1.0 - 0.5
     res.center_ui = 0.0
     return res
 
 
-def _measure_waveform(res: EyeResult, ph: np.ndarray, vv: np.ndarray):
+def _measure_pam_waveform(res: EyeResult, ph: np.ndarray, vv: np.ndarray, m: int):
+    """A PAM-``m`` waveform eye's ``m`` − 1 eyes, each measured between its two levels at
+    its own threshold (the levels' settled values, spaced evenly between the waveform's
+    extremes); ``res`` takes the worst one's figures and the middle eye's centre."""
+    lo, hi = float(vv.min()), float(vv.max())
+    step = (hi - lo) / (m - 1)
+    subs = []
+    for i in range(m - 1):
+        # Its height from the samples of the two levels it lies between only (half a
+        # level either side of them); its crossings from the whole waveform.
+        band = (vv >= lo + (i - 0.5) * step) & (vv <= lo + (i + 1.5) * step)
+        e = EyeResult(np.zeros(0), np.zeros(0), np.zeros((0, 0)), kind="waveform")
+        _measure_waveform(e, ph, vv, lo + (i + 0.5) * step, band)
+        subs.append(e)
+    res.sub_eyes = subs
+    worst = min(subs, key=lambda e: (e.height_v, e.width_ui))
+    res.height_v, res.width_ui = worst.height_v, worst.width_ui
+    res.threshold_v = worst.threshold_v
+    res.center_ui = subs[(m - 1) // 2].center_ui
+
+
+def _measure_waveform(res: EyeResult, ph: np.ndarray, vv: np.ndarray,
+                      thr: Optional[float] = None, band: Optional[np.ndarray] = None):
     """The eye's middle half a UI from its threshold crossings (their circular mean), its
     width between the crossings either side of it and its height there (the inner edges
-    of the samples within 1/128 UI, or half a sample, of it)."""
-    thr = 0.5 * (vv.max() + vv.min())
+    of the samples within 1/128 UI, or half a sample, of it). ``thr``: the threshold
+    (None: halfway between the extremes); ``band``: the samples the height is taken
+    from (None: all)."""
+    if not len(vv):
+        return
+    if thr is None:
+        thr = 0.5 * (vv.max() + vv.min())
     res.threshold_v = thr
     cross = np.flatnonzero(np.diff(np.sign(vv - thr)) != 0)
     cph = np.zeros(0)
@@ -207,6 +268,8 @@ def _measure_waveform(res: EyeResult, ph: np.ndarray, vv: np.ndarray):
     res.center_ui = float(centre)
     step = float(np.median(np.abs(np.diff(ph)))) if len(ph) > 1 else 0.0
     near = np.abs((ph - centre + 0.5) % 1.0 - 0.5) <= max(1 / 128, 0.51 * step)
+    if band is not None:
+        near &= band
     hi = vv[near & (vv > thr)]
     lo = vv[near & (vv <= thr)]
     res.height_v = float(max(hi.min() - lo.max(), 0.0)) if len(hi) and len(lo) else 0.0
@@ -226,10 +289,12 @@ CONTOUR_BERS = (1e-3, 1e-6, 1e-9, 1e-12, 1e-15)
 def statistical_eye(p: Pulse, ber: float = 1e-12, rj_ui: float = 0.0, dj_ui: float = 0.0,
                     noise_v: float = 0.0, levels: int = 1024, eq: Optional[Equalizer] = None,
                     xtalk: Sequence[Pulse] = (), swing: float = 1.0,
-                    phases_per_ui: Optional[int] = None) -> EyeResult:
-    """The statistical eye of NRZ 0/1 through pulse response ``p`` (per unit swing), on
+                    phases_per_ui: Optional[int] = None, n_levels: int = 2) -> EyeResult:
+    """The statistical eye of NRZ 0/1 (``n_levels`` 2) or PAM-M (``n_levels`` M, symbols
+    0, 1/(M−1), …, 1) through pulse response ``p`` (per unit swing), on
     ``phases_per_ui`` phases a UI (the pulse's own sampling if None; more for a smooth
-    plot)."""
+    plot). A PAM eye's figures are its worst eye's; ``sub_eyes`` holds each."""
+    m = max(int(n_levels), 2)
     eq = eq or Equalizer()
     if phases_per_ui and phases_per_ui != p.spui:
         p = resample(p, phases_per_ui)
@@ -248,8 +313,9 @@ def statistical_eye(p: Pulse, ber: float = 1e-12, rj_ui: float = 0.0, dj_ui: flo
     # cancelling each phase's own post-cursor would cancel the previous bit's edge near the
     # crossings and bend the eye there.
     w = dfe_weights(Pulse(p.t, pv, p.ui_s, spui), eq)
-    pdf1 = np.zeros((len(phases), levels))
-    pdf0 = np.zeros((len(phases), levels))
+    # pdfs[j]: the received level's PDF when symbol j (of m, j/(m−1) of the swing) is
+    # sent, at each phase.
+    pdfs = np.zeros((m, len(phases), levels))
     for k, ph in enumerate(phases):
         # Before the pulse's record starts the main cursor is 0 and the bits before it
         # still count (cursors() takes 0 outside the record): a slow line's UI is long
@@ -262,23 +328,48 @@ def statistical_eye(p: Pulse, ber: float = 1e-12, rj_ui: float = 0.0, dj_ui: flo
         if len(w):
             n = min(len(w), len(others) - pre)
             others[pre:pre + n] -= w[:n]
-        isi = _isi_pdf(others, lv, dv)
-        for x in xtalk:              # each aggressor bit moves the victim by ±h/2
-            isi = _convolve_pdf(isi, 0.5 * swing * x.v[ph % spui::spui], lv)
+        isi = _isi_pdf(others, lv, dv, m)
+        for x in xtalk:              # each aggressor symbol moves the victim by ±h/2 (NRZ)
+            isi = _convolve_pdf(isi, swing * x.v[ph % spui::spui], lv, m)
         if noise_v > 0:
             isi = _gauss(isi, noise_v / dv)
-        shift = int(round(h0 / dv))
-        pdf0[k] = isi
-        pdf1[k] = np.roll(isi, shift)
-        if shift > 0:
-            pdf1[k, :shift] = 0
+        for j in range(m):
+            shift = int(round(j * h0 / (m - 1) / dv))
+            pdfs[j, k] = np.roll(isi, shift)
+            if shift > 0:
+                pdfs[j, k, :shift] = 0
+            elif shift < 0:
+                pdfs[j, k, shift:] = 0
     if rj_ui > 0 or dj_ui > 0:
-        pdf0 = _jitter(pdf0, spui, rj_ui, dj_ui)
-        pdf1 = _jitter(pdf1, spui, rj_ui, dj_ui)
-    density = 0.5 * (pdf0 + pdf1)
-    res = EyeResult((phases - main) / spui, lv, density, eq=eq, ber=ber,
-                    main_cursor_v=float(pv[main]))
-    _ber_contour(res, pdf0, pdf1, ber)
+        pdfs = np.stack([_jitter(q, spui, rj_ui, dj_ui) for q in pdfs])
+    density = pdfs.mean(axis=0)
+    ph_ui = (phases - main) / spui
+    res = EyeResult(ph_ui, lv, density, eq=eq, ber=ber, main_cursor_v=float(pv[main]),
+                    n_levels=m)
+    if m == 2:
+        _ber_contour(res, pdfs[0], pdfs[1], ber)
+        return res
+    # Each eye between two adjacent levels; the result's figures are the worst one's.
+    for i in range(m - 1):
+        e = EyeResult(ph_ui, lv, density, eq=eq, ber=ber, main_cursor_v=float(pv[main]),
+                      n_levels=m)
+        _ber_contour(e, pdfs[i], pdfs[i + 1], ber)
+        e.density = None                  # the parent holds it
+        res.sub_eyes.append(e)
+    worst = min(res.sub_eyes, key=lambda e: (e.height_v, e.width_ui))
+    for f in ("ber_contour", "contour_bers", "contours", "bathtub", "vbathtub", "height_v",
+              "width_ui", "center_ui", "threshold_v"):
+        setattr(res, f, getattr(worst, f))
+    # The voltage bathtub across all the thresholds: at each level, the worst eye's
+    # error probability there of the eye it lies in.
+    k = int(np.argmin(np.abs(ph_ui - res.center_ui)))
+    vt = np.full(levels, 0.5)
+    # Eye i lies between levels i and i + 1: the inner levels part their regions.
+    edges = [lv[0] - 1] + [(j + 1) * pv[main] / (m - 1) for j in range(m - 2)] + [lv[-1] + 1]
+    for i, e in enumerate(res.sub_eyes):
+        sel = (lv >= edges[i]) & (lv < edges[i + 1])
+        vt[sel] = e.vbathtub[sel]
+    res.vbathtub = vt
     return res
 
 
@@ -294,9 +385,10 @@ def dfe_weights(p: Pulse, eq: Equalizer, swing: float = 1.0) -> np.ndarray:
 
 
 def dfe_feedback(bits: np.ndarray, p: Pulse, eq: Equalizer, swing: float = 1.0) -> np.ndarray:
-    """What a DFE subtracts from the waveform of ``bits`` (0/1, ``p.spui`` samples a bit)
-    through pulse ``p``: Σ w_k·b[n−k] for bit n, held over the UI centred on its sampling
-    instant (as the statistical eye takes it), the decisions taken as right."""
+    """What a DFE subtracts from the waveform of ``bits`` (0…1: bits, or PAM symbols;
+    ``p.spui`` samples a symbol) through pulse ``p``: Σ w_k·b[n−k] for symbol n, held
+    over the UI centred on its sampling instant (as the statistical eye takes it), the
+    decisions taken as right."""
     n = len(bits) * p.spui
     out = np.zeros(n)
     w = dfe_weights(p, eq, swing)
@@ -345,33 +437,48 @@ def _bin_shifts(c: np.ndarray, dv: float) -> np.ndarray:
     return out
 
 
-def _isi_pdf(c: np.ndarray, lv: np.ndarray, dv: float) -> np.ndarray:
-    """The PDF over levels ``lv`` of Σ b_k·c_k, b_k ∈ {0, 1} equally likely."""
+def _shifted(pdf: np.ndarray, s: int) -> np.ndarray:
+    """``pdf`` moved ``s`` bins up (down if negative), what leaves the range dropped."""
+    if s == 0:
+        return pdf
+    out = np.zeros_like(pdf)
+    if s > 0:
+        out[s:] = pdf[:-s]
+    else:
+        out[:s] = pdf[-s:]
+    return out
+
+
+def _isi_pdf(c: np.ndarray, lv: np.ndarray, dv: float, n_levels: int = 2) -> np.ndarray:
+    """The PDF over levels ``lv`` of Σ a_k·c_k, a_k ∈ {0, 1/(M−1), …, 1} (M =
+    ``n_levels``; NRZ {0, 1}) equally likely."""
     n = len(lv)
+    m = max(int(n_levels), 2)
     pdf = np.zeros(n)
     zero = int(round(-lv[0] / dv))
     pdf[min(max(zero, 0), n - 1)] = 1.0
-    for s in _bin_shifts(c, dv):
+    # A level's step, c/(M−1), in bins; its multiples the other levels.
+    for s in _bin_shifts(np.asarray(c, float) / (m - 1), dv):
         if s == 0:
             continue
-        moved = np.zeros(n)
-        if s > 0:
-            moved[s:] = pdf[:-s]
+        if m == 2:
+            pdf = 0.5 * pdf + 0.5 * _shifted(pdf, s)
         else:
-            moved[:s] = pdf[-s:]
-        pdf = 0.5 * pdf + 0.5 * moved
+            pdf = sum(_shifted(pdf, j * s) for j in range(m)) / m
     return pdf
 
 
-def _convolve_pdf(pdf, cursors_x, lv):
-    """``pdf`` with each of ``cursors_x`` added or taken off, equally likely."""
+def _convolve_pdf(pdf, cursors_x, lv, n_levels: int = 2):
+    """``pdf`` with each of ``cursors_x`` times a symbol of M = ``n_levels`` levels
+    centred on 0 (NRZ ±1/2; PAM4 ±1/2, ±1/6; PAM3 ±1/2, 0) added, each equally likely."""
     dv = lv[1] - lv[0]
-    for s in _bin_shifts(np.abs(np.atleast_1d(cursors_x)), dv):
-        if s == 0:
+    m = max(int(n_levels), 2)
+    # Half a level's step, |c|/(2(M−1)): the levels lie at odd (M even) or even (M odd)
+    # multiples of it either side of 0.
+    for q in _bin_shifts(np.abs(np.atleast_1d(cursors_x)) / (2 * (m - 1)), dv):
+        if q == 0:
             continue
-        a = np.roll(pdf, s)
-        b = np.roll(pdf, -s)
-        pdf = 0.5 * (a + b)
+        pdf = sum(np.roll(pdf, (2 * j - (m - 1)) * q) for j in range(m)) / m
     return pdf
 
 
@@ -464,8 +571,11 @@ def _ber_contour(res: EyeResult, pdf0: np.ndarray, pdf1: np.ndarray, ber: float)
 
 def com(p: Pulse, der: float = 1e-12, rj_ui: float = 0.01, dj_ui: float = 0.05,
         noise_v: float = 0.0, xtalk: Sequence[Pulse] = (), eq: Optional[Equalizer] = None,
-        swing: float = 1.0) -> Tuple[float, float, float]:
-    """(COM dB, As, Ani): the main cursor over the noise at the detector error ratio."""
+        swing: float = 1.0, n_levels: int = 2) -> Tuple[float, float, float]:
+    """(COM dB, As, Ani): the main cursor over the noise at the detector error ratio. For
+    PAM-M (``n_levels`` M) As is half the main cursor's level step, h0/(2(M−1)), and each
+    cursor's symbol one of M levels: PAM4's COM is about 9.5 dB under NRZ's."""
+    m = max(int(n_levels), 2)
     eq = eq or Equalizer()
     pv = p.v * swing
     main = int(np.argmax(pv))
@@ -476,33 +586,39 @@ def com(p: Pulse, der: float = 1e-12, rj_ui: float = 0.01, dj_ui: float = 0.05,
         post = others[3:3 + eq.dfe_taps]
         lim = eq.dfe_limit * abs(a_s)
         others[3:3 + eq.dfe_taps] = post - np.clip(post, -lim, lim)
-    # NRZ ±A/2 symbols: each cursor contributes ±h/2.
+    # Symbols centred on 0, ±1/2 at the outside (NRZ ±A/2): each cursor contributes up
+    # to ±h/2.
     span = 2 * (np.abs(others).sum() / 2 + np.abs(a_s) + 6 * noise_v + 1e-12)
     lv = np.linspace(-span, span, 4096)
     dv = lv[1] - lv[0]
     pdf = np.zeros(len(lv))
     pdf[len(lv) // 2] = 1.0
-    pdf = _convolve_pdf(pdf, 0.5 * others, lv)
+    pdf = _convolve_pdf(pdf, others, lv, m)
     for x in xtalk:
         xs = x.v[main % x.spui::x.spui] * swing
-        pdf = _convolve_pdf(pdf, 0.5 * xs, lv)
-    slope = np.gradient(pv, p.t)[main] * p.ui_s
+        pdf = _convolve_pdf(pdf, xs, lv, m)
+    # Jitter as noise through the pulse's slope, scaled by the symbols' spread (their
+    # rms over NRZ's 1/2: PAM4's √5/3/... ≈ 0.75 of it).
+    rms = math.sqrt((m + 1) / (12 * (m - 1))) / 0.5
+    slope = np.gradient(pv, p.t)[main] * p.ui_s * rms
     sj = math.hypot(noise_v, slope * rj_ui)
     pdf = _gauss(pdf, sj / dv)
     if dj_ui > 0:
-        pdf = _convolve_pdf(pdf, [0.5 * slope * dj_ui], lv)
+        pdf = _convolve_pdf(pdf, [slope * dj_ui], lv)
     cdf = np.cumsum(pdf[::-1])[::-1]
     idx = np.flatnonzero(cdf >= der)
     a_ni = lv[idx[-1]] if len(idx) else lv[-1]
     a_ni = max(a_ni, 1e-12)
-    return 20 * math.log10(max(a_s / 2, 1e-15) / a_ni), float(a_s / 2), float(a_ni)
+    a_sig = a_s / (2 * (m - 1))
+    return 20 * math.log10(max(a_sig, 1e-15) / a_ni), float(a_sig), float(a_ni)
 
 
 def optimize(freqs: np.ndarray, h: np.ndarray, ui_s: float, rise_s: float,
              ctle_range=(0.0, -15.0), ffe_presets: Sequence[Tuple[float, ...]] = ((1.0,),),
-             dfe_taps: int = 0, spui: int = 32) -> Tuple[Equalizer, Pulse]:
+             dfe_taps: int = 0, spui: int = 32, n_levels: int = 2) -> Tuple[Equalizer, Pulse]:
     """The CTLE gain (in 1 dB steps over ``ctle_range``) and FFE preset that maximise the
-    statistical eye height (no jitter) of transfer function ``h`` (F,)."""
+    statistical eye height (no jitter) of transfer function ``h`` (F,): a PAM eye's
+    worst (``n_levels`` > 2)."""
     best = None
     lo, hi = sorted(ctle_range)
     for g in np.arange(hi, lo - 0.5, -1.0):
@@ -510,7 +626,7 @@ def optimize(freqs: np.ndarray, h: np.ndarray, ui_s: float, rise_s: float,
         for taps in ffe_presets:
             eq = make_equalizer(taps, float(g), dfe_taps)
             pl = Pulse(base.t, apply_ffe(base.v, spui, eq), ui_s, spui)
-            e = statistical_eye(pl, 1e-12, eq=eq, levels=512)
+            e = statistical_eye(pl, 1e-12, eq=eq, levels=512, n_levels=n_levels)
             if best is None or e.height_v > best[0]:
                 best = (e.height_v, eq, pl)
     return best[1], best[2]

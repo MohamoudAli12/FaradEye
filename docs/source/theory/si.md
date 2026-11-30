@@ -46,6 +46,8 @@ With the interface's source and termination at the ports, the transfer to the re
 
 Equalisers reshape the pulse. The transmitter's FFE taps subtract delayed copies of the bit. The receiver's CTLE (IEEE 802.3's form) boosts the high frequencies the channel lost. Its DFE cancels the first post-cursors. KiPI-SI tries the interface's FFE presets and CTLE gains and keeps the pair with the tallest eye. COM is 20 log{sub}`10` of the main cursor over the residual ISI, crosstalk and noise at the target BER.
 
+PAM-M (PAM3, PAM4) sends one of M equally spaced levels a symbol, so each cursor's distribution has M points instead of two, and the received levels form M − 1 eyes one over another, each a third of the swing high for PAM4. Each eye's edges come from the PDFs of the two levels it lies between; the worst eye's height, width and bathtub are reported. The PRBS's bits are Gray coded in pairs (PAM4) or as two ternary digits for three bits (PAM3). COM's signal is half a level step, h{sub}`0`/(2(M − 1)), so on a noise-limited channel PAM4's COM is 20 log{sub}`10` 3 ≈ 9.5 dB under NRZ's at the same swing and symbol rate.
+
 (sg-si-transient)=
 ## Buffers and the transient
 

@@ -18,7 +18,8 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 from kipi_si.core.model.spice import SpiceRef
-from kipi_si.si.protocols import PROTOCOLS, Protocol
+from kipi_si.si.protocols import (MODULATIONS, PROTOCOLS, Protocol, bits_per_symbol,
+                                  mod_levels)
 
 ROUGHNESS_MODELS = (("smooth", "Smooth"), ("hammerstad", "Hammerstad (RMS)"),
                     ("groisse", "Groisse (RMS)"), ("huray", "Huray (snowball)"))
@@ -92,6 +93,8 @@ class Channel:
     not_fitted: List[str] = field(default_factory=list)   # parts left off (a variant's)
     ticked: bool = False                 # in the Channels list: solved by Solve
     prbs: int = 7
+    # The modulation, a key of MODULATIONS ("nrz", "pam3", "pam4"); None: the interface's.
+    modulation: Optional[str] = None
     use_ibis_eye: bool = False           # eye from the IBIS transient, not the linear model
     # The equaliser: "auto" (the interface's presets and CTLE gains, the most open eye),
     # "manual" (the eq_* values below) or "off".
@@ -138,6 +141,22 @@ class Channel:
     def value(self, key: str):
         own = getattr(self, key, None)
         return own if own is not None else getattr(self.proto(), key)
+
+    def mod(self) -> str:
+        """The modulation the channel runs: its own, else the interface's."""
+        m = self.value("modulation")
+        return m if m in MODULATIONS else "nrz"
+
+    def levels(self) -> int:
+        return mod_levels(self.mod())
+
+    def baud(self) -> float:
+        """Symbols a second: the bit rate over the modulation's bits a symbol."""
+        return float(self.value("rate_bps")) / bits_per_symbol(self.mod())
+
+    def ui_s(self) -> float:
+        """The unit interval: one symbol."""
+        return 1.0 / self.baud()
 
 
 @dataclass
@@ -195,6 +214,8 @@ def channel_from_dict(d: dict) -> Channel:
                          for k, v in (d.get("part_models") or {}).items()}
     if kw.get("protocol") not in PROTOCOLS:
         kw["protocol"] = "custom"
+    if kw.get("modulation") not in MODULATIONS:
+        kw["modulation"] = None
     kw.update(eq_from_dict(d))
     return Channel(driver=buffer_from_dict(d.get("driver")),
                    receiver=buffer_from_dict(d.get("receiver")), **kw)

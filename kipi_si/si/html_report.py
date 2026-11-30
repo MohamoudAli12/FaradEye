@@ -294,6 +294,16 @@ PICK_JS = r"""
 """
 
 
+def _modulation(ch) -> str:
+    """"PAM4, 32 GBd (3 eyes, the worst reported)" or "NRZ"."""
+    from kipi_si.si.protocols import MODULATIONS
+    mod = ch.mod() if hasattr(ch, "mod") else "nrz"
+    label, levels, _b = MODULATIONS[mod]
+    if levels == 2:
+        return label
+    return f"{label}, {ch.baud() / 1e9:.4g} GBd ({levels - 1} eyes, the worst reported)"
+
+
 def _channel_parts(r, snap, pdf: bool, pre: str = "", h: str = "h2") -> tuple:
     """A channel's part of a report: its result, checks, channel table, plots and line
     sections, with ids starting ``pre`` and headings ``h``; and its Touchstone attachment
@@ -313,6 +323,7 @@ def _channel_parts(r, snap, pdf: bool, pre: str = "", h: str = "h2") -> tuple:
     rows = [("Nets", ", ".join(r.nets)), ("Interface", p.label),
             ("Ports", "; ".join(r.port_names)),
             ("Data rate", f"{ch.value('rate_bps') / 1e9:.4g} Gb/s"),
+            ("Modulation", _modulation(ch)),
             ("Swing", f"{ch.value('swing_v'):.3g} V"),
             ("Edge (20–80 %)", f"{ch.value('rise_s') * 1e12:.4g} ps"),
             ("Source / termination", f"{ch.value('r_source_ohm'):g} Ω / "

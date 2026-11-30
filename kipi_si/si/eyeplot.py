@@ -152,17 +152,23 @@ def draw_eye(fig, e, mask: Optional[Tuple[float, float]] = None, theme: Theme = 
     cb.outline.set_edgecolor(theme.spine)
 
     # BER contours, the lightest the highest BER, the target's the thickest.
-    if stat and e.contours is not None and len(e.contour_bers):
-        n = len(e.contour_bers)
+    # A PAM eye: each of its eyes' (labelled once).
+    labelled = set()
+    for se in (getattr(e, "sub_eyes", None) or [e]) if stat else []:
+        if se.contours is None or not len(se.contour_bers):
+            continue
+        n = len(se.contour_bers)
         cols = theme.contour[-n:] if n <= len(theme.contour) else theme.contour
-        for k, (b, edge) in enumerate(zip(e.contour_bers, e.contours)):
-            out = _closed(ph, edge, e.center_ui)
+        for k, (b, edge) in enumerate(zip(se.contour_bers, se.contours)):
+            out = _closed(ph, edge, se.center_ui)
             if out is None:
                 continue
             target = abs(np.log10(b) - np.log10(e.ber)) < 1e-6
             col = "#40d0ff" if target else cols[min(k, len(cols) - 1)]
             ax.plot(*(out[0], out[1] * 1e3), color=col, lw=1.8 if target else 0.9,
-                    ls="-" if target else "--", label=f"BER {b:.0e}")
+                    ls="-" if target else "--",
+                    label=None if b in labelled else f"BER {b:.0e}")
+            labelled.add(b)
     if mask and mask[0] and mask[1] and e.height_v > 0:
         eh, ew = mask
         c, thr = e.center_ui, e.threshold_v * 1e3

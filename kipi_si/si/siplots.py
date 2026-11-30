@@ -67,7 +67,7 @@ def _il(r):
 def _skew(r):
     if r.skew_s is None:
         return np.nan, None
-    return 100 * r.skew_s * r.channel.value("rate_bps"), 5.0
+    return 100 * r.skew_s * r.channel.baud(), 5.0
 
 
 COMPARE = (("Eye height\n(mV)", "eye", _eye_h), ("Eye width\n(UI)", "eye", _eye_w),

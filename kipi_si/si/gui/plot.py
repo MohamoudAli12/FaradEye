@@ -168,6 +168,8 @@ class SIPlot(FollowsTheme, QWidget):
         out = f"eye {e.height_v * 1e3:.1f} mV × {e.width_ui:.2f} UI"
         if e.kind == "statistical":
             out += f" at BER {e.ber:g}"
+        if getattr(e, "sub_eyes", None):
+            out += f" (worst of {len(e.sub_eyes)} eyes)"
         if self.chk_eq.isChecked():
             mode = getattr(ch, "eq_mode", "auto")
             if eq != "none":

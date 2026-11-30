@@ -6,6 +6,15 @@ milestones rather than versions that were ever set.
 
 ## 0.9.3 (in development)
 
+### Added (PAM)
+- **PAM3 and PAM4.** A channel's **Modulation** is the interface's or NRZ, PAM3 or PAM4.
+  The statistical eye, the PRBS waveform eye and COM take M levels: a PAM eye is measured
+  at each of its M − 1 eyes and the worst reported, and the eye plot draws every eye's
+  contours. The data rate stays in bits a second; the UI and Nyquist are the symbol's.
+  NRZ results are unchanged.
+- **New interfaces:** PCIe Gen 6 (64 GT/s PAM4, BER 1e-6), USB4 Gen 4 (PAM3),
+  50GBASE-KR and 100GBASE-KR1 (PAM4), GDDR6X DQ (PAM4) and GDDR7 DQ (PAM3).
+
 ### Changed
 - **One documentation.** The Sphinx docs are now `docs/` (from `docs_sphinx/`), with the
   screenshots in `docs/source/images/`, and are published to

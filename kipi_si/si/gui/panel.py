@@ -31,7 +31,7 @@ from kipi_si.gui.theme import SOLVE_BUTTON_STYLE
 from kipi_si.si.gui.eq_box import EqualizerBox
 from kipi_si.si.model import (CORNERS, ROUGHNESS_MODELS, Buffer, Channel, match_generic,
                            new_channel)
-from kipi_si.si.protocols import PROTOCOLS
+from kipi_si.si.protocols import MODULATIONS, PROTOCOLS
 
 STATUS_COLORS = {"PASS": "#60d060", "WARN": "#e0c040", "FAIL": "#ff6060"}
 FROM_PROTOCOL = "interface's"
@@ -212,7 +212,8 @@ class ChannelEditor(_Editor):
 
     # (attribute, label, minimum = "interface's", maximum, decimals, suffix, scale, tip)
     OVERRIDES = (
-        ("rate_bps", "Data rate", 0, 1e3, 4, " Gb/s", 1e9, "The line rate"),
+        ("rate_bps", "Data rate", 0, 1e3, 4, " Gb/s", 1e9,
+         "The line rate in bits a second (PAM4 sends two a symbol, PAM3 1.5)"),
         ("swing_v", "Swing", 0, 10, 3, " V", 1.0,
          "The transmitter's swing (a pair's: peak to peak differential)"),
         ("rise_s", "Edge (20–80 %)", 0, 1e5, 1, " ps", 1e-12, "The transmitter's edge"),
@@ -309,6 +310,14 @@ class ChannelEditor(_Editor):
             self.cmb_prbs.addItem(f"PRBS{n}", n)
         self.cmb_prbs.setToolTip("The pattern of the PRBS waveform eye")
         f.addRow("Pattern", self.cmb_prbs)
+        self.cmb_mod = QComboBox()
+        self.cmb_mod.addItem(FROM_PROTOCOL, None)
+        for key, (label, levels, bps) in MODULATIONS.items():
+            self.cmb_mod.addItem(f"{label} ({levels} levels, {bps:g} bit/symbol)", key)
+        self.cmb_mod.setToolTip("The line code: NRZ, PAM3 or PAM4. A PAM eye is measured "
+                                "at each of its eyes and the worst is reported; the UI is "
+                                "a symbol's, the data rate over the bits a symbol")
+        f.addRow("Modulation", self.cmb_mod)
         self.eq_box = EqualizerBox("Equaliser")
         f.addRow(self.eq_box)
         self.drv = BufferBox("Driver buffer", True)
@@ -323,7 +332,7 @@ class ChannelEditor(_Editor):
         self.drv.changed.connect(self._store)
         self.rcv.changed.connect(self._store)
         self._watch(self.ed_name, self.ed_agg, self.ed_nofit, self.spin_series,
-                    self.cmb_prbs, self.cmb_proto, *self.spins.values())
+                    self.cmb_prbs, self.cmb_mod, self.cmb_proto, *self.spins.values())
         for c in (self.cmb_drv, self.cmb_rcv):
             c.activated.connect(lambda _i: self._store())
             c.lineEdit().editingFinished.connect(self._store)
@@ -362,6 +371,7 @@ class ChannelEditor(_Editor):
             self.spins[attr].setValue(lo if v is None else v / scale)
         self.spin_series.setValue(ch.series_r_ohm)
         self.cmb_prbs.setCurrentIndex(max(self.cmb_prbs.findData(ch.prbs), 0))
+        self.cmb_mod.setCurrentIndex(max(self.cmb_mod.findData(ch.modulation), 0))
         self.eq_box.load(ch, ch.proto())
         self.drv.load(ch.driver)
         self.rcv.load(ch.receiver)
@@ -391,6 +401,7 @@ class ChannelEditor(_Editor):
             setattr(ch, attr, None if v <= lo else v * scale)
         ch.series_r_ohm = self.spin_series.value()
         ch.prbs = int(self.cmb_prbs.currentData() or 7)
+        ch.modulation = self.cmb_mod.currentData()
         if self.eq_box.proto is not ch.proto():
             self.eq_box.set_protocol(ch.proto())    # the edits go to ch as they are made
         self._describe_proto(ch)
@@ -484,12 +495,17 @@ class ChannelEditor(_Editor):
         p = ch.proto()
         # Custom is a pair or a single net as the channel's nets are; the others are fixed.
         diff = ch.is_pair if ch.protocol == "custom" else p.diff
-        bits = [f"{p.rate_bps / 1e9:g} Gb/s", f"{'Zdiff' if diff else 'Z0'} "
+        mod = MODULATIONS.get(p.modulation, MODULATIONS["nrz"])[0]
+        bits = [f"{p.rate_bps / 1e9:g} Gb/s {mod}"
+                + (f" ({p.baud / 1e9:.4g} GBd)" if p.modulation != "nrz" else ""),
+                f"{'Zdiff' if diff else 'Z0'} "
                 f"{ch.z_target():g} Ω", f"swing {p.swing_v:g} V",
                 f"edge {p.rise_s * 1e12:g} ps", f"Rs {p.r_source_ohm:g} Ω",
                 f"Rt {p.r_term_ohm:g} Ω" if p.r_term_ohm < 1e5 else "unterminated"]
         if p.il_max_db is not None:
             bits.append(f"IL ≥ {p.il_max_db:g} dB")
+        if p.ber != 1e-12:
+            bits.append(f"BER {p.ber:g}")
         if p.eye_h_v:
             bits.append(f"mask {p.eye_h_v * 1e3:g} mV × {p.eye_w_ui:g} UI")
         if len(p.ffe_presets) > 1 or p.ctle_range_db != (0.0, 0.0) or p.dfe_taps:

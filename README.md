@@ -448,9 +448,11 @@ transmitting part and a receiving part (a DDR byte lane, an ADC's lanes), with i
 neighbours as aggressors. For each channel you pick:
 
 - its **Interface**, which sets the rate, swing, edges, terminations, equaliser and limits
-  (any can be overridden): Custom, LVDS, USB 2.0, USB 3.2 Gen 1 and 2, USB4 Gen 2 and 3,
-  PCIe Gen 2 to 5, SATA III, HDMI 2.0, SGMII / 1000BASE-X, 10GBASE-KR, MIPI D-PHY, DDR4 DQ
-  or CMOS logic;
+  (any can be overridden): Custom, LVDS, USB 2.0, USB 3.2 Gen 1 and 2, USB4 Gen 2 to 4,
+  PCIe Gen 2 to 6, SATA III, HDMI 2.0, SGMII / 1000BASE-X, 10GBASE-KR, 50GBASE-KR,
+  100GBASE-KR1, MIPI D-PHY, DDR4 DQ, GDDR6X DQ, GDDR7 DQ or CMOS logic;
+- its **Modulation**: the interface's, or NRZ, PAM3 or PAM4 (PCIe Gen 6, 50/100GBASE-KR
+  and GDDR6X are PAM4; USB4 Gen 4 and GDDR7 are PAM3);
 - its **buffers**: generic ones, or a model from a manufacturer's **IBIS** file at a corner;
 - its **Aggressors**, for near- and far-end crosstalk.
 

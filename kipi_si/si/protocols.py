@@ -6,6 +6,11 @@ standard (or common design guides where a standard's own budget is for the whole
 for a quick pass or fail; a design that must comply should be checked against the
 standard's own channel and compliance figures. Every value can be changed in a channel's
 settings.
+
+**Modulation.** NRZ sends one bit a symbol on two levels, PAM3 three levels (3 bits on
+two symbols, 1.5 bits a symbol) and PAM4 four (2 bits a symbol, Gray coded). A
+protocol's ``rate_bps`` is its bit rate, as its name gives it ("64 GT/s"); the unit
+interval is a symbol's, 1/:meth:`Protocol.baud`.
 """
 
 from __future__ import annotations
@@ -13,12 +18,28 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple
 
+#: key: (label, levels, bits a symbol)
+MODULATIONS: Dict[str, Tuple[str, int, float]] = {
+    "nrz": ("NRZ", 2, 1.0),
+    "pam3": ("PAM3", 3, 1.5),
+    "pam4": ("PAM4", 4, 2.0),
+}
+
+
+def mod_levels(modulation: str) -> int:
+    """The number of levels of ``modulation`` (an unknown one: NRZ's 2)."""
+    return MODULATIONS.get(modulation, MODULATIONS["nrz"])[1]
+
+
+def bits_per_symbol(modulation: str) -> float:
+    return MODULATIONS.get(modulation, MODULATIONS["nrz"])[2]
+
 
 @dataclass(frozen=True)
 class Protocol:
     key: str
     label: str
-    rate_bps: float                         # line rate
+    rate_bps: float                         # line rate, bits a second
     diff: bool = True
     z_target_ohm: float = 100.0             # Zdiff for a pair, Z0 single-ended
     swing_v: float = 0.8                    # transmitter swing, peak to peak differential
@@ -39,19 +60,30 @@ class Protocol:
     rj_s: Optional[float] = None            # or in seconds, where a share of a long UI
     dj_s: Optional[float] = None            # would be more than the edge (slow logic)
     noise_v: float = 0.002
+    modulation: str = "nrz"                 # a key of MODULATIONS
     note: str = ""
 
     @property
+    def baud(self) -> float:
+        """Symbols a second: the bit rate over the modulation's bits a symbol."""
+        return self.rate_bps / bits_per_symbol(self.modulation)
+
+    @property
+    def levels(self) -> int:
+        return mod_levels(self.modulation)
+
+    @property
     def ui_s(self) -> float:
-        return 1.0 / self.rate_bps
+        return 1.0 / self.baud
 
     @property
     def nyquist_hz(self) -> float:
-        return self.rate_bps / 2
+        return self.baud / 2
 
-    def jitter_ui(self, rate_bps: Optional[float] = None) -> Tuple[float, float]:
-        """(random rms, deterministic) jitter in UI at ``rate_bps`` (the interface's)."""
-        rate = rate_bps or self.rate_bps
+    def jitter_ui(self, baud: Optional[float] = None) -> Tuple[float, float]:
+        """(random rms, deterministic) jitter in UI at ``baud`` symbols a second (the
+        interface's)."""
+        rate = baud or self.baud
         rj = self.rj_s * rate if self.rj_s is not None else self.rj_ui
         dj = self.dj_s * rate if self.dj_s is not None else self.dj_ui
         return rj, dj
@@ -91,6 +123,12 @@ def _ps_de(*presets):
 _USB4_PRESETS = _ps_de((0, 0), (0, 2), (0, 3.5), (0, 6), (2, 0), (2, 3.5), (3.5, 0),
                        (3.5, 3.5), (3.5, 6))
 
+# A spread of PAM4 transmitter FFEs (pre-cursor, main, post-cursor), as PCIe 6.0's
+# presets and IEEE 802.3's three-tap TX FFE give them.
+_PCIE6_PRESETS = ((1.0,), (0.875, -0.125), (0.75, -0.25), (-0.083, 0.834, -0.083),
+                  (-0.1, 0.75, -0.15), (-0.125, 0.625, -0.25), (-0.15, 0.7, -0.15),
+                  (-0.05, 0.75, -0.2))
+
 
 PROTOCOLS: Dict[str, Protocol] = {p.key: p for p in [
     Protocol("custom", "Custom", 1e9, note="your own rate and limits"),
@@ -112,7 +150,13 @@ PROTOCOLS: Dict[str, Protocol] = {p.key: p for p in [
              rise_s=15e-12, r_source_ohm=42.5, r_term_ohm=42.5, il_max_db=-10,
              eye_h_v=0.04, eye_w_ui=0.3, ffe_presets=_USB4_PRESETS,
              ctle_range_db=(0, -15), dfe_taps=2,
-             note="per lane; Gen 4 (PAM3) is not modelled"),
+             note="per lane"),
+    # USB4 v2: 40 Gb/s a lane (80 Gb/s over two) on PAM3 at 25.6 GBd.
+    Protocol("usb4g4", "USB4 Gen 4 (80 Gb/s, PAM3)", 38.4e9, z_target_ohm=85, swing_v=1.0,
+             rise_s=10e-12, r_source_ohm=42.5, r_term_ohm=42.5, il_max_db=-12,
+             eye_h_v=0.02, eye_w_ui=0.25, ffe_presets=_USB4_PRESETS,
+             ctle_range_db=(0, -15), dfe_taps=3, modulation="pam3",
+             note="per lane, 25.6 GBd; the worst of its two eyes"),
     Protocol("pcie2", "PCIe Gen 2 (5 GT/s)", 5e9, z_target_ohm=85, swing_v=1.0, rise_s=40e-12,
              r_source_ohm=42.5, r_term_ohm=42.5, il_max_db=-8, eye_h_v=0.12, eye_w_ui=0.4,
              ffe_presets=_ps_de((0, 3.5), (0, 6)), ctle_range_db=(0, -6)),
@@ -127,6 +171,12 @@ PROTOCOLS: Dict[str, Protocol] = {p.key: p for p in [
              rise_s=15e-12, r_source_ohm=42.5, r_term_ohm=42.5, il_max_db=-14,
              eye_h_v=0.01, eye_w_ui=0.3, ffe_presets=_de(3.5, 6, 9.5),
              ctle_range_db=(0, -15), dfe_taps=3),
+    # PCIe 6.0: PAM4 at 32 GBd, a first-bit error ratio of 1e-6 (FLIT mode with FEC).
+    Protocol("pcie6", "PCIe Gen 6 (64 GT/s, PAM4)", 64e9, z_target_ohm=85, swing_v=1.0,
+             rise_s=12e-12, r_source_ohm=42.5, r_term_ohm=42.5, il_max_db=-16,
+             eye_h_v=0.006, eye_w_ui=0.1, ber=1e-6, ffe_presets=_PCIE6_PRESETS,
+             ctle_range_db=(0, -15), dfe_taps=4, modulation="pam4",
+             note="32 GBd; BER 1e-6 (FEC); the worst of its three eyes"),
     Protocol("sata3", "SATA III (6 Gb/s)", 6e9, z_target_ohm=100, swing_v=0.6, rise_s=50e-12,
              il_max_db=-8, eye_h_v=0.24, eye_w_ui=0.4, ffe_presets=_de(3.5),
              ctle_range_db=(0, -6)),
@@ -137,11 +187,29 @@ PROTOCOLS: Dict[str, Protocol] = {p.key: p for p in [
     Protocol("10gkr", "10GBASE-KR (10.3125 Gb/s)", 10.3125e9, z_target_ohm=100, swing_v=1.0,
              rise_s=30e-12, il_max_db=-15, eye_h_v=0.03, eye_w_ui=0.3,
              ffe_presets=_de(3.5, 6, 9.5), ctle_range_db=(0, -12), dfe_taps=5),
+    Protocol("50gkr", "50GBASE-KR (53.125 Gb/s, PAM4)", 53.125e9, z_target_ohm=100,
+             swing_v=1.0, rise_s=15e-12, il_max_db=-20, eye_h_v=0.01, eye_w_ui=0.15,
+             ber=1e-6, ffe_presets=_PCIE6_PRESETS, ctle_range_db=(0, -18), dfe_taps=8,
+             modulation="pam4", note="26.5625 GBd; BER 1e-6 (RS-FEC)"),
+    Protocol("100gkr1", "100GBASE-KR1 (106.25 Gb/s, PAM4)", 106.25e9, z_target_ohm=100,
+             swing_v=1.0, rise_s=8e-12, il_max_db=-20, eye_h_v=0.008, eye_w_ui=0.1,
+             ber=1e-6, ffe_presets=_PCIE6_PRESETS, ctle_range_db=(0, -20), dfe_taps=12,
+             modulation="pam4", note="53.125 GBd; BER 1e-6 (RS-FEC); COM is its measure"),
     Protocol("mipi_dphy", "MIPI D-PHY (2.5 Gb/s)", 2.5e9, z_target_ohm=100, swing_v=0.4,
              rise_s=100e-12, il_max_db=-5, eye_h_v=0.07, eye_w_ui=0.5),
     Protocol("ddr4_dq", "DDR4 DQ (3200 MT/s)", 3.2e9, diff=False, z_target_ohm=40, swing_v=1.2,
              rise_s=80e-12, r_source_ohm=34, r_term_ohm=48, il_max_db=-3, rl_max_db=-8,
              eye_h_v=0.13, eye_w_ui=0.5),
+    Protocol("gddr6x_dq", "GDDR6X DQ (21 Gb/s, PAM4)", 21e9, diff=False, z_target_ohm=40,
+             swing_v=1.35, rise_s=20e-12, r_source_ohm=40, r_term_ohm=60, il_max_db=-6,
+             rl_max_db=-8, eye_h_v=0.04, eye_w_ui=0.3,
+             ctle_range_db=(0, -6), dfe_taps=1, modulation="pam4",
+             note="10.5 GBd, single-ended to VDDQ; the worst of its three eyes"),
+    Protocol("gddr7_dq", "GDDR7 DQ (32 Gb/s, PAM3)", 32e9, diff=False, z_target_ohm=40,
+             swing_v=1.2, rise_s=15e-12, r_source_ohm=40, r_term_ohm=60, il_max_db=-8,
+             rl_max_db=-8, eye_h_v=0.04, eye_w_ui=0.3, ctle_range_db=(0, -6),
+             dfe_taps=1, modulation="pam3",
+             note="21.3 GBd, single-ended to VDDQ; the worst of its two eyes"),
     Protocol("cmos", "CMOS logic (100 Mb/s)", 100e6, diff=False, z_target_ohm=50, swing_v=3.3,
              rise_s=1e-9, r_source_ohm=25, r_term_ohm=1e6, c_rx_f=3e-12, il_max_db=None,
              rl_max_db=None, rj_s=5e-12, dj_s=50e-12,

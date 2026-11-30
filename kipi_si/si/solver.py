@@ -103,7 +103,7 @@ class ChannelResult:
 
     @property
     def nyquist_hz(self) -> float:
-        return 0.5 * self.channel.value("rate_bps")
+        return 0.5 * self.channel.baud()
 
 
 def roughness(s: SISettings) -> Roughness:
@@ -274,7 +274,7 @@ def device_buffer(spec: BufferSpec, driver: bool):
 
 
 def freq_grid(ch: Channel, s: SISettings) -> np.ndarray:
-    rate = ch.value("rate_bps")
+    rate = ch.baud()                     # the symbol rate sets the band and the window
     rise = ch.value("rise_s")
     f_max = s.f_max_hz or float(np.clip(max(5 * rate / 2, 3.0 / rise), 3e9, 60e9))
     # The step sets the time window 1/df: at least 64 UI, so the pulse has settled.
@@ -483,12 +483,13 @@ def _eyes(res: ChannelResult, freqs, y, ch: Channel, legs, agg_ports, progress):
     h = (v[:, nl] - v[:, nl + 1]) if nl == 2 else v[:, nl]
     h = h / launch
     proto = ch.proto()
-    ui = 1.0 / ch.value("rate_bps")
+    ui = ch.ui_s()
     rise = ch.value("rise_s")
     swing = ch.value("swing_v")
     spui = per_ui(ui, rise, EDGE_SAMPLES, PULSE_SAMPLES, 512)
     phases = per_ui(ui, rise, EDGE_PHASES, EYE_PHASES, 1024)
-    rj, dj = proto.jitter_ui(ch.value("rate_bps"))
+    rj, dj = proto.jitter_ui(ch.baud())
+    m = ch.levels()
     t, st = sparams.step(freqs, h, rise, oversample=max(1, int(math.ceil(spui / (2 * freqs[-1] * ui)))))
     pulse = eyes.pulse_from_step(t, st, ui, spui)
     res.pulse = pulse
@@ -500,7 +501,8 @@ def _eyes(res: ChannelResult, freqs, y, ch: Channel, legs, agg_ports, progress):
         xt.append(eyes.pulse_from_step(ta, sa, ui, spui))
     ber = proto.ber
     res.eye_raw = eyes.statistical_eye(pulse, ber, rj, dj, proto.noise_v,
-                                       xtalk=xt, swing=swing, phases_per_ui=phases)
+                                       xtalk=xt, swing=swing, phases_per_ui=phases,
+                                       n_levels=m)
     eq = eyes.Equalizer()
     pulse_eq = pulse
     has_eq = (len(proto.ffe_presets) > 1 or proto.ctle_range_db != (0.0, 0.0)
@@ -513,13 +515,16 @@ def _eyes(res: ChannelResult, freqs, y, ch: Channel, legs, agg_ports, progress):
         progress.info(f"Equaliser (manual): {eq.describe()}")
     elif mode == "auto" and has_eq:
         eq, pulse_eq = eyes.optimize(freqs, h, ui, rise, proto.ctle_range_db, proto.ffe_presets,
-                                     proto.dfe_taps, spui)
+                                     proto.dfe_taps, spui, n_levels=m)
         progress.info(f"Equaliser (automatic): {eq.describe()}")
     res.eye = eyes.statistical_eye(pulse_eq, ber, rj, dj, proto.noise_v,
-                                   eq=eq, xtalk=xt, swing=swing, phases_per_ui=phases)
-    res.com_db, _, _ = eyes.com(pulse_eq, ber, rj, dj, proto.noise_v, xt, eq, swing)
+                                   eq=eq, xtalk=xt, swing=swing, phases_per_ui=phases,
+                                   n_levels=m)
+    res.com_db, _, _ = eyes.com(pulse_eq, ber, rj, dj, proto.noise_v, xt, eq, swing, m)
     res.eye.com_db = res.com_db
-    bits = eyes.prbs(ch.prbs, int(np.clip(2 * (2 ** ch.prbs - 1), 512, 4000)))
+    # The PRBS's bits as symbols (PAM: two or three bits make them), each spui samples.
+    n_bits = int(np.clip(2 * (2 ** ch.prbs - 1), 512, 4000)) * (1 if m == 2 else 2)
+    bits = eyes.symbols(eyes.prbs(ch.prbs, n_bits), m)
     up = np.zeros(len(bits) * spui)
     up[::spui] = bits
 
@@ -527,7 +532,7 @@ def _eyes(res: ChannelResult, freqs, y, ch: Channel, legs, agg_ports, progress):
         n = len(up) + len(pl.v) - 1         # by FFT: a slow interface has many samples
         wv = np.fft.irfft(np.fft.rfft(up, n) * np.fft.rfft(pl.v, n), n)[:len(up)] * swing
         wv -= eyes.dfe_feedback(bits, pl, e, swing)    # the DFE, as in the statistical eye
-        out = eyes.waveform_eye(np.arange(len(wv)) * ui / spui, wv, ui)
+        out = eyes.waveform_eye(np.arange(len(wv)) * ui / spui, wv, ui, n_levels=m)
         out.eq = e
         return out
 
@@ -540,7 +545,7 @@ def _transient(res: ChannelResult, freqs, y, ch: Channel, legs, drv_b, rcv_b, ag
     from kipi_si.si.transient import Device, Stimulus, simulate
     nl = len(legs)
     p = y.shape[-1]
-    ui = 1.0 / ch.value("rate_bps")
+    ui = ch.ui_s()
     edge = max(drv_b.edge_time("rise"), drv_b.edge_time("fall"))
     # Slow single-ended logic: bits long enough for the reflections to settle.
     ui_t = ui if ch.proto().diff else max(ui, 4 * edge, 2 * res.delay_s + 4 * edge)
@@ -690,7 +695,7 @@ def _checks(res: ChannelResult, ch: Channel, s: SISettings, pos: Sequence[str] =
         c.append(Finding("mode conversion", PASS if cv < -25 else WARN if cv < -15 else FAIL,
                          f"Scd21 worst {cv:.1f} dB up to Nyquist"))
     if res.skew_s is not None:
-        ui = 1.0 / ch.value("rate_bps")
+        ui = ch.ui_s()
         frac = res.skew_s / ui
         c.append(Finding("skew", PASS if frac < 0.05 else WARN if frac < 0.15 else FAIL,
                          f"P/N skew {res.skew_s * 1e12:.2f} ps ({100 * frac:.1f} % of a UI)"))
@@ -698,6 +703,8 @@ def _checks(res: ChannelResult, ch: Channel, s: SISettings, pos: Sequence[str] =
         eh, ew = ch.value("eye_h_v"), ch.value("eye_w_ui")
         e = res.eye
         txt = (f"eye {1e3 * e.height_v:.1f} mV × {e.width_ui:.2f} UI at BER {e.ber:g}"
+               + (f" (the worst of {len(e.sub_eyes)} {ch.mod().upper()} eyes)"
+                  if getattr(e, "sub_eyes", None) else "")
                + (f" with {e.eq.describe()}" if e.eq.describe() != "none" else ""))
         if eh is not None and ew is not None:
             ok = e.height_v >= eh and e.width_ui >= ew
