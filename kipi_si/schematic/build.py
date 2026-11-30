@@ -10,8 +10,10 @@ engine's own extraction finds exactly what the schematic says:
 * a coupled line becomes the pair's two traces side by side at its spacing; the legs'
   plain lines and parts sit :data:`UNCOUPLED_MM` apart, beyond the engine's coupling
   window, so only coupled lines couple;
-* a via joins its two layers (a through via, with antipads in the planes), and the leg
-  carries on on the other layer;
+* a via joins its two layers, the ones the signal enters and leaves on, and the leg
+  carries on on the other layer. Its barrel goes through the whole board (with antipads in
+  the planes), so past the inner layer it leaves on it is a stub, unless it is
+  back-drilled: then the barrel spans only its two layers;
 * a series part is a two-pad footprint on an outer copper, and the net changes across it;
 * a shunt part (R, C or L to GND) is a footprint with one pad on the line and the other on
   GND, beside it; the line runs on past it;
@@ -40,8 +42,10 @@ from kipi_si.dc.pi.model import PISetup
 from kipi_si.si.ibis import edge_from_rise
 from kipi_si.si.model import Buffer, Channel, settings_from_dict
 from kipi_si.si.protocols import PROTOCOLS
-from kipi_si.schematic.model import (SERIES, SHUNT, THROUGH, Part, PinRef, Schematic,
-                                     copper_id, element, netlist, pin_label)
+from kipi_si.core.model.spice import SpiceRef
+from kipi_si.schematic.model import (PARASITICS, SERIES, SHUNT, THROUGH, Part, PinRef,
+                                     Schematic, copper_id, element, netlist, pin_label)
+from kipi_si.si.model import PartModel
 
 GROUND_NET = "GND"
 OPEN_TERM_OHM = 1e12      # an Rx left open: far beyond kipi_si.si.model.OPEN_OHM
@@ -124,6 +128,17 @@ def _validate(sch: Schematic) -> List[str]:
             if parse_value(str(p.p("value"))) is None:
                 errs.append(f"{p.ref}: the value {p.p('value')!r} is not a number "
                             "(try 33, 100n, 4k7)")
+            for key in PARASITICS[e]:
+                text = str(p.p(key) or "").strip()
+                v = parse_value(text) if text else 0.0
+                if v is None or v < 0:
+                    errs.append(f"{p.ref}: the {key.upper()} {text!r} is not a number of 0 "
+                                "or more (try 10m, 0.5n), or blank for the default")
+            if p.p("spice"):
+                try:
+                    SpiceRef.from_dict(p.p("spice")).impedance(1e6)
+                except (KeyError, TypeError, ValueError) as ex:
+                    errs.append(f"{p.ref}: its SPICE model cannot be read ({ex})")
             if not re.fullmatch(rf"{e.upper()}\d+", p.ref):
                 how = "series" if p.kind in SERIES else "shunt"
                 errs.append(f"{p.ref}: a {how} {_KIND_WORD[e]}'s name is "
@@ -416,8 +431,11 @@ def _lay_channel(sch: Schematic, spec, legs_steps, rx_pins, tx: Part, rx: Part,
             if it.kind == "trace":
                 want = part.p("layer")
                 if want != layer:
-                    raise SchematicError(f"{part.ref} is on {want} but its leg arrives on "
-                                         f"{layer}: put a via between")
+                    raise SchematicError(
+                        f"{part.ref} is on {want} but its leg arrives on {layer}: put a via "
+                        f"between, or set the via before it to leave on {want} (a via's From "
+                        "and To are the layers the signal enters and leaves on; its barrel "
+                        "goes through the whole board, so the rest of it is a stub)")
                 pts = _trace_points(x, y_lane, it, side, part.ref)
                 for a, b in zip(pts, pts[1:]):
                     board.tracks.append(Track(net, layer_id[layer], it.width, a, b))
@@ -430,6 +448,9 @@ def _lay_channel(sch: Schematic, spec, legs_steps, rx_pins, tx: Part, rx: Part,
                                          f"leg arrives on {layer}")
                 layer = ends[1] if layer == ends[0] else ends[0]
                 ids = list(layer_id.values())        # top to bottom: a through via
+                if part.p("backdrill"):              # only its two layers: no stub
+                    lo, hi = sorted(ids.index(layer_id[e]) for e in ends)
+                    ids = ids[lo:hi + 1]
                 pad = float(part.p("pad_mm"))
                 board.vias.append(Via(part.ref, net, (x, y), float(part.p("drill_mm")), pad,
                                       ids, pad_mm={lid: pad for lid in ids}))
@@ -539,7 +560,8 @@ def build(sch: Schematic) -> Built:
         if diff and rx_pins != [0, 1]:
             raise SchematicError(f"{spec.name}: P and N cross between {tx.ref} and {rx.ref} "
                                  f"({tx.ref}.P reaches {rx.ref}.{pin_label(rx, rx_pins[0])})")
-        for ref in {s.part.ref for steps in legs for s in steps} | {tx.ref, rx.ref}:
+        refs = {s.part.ref for steps in legs for s in steps} | {tx.ref, rx.ref}
+        for ref in refs:
             if ref in used_by:
                 raise SchematicError(f"{ref} is in two channels: {used_by[ref]} and "
                                      f"{spec.name}")
@@ -559,13 +581,16 @@ def build(sch: Schematic) -> Built:
         setup.si_channels.append(Channel(
             name=spec.name, net=p_net, partner=n_net, protocol=spec.protocol,
             driver_ref=tx.ref, receiver_ref=rx.ref, tdr_ref_ohm=spec.tdr_ref_ohm,
+            eq_mode=spec.eq_mode, eq_ffe=tuple(spec.eq_ffe), eq_ctle_db=spec.eq_ctle_db,
+            eq_dfe_taps=spec.eq_dfe_taps,
             r_term_ohm=rt if rt > 0 else None,
             driver=Buffer(kind="generic", vcc_v=float(tx.p("vcc_v")),
                           r_out_ohm=float(tx.p("r_out_ohm")), edge_s=edge,
                           c_pf=float(tx.p("c_pf"))),
             receiver=Buffer(kind="generic", vcc_v=float(rx.p("vcc_v")),
                             c_pf=float(rx.p("c_pf"))),
-            ticked=True))
+            ticked=True,
+            part_models={r: m for r in sorted(refs) if (m := part_model(sch.part(r)))}))
 
     left = sorted(p.ref for p in sch.parts if p.ref not in used_by)
     if left:
@@ -579,6 +604,23 @@ def build(sch: Schematic) -> Built:
     return Built(snap=snap, setup=setup, nets=[n.name for n in snap.nets],
                  pin_nets=board.pin_nets, warnings=warnings, open_pins=list(nl.open_pins),
                  plane_ids=plane_ids)
+
+
+def part_model(part: Part) -> Optional[PartModel]:
+    """A lumped part's own model for the engine (its ESR, ESL, SPICE), or None when it
+    takes the engine's defaults."""
+    from kipi_si.si.extract import parse_value
+    if part.kind not in SERIES + SHUNT:
+        return None
+    vals = {}
+    for key in PARASITICS[element(part.kind)]:
+        text = str(part.p(key) or "").strip()
+        if text:
+            vals[key] = parse_value(text)
+    spice = SpiceRef.from_dict(part.p("spice"))
+    if not vals and spice is None:
+        return None
+    return PartModel(esr_ohm=vals.get("esr"), esl_h=vals.get("esl"), spice=spice)
 
 
 def board_snapshot(name: str, stackup, tracks, vias, pads, footprints,

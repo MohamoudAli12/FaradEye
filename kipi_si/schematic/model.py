@@ -24,11 +24,12 @@ from __future__ import annotations
 
 import copy
 import json
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from kipi_si.core.model.layers import B_CU, F_CU, canonical_name, inner_cu
+from kipi_si.si.model import eq_from_dict
 
 FORMAT = "kipi-si-schematic"
 VERSION = 2
@@ -59,14 +60,20 @@ DEFAULTS: Dict[str, Dict[str, Any]] = {
     "rx": {"pins": 2, "vcc_v": 1.2, "c_pf": 1.0, "r_term_ohm": 0.0, "open": False},
     "tline": {"layer": "F.Cu", "w_mm": 0.36, "l_mm": 25.0},
     "cline": {"layer": "F.Cu", "w_mm": 0.3, "s_mm": 0.15, "l_mm": 25.0},
-    "via": {"from_layer": "F.Cu", "to_layer": "In2.Cu", "drill_mm": 0.3, "pad_mm": 0.6},
-    "r": {"value": "33"},
-    "c": {"value": "100n"},
-    "l": {"value": "10n"},
-    "rsh": {"value": "50"},
-    "csh": {"value": "1p"},
-    "lsh": {"value": "10n"},
+    "via": {"from_layer": "F.Cu", "to_layer": "In2.Cu", "drill_mm": 0.3, "pad_mm": 0.6,
+            "backdrill": False},
+    "r": {"value": "33", "esl": "", "spice": None},
+    "c": {"value": "100n", "esr": "", "esl": "", "spice": None},
+    "l": {"value": "10n", "esr": "", "spice": None},
+    "rsh": {"value": "50", "esl": "", "spice": None},
+    "csh": {"value": "1p", "esr": "", "esl": "", "spice": None},
+    "lsh": {"value": "10n", "esr": "", "spice": None},
 }
+
+#: A lumped part's parasitics that can be set, by its element ("r", "c", "l"): a blank one
+#: takes the engine's default. ``spice`` (a SpiceRef as a dict, or None) replaces them and
+#: the value when in use.
+PARASITICS = {"r": ("esl",), "c": ("esr", "esl"), "l": ("esr",)}
 
 
 @dataclass
@@ -110,6 +117,12 @@ class ChannelSpec:
     driver: str                     # a tx part's ref
     receiver: str                   # an rx part's ref
     tdr_ref_ohm: Optional[float] = None   # None: the interface's target impedance
+    # The equaliser, as a board channel's (kipi_si.si.model.Channel): "auto", "manual"
+    # (the eq_* values) or "off".
+    eq_mode: str = "auto"
+    eq_ffe: Tuple[float, ...] = ()
+    eq_ctle_db: float = 0.0
+    eq_dfe_taps: int = 0
     x: float = 0.0                  # its block on the sheet
     y: float = 0.0
 
@@ -466,7 +479,8 @@ class Schematic:
                    layers=make(Layer, d.get("layers", [])),
                    parts=parts,
                    wires=make(Wire, d.get("wires", [])),
-                   channels=make(ChannelSpec, d.get("channels", [])),
+                   channels=[replace(c, **eq_from_dict(asdict(c)))
+                             for c in make(ChannelSpec, d.get("channels", []))],
                    subst_pos=list(d.get("subst_pos", [0.0, -14.0])),
                    si=dict(d.get("si") or {}),
                    layout=d.get("layout") or None)

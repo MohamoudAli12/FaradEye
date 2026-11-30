@@ -543,23 +543,53 @@ def shunt_parts(snap: BoardSnapshot, nets: Sequence[str],
     return out
 
 
-def _add_part(ch: "Channel", ckt: Circuit, ref: str, kind: str, value: str, a, b) -> None:
+# A lumped part's parasitics where it has no model of its own.
+PART_C_ESL_H = 0.5e-9
+PART_C_ESR_OHM = 0.02
+PART_L_ESR_OHM = 0.05
+
+
+def _add_part(ch: "Channel", ckt: Circuit, ref: str, kind: str, value: str, a, b,
+              model=None) -> None:
     """Part ``ref`` (kind "R", "C" or "L", its value text) between nodes ``a`` and ``b``
-    (None: ground)."""
+    (None: ground). ``model`` (a :class:`kipi_si.si.model.PartModel`) gives its own ESR
+    and ESL, or a SPICE subcircuit that replaces it."""
+    from kipi_si.si.network import F_MIN_HZ
+    spice = model.spice if model is not None and model.spice is not None \
+        and model.spice.use else None
+    if spice is not None:
+        try:
+            spice.impedance(2 * math.pi * F_MIN_HZ)
+        except ValueError as e:
+            ch.notes.append(f"{ref}: its SPICE model {spice.subckt} cannot be solved ({e}); "
+                            "its value is used")
+        else:
+            ckt.add_z(a, b, lambda f, m=spice: np.asarray(
+                m.impedance(2 * math.pi * np.maximum(np.asarray(f, float), F_MIN_HZ)),
+                complex) + 1e-9, ref)
+            ch.notes.append(f"{ref}: SPICE model {spice.subckt}")
+            return
+    esr = model.esr_ohm if model is not None else None
+    esl = model.esl_h if model is not None else None
     v = parse_value(value)
     if v is None:
         ch.notes.append(f"{ref}: cannot read the value {value!r}, nor a Val field; taken "
                         "as a short")
         ckt.add_r(a, b, 1e-3, ref)
     elif kind == "R":
-        ckt.add_r(a, b, max(v, 1e-3), ref)
+        if esl:
+            ckt.add_l(a, b, esl, max(v, 1e-3), ref)
+        else:
+            ckt.add_r(a, b, max(v, 1e-3), ref)
     elif kind == "C":
-        esl = 0.5e-9
+        r = PART_C_ESR_OHM if esr is None else esr
+        lh = PART_C_ESL_H if esl is None else esl
         ckt.add_z(a, b,
-                  lambda f, c=v, l=esl: 0.02 + 2j * math.pi * f * l + 1 / (2j * math.pi * f * c),
+                  lambda f, c=v, l=lh, r=r: r + 1e-9 + 2j * math.pi * f * l
+                  + 1 / (2j * math.pi * np.maximum(f, F_MIN_HZ) * c),
                   ref)
     else:
-        ckt.add_l(a, b, v, 0.05, ref)
+        ckt.add_l(a, b, v, PART_L_ESR_OHM if esr is None else esr, ref)
 
 
 def follow_series(snap: BoardSnapshot, net: str, limit: int = 4,
@@ -597,6 +627,8 @@ class BuildOptions:
     # Parts not fitted (an assembly variant's): their pads stay copper, but nothing joins
     # them.
     not_fitted: Tuple[str, ...] = ()
+    # Lumped parts' own models (kipi_si.si.model.PartModel), by reference.
+    part_models: Dict[str, object] = field(default_factory=dict)
 
 
 def build_channel(board: SIBoard, groups: Sequence[Sequence[str]], opts: BuildOptions,
@@ -654,7 +686,8 @@ def build_channel(board: SIBoard, groups: Sequence[Sequence[str]], opts: BuildOp
         pads = [p for p in snap.pads if p.footprint == ref and p.net]
         pa = next(p for p in pads if p.net == a)
         pb = next(p for p in pads if p.net == b)
-        _add_part(ch, ckt, ref, kind, value, ("pad", pa.id), ("pad", pb.id))
+        _add_part(ch, ckt, ref, kind, value, ("pad", pa.id), ("pad", pb.id),
+                  opts.part_models.get(ref))
         nodes.used_pads[pa.id] = pa
         nodes.used_pads[pb.id] = pb
         ch.series.append(ref)
@@ -662,7 +695,8 @@ def build_channel(board: SIBoard, groups: Sequence[Sequence[str]], opts: BuildOp
         pad = next(p for p in snap.pads if p.footprint == ref and p.net == net)
         if pad.id not in nodes.used_pads:           # no copper of the channel reaches it
             continue
-        _add_part(ch, ckt, ref, kind, value, ("pad", pad.id), None)
+        _add_part(ch, ckt, ref, kind, value, ("pad", pad.id), None,
+                  opts.part_models.get(ref))
         ch.shunts.append(ref)
     ch.pads = {pid: ("pad", pid) for pid in nodes.used_pads}
     return ch

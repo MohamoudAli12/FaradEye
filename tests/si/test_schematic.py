@@ -725,3 +725,75 @@ def test_tdr_span_setting_and_zoom_toolbar():
     assert "tdr_span_s" not in win.sch.si
     assert plots.ax.get_xlim()[1] == pytest.approx(auto)
     win.close()
+
+
+def test_a_through_via_has_a_stub_unless_back_drilled():
+    from kipi_si.schematic.symbols import via_stub_mm
+    s = M.example()                       # its vias leave on In2.Cu: through to B.Cu
+    v1 = s.part("V1")
+    assert len(build(s).snap.vias[0].layers) == 4
+    assert via_stub_mm(v1, s) == pytest.approx(0.2 + 0.035 / 2 + 0.0175 / 2, abs=1e-6)
+    for p in s.parts:
+        if p.kind == "via":
+            p.params["backdrill"] = True
+    assert len(build(s).snap.vias[0].layers) == 3
+    assert via_stub_mm(v1, s) == 0.0
+
+
+def test_a_leg_on_the_wrong_layer_says_what_a_vias_layers_are():
+    s = M.example()
+    s.part("V1").params["to_layer"] = "B.Cu"
+    with pytest.raises(SchematicError, match="layers the signal enters and leaves on"):
+        build(s)
+
+
+SUBCKT = """* 220 nF, 0.9 nH, 30 mOhm
+.SUBCKT C220N 1 2
+C1 1 n1 220n
+R1 n1 n2 0.03
+L1 n2 2 0.9n
+.ENDS
+"""
+
+
+def test_lumped_parts_take_their_esr_esl_and_spice_model(tmp_path):
+    import dataclasses
+
+    from kipi_si.core.model.spice import Library, capacitor_ref
+    from kipi_si.dc.pi.model import PISetup
+    lib = tmp_path / "c.lib"
+    lib.write_text(SUBCKT)
+    ref, vals = capacitor_ref(Library.read(lib), "C220N")
+    assert vals.esl_h == pytest.approx(0.9e-9, rel=0.05)
+
+    def il_8g(**params):
+        s = M.example()
+        for r in ("C1", "C2"):
+            s.part(r).params.update(params)
+        s = M.Schematic.from_dict(s.to_dict())
+        b = build(s)
+        ch = b.setup.si_channels[0]
+        assert PISetup.from_dict(b.setup.to_dict()).si_channels[0].part_models == \
+            ch.part_models
+        r = solve(b)[ch.name]
+        k = min(range(len(r.freqs)), key=lambda i: abs(r.freqs[i] - 8e9))
+        return ch, float(r.il_db[k])
+
+    ch, base = il_8g()
+    assert ch.part_models == {}
+    ch, lossy = il_8g(esr="0.3", esl="3n")
+    assert ch.part_models["C1"].esl_h == pytest.approx(3e-9)
+    assert ch.part_models["C1"].esr_ohm == pytest.approx(0.3)
+    assert lossy < base - 2                          # more ESL and ESR: more loss
+    ch, spice = il_8g(spice=dataclasses.asdict(ref))
+    assert ch.part_models["C1"].spice.subckt == "C220N"
+    assert base > spice > lossy                      # 0.9 nH: between the two
+    _, unused = il_8g(spice={**dataclasses.asdict(ref), "use": False})
+    assert unused == pytest.approx(base, abs=1e-6)
+
+
+def test_a_bad_esl_is_refused():
+    s = M.example()
+    s.part("C1").params["esl"] = "abc"
+    with pytest.raises(SchematicError, match="C1: the ESL 'abc'"):
+        build(s)

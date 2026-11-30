@@ -15,13 +15,17 @@ from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 
+from kipi_si.core.model.spice import SpiceRef
 from kipi_si.si.protocols import PROTOCOLS, Protocol
 
 ROUGHNESS_MODELS = (("smooth", "Smooth"), ("hammerstad", "Hammerstad (RMS)"),
                     ("groisse", "Groisse (RMS)"), ("huray", "Huray (snowball)"))
 CORNERS = (("typ", "Typical"), ("min", "Slow (min)"), ("max", "Fast (max)"))
+#: A channel's equaliser: the best of the interface's (auto), the user's (manual), or none.
+EQ_MODES = (("auto", "Automatic (best for the interface)"), ("manual", "Manual"),
+            ("off", "None"))
 
 
 @dataclass
@@ -41,6 +45,24 @@ class Buffer:
 
 #: A termination this high or more is none: the receiver is left open.
 OPEN_OHM = 1e5
+
+
+@dataclass
+class PartModel:
+    """A lumped part's own model, in place of the engine's defaults: a capacitor's ESR and
+    ESL, an inductor's ESR, a resistor's ESL (None: the default), or a SPICE subcircuit
+    whose impedance between its first two pins is taken at every frequency (when its
+    ``use`` is on; then the part's value, ESR and ESL are not used)."""
+    esr_ohm: Optional[float] = None
+    esl_h: Optional[float] = None
+    spice: Optional[SpiceRef] = None
+
+
+def part_model_from_dict(d) -> PartModel:
+    d = d or {}
+    num = (lambda v: None if v is None else float(v))
+    return PartModel(num(d.get("esr_ohm")), num(d.get("esl_h")),
+                     SpiceRef.from_dict(d.get("spice")))
 
 
 @dataclass
@@ -71,9 +93,17 @@ class Channel:
     ticked: bool = False                 # in the Channels list: solved by Solve
     prbs: int = 7
     use_ibis_eye: bool = False           # eye from the IBIS transient, not the linear model
-    equalize: bool = True
+    # The equaliser: "auto" (the interface's presets and CTLE gains, the most open eye),
+    # "manual" (the eq_* values below) or "off".
+    eq_mode: str = "auto"
+    eq_ffe: Tuple[float, ...] = ()       # manual TX FFE taps (the main one the largest); () none
+    eq_ctle_db: float = 0.0              # manual CTLE DC gain, dB (≤ 0: peaking of −eq_ctle_db)
+    eq_dfe_taps: int = 0                 # manual DFE taps
     # The impedance the TDR is referred to, Ω; None: the interface's (see tdr_ref).
     tdr_ref_ohm: Optional[float] = None
+    # Its parts' own models (ESR, ESL, SPICE), by reference; a part not here takes the
+    # engine's defaults.
+    part_models: Dict[str, PartModel] = field(default_factory=dict)
 
     def __post_init__(self):
         self.name = self.name or (f"{self.net}/{self.partner}" if self.partner else self.net)
@@ -161,10 +191,25 @@ def channel_from_dict(d: dict) -> Channel:
     kw = {k: v for k, v in d.items() if k in known}
     kw["aggressors"] = [str(x) for x in d.get("aggressors", [])]
     kw["not_fitted"] = [str(x) for x in d.get("not_fitted", [])]
+    kw["part_models"] = {str(k): part_model_from_dict(v)
+                         for k, v in (d.get("part_models") or {}).items()}
     if kw.get("protocol") not in PROTOCOLS:
         kw["protocol"] = "custom"
+    kw.update(eq_from_dict(d))
     return Channel(driver=buffer_from_dict(d.get("driver")),
                    receiver=buffer_from_dict(d.get("receiver")), **kw)
+
+
+def eq_from_dict(d: dict) -> dict:
+    """A channel's equaliser fields from its saved dict, a setup's or a schematic's: an
+    older file's ``equalize: false`` is mode "off"."""
+    mode = d.get("eq_mode")
+    if mode not in {k for k, _ in EQ_MODES}:
+        mode = "auto" if d.get("equalize", True) else "off"
+    return {"eq_mode": mode,
+            "eq_ffe": tuple(float(c) for c in d.get("eq_ffe") or ()),
+            "eq_ctle_db": min(float(d.get("eq_ctle_db") or 0.0), 0.0),
+            "eq_dfe_taps": max(int(d.get("eq_dfe_taps") or 0), 0)}
 
 
 def settings_from_dict(d: Optional[dict]) -> SISettings:

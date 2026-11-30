@@ -84,6 +84,7 @@ class ChannelResult:
     eye: Optional[eyes.EyeResult] = None
     eye_raw: Optional[eyes.EyeResult] = None     # without equalisation
     eye_wave: Optional[eyes.EyeResult] = None
+    eye_wave_raw: Optional[eyes.EyeResult] = None    # the PRBS eye without equalisation
     pulse: Optional[eyes.Pulse] = None
     com_db: Optional[float] = None
     delay_s: float = 0.0
@@ -315,7 +316,7 @@ def solve_channel(snap: BoardSnapshot, setup, name: str, progress: ProgressRepor
     progress.info(f"SI channel {ch.name}: nets {', '.join(all_nets)}; driver {drv_ref}, "
                   f"receiver {rcv_ref}")
     opts = BuildOptions(s.segment_mm, s.window_mm, roughness(s), s.via_models,
-                        not_fitted=tuple(ch.not_fitted))
+                        not_fitted=tuple(ch.not_fitted), part_models=dict(ch.part_models))
     with progress.timed("Extracting the channel"):
         chan = build_channel(board, groups, opts, progress.check_cancel, pairs,
                              _reporter(progress, "cross-sections field-solved"))
@@ -504,10 +505,16 @@ def _eyes(res: ChannelResult, freqs, y, ch: Channel, legs, agg_ports, progress):
     pulse_eq = pulse
     has_eq = (len(proto.ffe_presets) > 1 or proto.ctle_range_db != (0.0, 0.0)
               or proto.dfe_taps)
-    if ch.equalize and has_eq:
+    mode = getattr(ch, "eq_mode", "auto")
+    if mode == "manual":
+        eq = eyes.make_equalizer(ch.eq_ffe, ch.eq_ctle_db, ch.eq_dfe_taps)
+        if eq.describe() != "none":
+            pulse_eq = eyes.equalized_pulse(freqs, h, ui, rise, eq, spui)
+        progress.info(f"Equaliser (manual): {eq.describe()}")
+    elif mode == "auto" and has_eq:
         eq, pulse_eq = eyes.optimize(freqs, h, ui, rise, proto.ctle_range_db, proto.ffe_presets,
                                      proto.dfe_taps, spui)
-        progress.info(f"Equaliser: {eq.describe()}")
+        progress.info(f"Equaliser (automatic): {eq.describe()}")
     res.eye = eyes.statistical_eye(pulse_eq, ber, rj, dj, proto.noise_v,
                                    eq=eq, xtalk=xt, swing=swing, phases_per_ui=phases)
     res.com_db, _, _ = eyes.com(pulse_eq, ber, rj, dj, proto.noise_v, xt, eq, swing)
@@ -515,12 +522,17 @@ def _eyes(res: ChannelResult, freqs, y, ch: Channel, legs, agg_ports, progress):
     bits = eyes.prbs(ch.prbs, int(np.clip(2 * (2 ** ch.prbs - 1), 512, 4000)))
     up = np.zeros(len(bits) * spui)
     up[::spui] = bits
-    n = len(up) + len(pulse_eq.v) - 1       # by FFT: a slow interface has many samples
-    wv = np.fft.irfft(np.fft.rfft(up, n) * np.fft.rfft(pulse_eq.v, n), n)[:len(up)] * swing
-    wv -= eyes.dfe_feedback(bits, pulse_eq, eq, swing)    # the DFE, as in the statistical eye
-    tt = np.arange(len(wv)) * ui / spui
-    res.eye_wave = eyes.waveform_eye(tt, wv, ui)
-    res.eye_wave.eq = eq
+
+    def wave_eye(pl: eyes.Pulse, e: eyes.Equalizer) -> eyes.EyeResult:
+        n = len(up) + len(pl.v) - 1         # by FFT: a slow interface has many samples
+        wv = np.fft.irfft(np.fft.rfft(up, n) * np.fft.rfft(pl.v, n), n)[:len(up)] * swing
+        wv -= eyes.dfe_feedback(bits, pl, e, swing)    # the DFE, as in the statistical eye
+        out = eyes.waveform_eye(np.arange(len(wv)) * ui / spui, wv, ui)
+        out.eq = e
+        return out
+
+    res.eye_wave = wave_eye(pulse_eq, eq)
+    res.eye_wave_raw = wave_eye(pulse, eyes.Equalizer())
 
 
 def _transient(res: ChannelResult, freqs, y, ch: Channel, legs, drv_b, rcv_b, agg_ports,

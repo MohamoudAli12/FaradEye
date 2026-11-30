@@ -28,6 +28,7 @@ from kipi_si.dc.gui.pi_panel import ItemList, SolveTab, _Editor
 from kipi_si.dc.pi.model import PISetup
 from kipi_si.gui.report_option import ReportOption
 from kipi_si.gui.theme import SOLVE_BUTTON_STYLE
+from kipi_si.si.gui.eq_box import EqualizerBox
 from kipi_si.si.model import (CORNERS, ROUGHNESS_MODELS, Buffer, Channel, match_generic,
                            new_channel)
 from kipi_si.si.protocols import PROTOCOLS
@@ -308,10 +309,8 @@ class ChannelEditor(_Editor):
             self.cmb_prbs.addItem(f"PRBS{n}", n)
         self.cmb_prbs.setToolTip("The pattern of the PRBS waveform eye")
         f.addRow("Pattern", self.cmb_prbs)
-        self.chk_eq = QCheckBox("Find the best equaliser")
-        self.chk_eq.setToolTip("Try the interface's transmitter presets and receiver CTLE "
-                               "gains (and use its DFE) for the most open eye")
-        f.addRow("", self.chk_eq)
+        self.eq_box = EqualizerBox("Equaliser")
+        f.addRow(self.eq_box)
         self.drv = BufferBox("Driver buffer", True)
         self.rcv = BufferBox("Receiver buffer", False)
         b_match = QPushButton("Match generic buffers to the interface")
@@ -332,7 +331,7 @@ class ChannelEditor(_Editor):
             c.currentIndexChanged.connect(self._store)
             c.lineEdit().editingFinished.connect(self._store)
         self.chk_follow.toggled.connect(self._store)
-        self.chk_eq.toggled.connect(self._store)
+        self.eq_box.changed.connect(self._store)
 
     def refresh_nets(self, nets):
         loading, self._loading = self._loading, True
@@ -363,7 +362,7 @@ class ChannelEditor(_Editor):
             self.spins[attr].setValue(lo if v is None else v / scale)
         self.spin_series.setValue(ch.series_r_ohm)
         self.cmb_prbs.setCurrentIndex(max(self.cmb_prbs.findData(ch.prbs), 0))
-        self.chk_eq.setChecked(ch.equalize)
+        self.eq_box.load(ch, ch.proto())
         self.drv.load(ch.driver)
         self.rcv.load(ch.receiver)
         self._describe_proto(ch)
@@ -392,7 +391,8 @@ class ChannelEditor(_Editor):
             setattr(ch, attr, None if v <= lo else v * scale)
         ch.series_r_ohm = self.spin_series.value()
         ch.prbs = int(self.cmb_prbs.currentData() or 7)
-        ch.equalize = self.chk_eq.isChecked()
+        if self.eq_box.proto is not ch.proto():
+            self.eq_box.set_protocol(ch.proto())    # the edits go to ch as they are made
         self._describe_proto(ch)
         if ch.name != old_name:
             self.ed_name.setText(ch.name)

@@ -28,8 +28,8 @@ from qtpy.QtGui import (QBrush, QColor, QFont, QPainter, QPainterPath, QPainterP
 from qtpy.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComboBox,
                             QDoubleSpinBox, QFormLayout, QGraphicsItem, QGraphicsScene,
                             QGraphicsView, QHBoxLayout, QHeaderView, QLabel, QPushButton,
-                            QSplitter, QTableWidget, QTableWidgetItem, QToolButton,
-                            QVBoxLayout, QWidget)
+                            QSplitter, QStackedWidget, QTableWidget, QTableWidgetItem,
+                            QToolButton, QVBoxLayout, QWidget)
 
 from kipi_si.core.model.layers import canonical_name
 from kipi_si.schematic import layout as L
@@ -725,6 +725,30 @@ class LayoutEditor(QWidget):
         self.layer_boxes = QHBoxLayout()
         bar.addLayout(self.layer_boxes)
         bar.addStretch(1)
+        self.btn_3d = QPushButton("3D view")
+        self.btn_3d.setCheckable(True)
+        self.btn_3d.setToolTip("Show the board in 3D: its stackup, copper, planes and vias "
+                               "(a through via's stub included)")
+        self.btn_3d.toggled.connect(self._show_3d)
+        bar.addWidget(self.btn_3d)
+        self.bar_3d = QWidget()
+        b3 = QHBoxLayout(self.bar_3d)
+        b3.setContentsMargins(0, 0, 0, 0)
+        for text, how in (("Iso", "view_iso"), ("Top", "view_top"), ("Bottom", "view_bottom")):
+            b = QToolButton()
+            b.setText(text)
+            b.clicked.connect(lambda _c=False, h=how: self._view_3d(h))
+            b3.addWidget(b)
+        b3.addWidget(QLabel("Z ×"))
+        self.spin_z = QDoubleSpinBox()
+        self.spin_z.setRange(1.0, 50.0)
+        self.spin_z.setDecimals(0)
+        self.spin_z.setValue(5.0)
+        self.spin_z.setToolTip("Stretch the board's thickness, to see its layers and vias")
+        self.spin_z.valueChanged.connect(self._zscale_3d)
+        b3.addWidget(self.spin_z)
+        self.bar_3d.setVisible(False)
+        bar.addWidget(self.bar_3d)
         b_fit = QPushButton("Fit (F)")
         b_fit.setToolTip("Show the whole board")
         b_fit.clicked.connect(self.canvas.fit)
@@ -782,8 +806,13 @@ class LayoutEditor(QWidget):
         sv.addWidget(self.lbl_cursor)
         sv.addStretch(0)
 
+        self.viewer3d = None                  # made when first shown: pyvista is slow to load
+        self._built = None
+        self._3d_stale = True
+        self.views = QStackedWidget()
+        self.views.addWidget(self.canvas)
         split = QSplitter(Qt.Horizontal)
-        split.addWidget(self.canvas)
+        split.addWidget(self.views)
         split.addWidget(side)
         split.setStretchFactor(0, 1)
         split.setSizes([900, 300])
@@ -806,6 +835,8 @@ class LayoutEditor(QWidget):
         return self.canvas.copper
 
     def set_board(self, copper: L.Copper, built):
+        self._built = built
+        self._3d_stale = True
         self.channels = list(built.setup.si_channels)
         self.canvas.set_copper(copper, built.snap.stackup, built.plane_ids)
         self._fill_layers()
@@ -815,6 +846,10 @@ class LayoutEditor(QWidget):
 
     def clear_board(self, hint: str = "Simulate (F5) lays the schematic out as a board here."):
         self.canvas.clear_board(hint)
+        self._built = None
+        self._3d_stale = True
+        if self.btn_3d.isChecked():
+            self.btn_3d.setChecked(False)
         self.channels = []
         self.tbl_legs.setRowCount(0)
         self._show_state()
@@ -859,7 +894,53 @@ class LayoutEditor(QWidget):
             self.canvas.active_layer = lid
             self.canvas.redraw()
 
+    # ------------------------------------------------------------ 3D
+    def _show_3d(self, on: bool):
+        if on and self._built is None:
+            self.message.emit("Simulate (F5) or Check (Ctrl+K) lays the board out first")
+            self.btn_3d.setChecked(False)
+            return
+        if on and self.viewer3d is None:
+            try:
+                from kipi_si.gui.viewer3d import Viewer3D
+            except ImportError as e:
+                self.message.emit(f"The 3D view needs pyvista and pyvistaqt ({e})")
+                self.btn_3d.setChecked(False)
+                return
+            self.viewer3d = Viewer3D(self)
+            self.views.addWidget(self.viewer3d)
+        self.bar_3d.setVisible(on)
+        self.views.setCurrentWidget(self.viewer3d if on else self.canvas)
+        if on and self._3d_stale:
+            self._draw_3d()
+
+    def _view_3d(self, how: str):
+        if self.viewer3d is not None:
+            getattr(self.viewer3d, how)()
+
+    def _zscale_3d(self, s: float):
+        if self.viewer3d is not None:
+            self.viewer3d.set_zscale(s)
+            self.viewer3d.render()
+
+    def _draw_3d(self):
+        """The board as laid out now (its edits included), in the 3D view."""
+        from kipi_si.core.viz.meshes import board_body, build_net_scenes
+        snap = L.apply(self._built, self.copper).snap if self.copper is not None \
+            else self._built.snap
+        v = self.viewer3d
+        v.set_board(*board_body(snap))
+        for ns in build_net_scenes(snap, [n.name for n in snap.nets], {}):
+            v.add_net(ns, render=False)
+        v.set_zscale(self.spin_z.value())
+        v.view_iso()
+        v.render()
+        self._3d_stale = False
+
     def _edited(self):
+        self._3d_stale = True
+        if self.btn_3d.isChecked():
+            self._draw_3d()
         self._fill_legs()
         self._show_state()
         self._show_selection()

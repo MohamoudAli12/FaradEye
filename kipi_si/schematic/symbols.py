@@ -177,6 +177,9 @@ def pin_texts(part: M.Part) -> List[Tuple[float, float, str]]:
 UNITS = {"r": "Ω", "c": "F", "l": "H"}
 
 
+PARASITIC_UNITS = {"esr": "Ω", "esl": "H"}
+
+
 def _value(v: str, unit: str) -> str:
     m = re.fullmatch(r"\s*([0-9.]+)\s*([pnuµmkKMG]?)\s*", str(v))
     if not m:
@@ -224,10 +227,41 @@ def label_lines(part: M.Part, sch: M.Schematic) -> List[Tuple[str, str]]:
     elif k == "via":
         lines += [(f"{p('from_layer')} → {p('to_layer')}", "param"),
                   (f"Drill={p('drill_mm'):g} Pad={p('pad_mm'):g} mm", "param")]
+        stub = via_stub_mm(part, sch)
+        if p("backdrill"):
+            lines.append(("Back-drilled", "param"))
+        elif stub > 0:
+            lines.append((f"Stub={stub:.2f} mm", "param"))
     elif k in M.SERIES + M.SHUNT:
         e = M.element(k)
-        lines += [(f"{e.upper()}={_value(p('value'), UNITS[e])}", "param")]
+        sp = p("spice")
+        if sp and sp.get("use", True):
+            lines += [(f"SPICE {sp.get('subckt', '')}", "param")]
+        else:
+            lines += [(f"{e.upper()}={_value(p('value'), UNITS[e])}", "param")]
+            extra = [f"{key.upper()}={_value(str(p(key)).strip(), PARASITIC_UNITS[key])}"
+                     for key in M.PARASITICS[e] if str(p(key) or "").strip()]
+            if extra:
+                lines.append((" ".join(extra), "param"))
     return lines
+
+
+def via_stub_mm(part: M.Part, sch: M.Schematic) -> float:
+    """How far a through via's barrel goes on past the layers its signal uses, at the
+    longer end: 0 when it joins the two outer layers (or is back-drilled)."""
+    names = sch.copper_names()
+    ends = [part.p("from_layer"), part.p("to_layer")]
+    if part.p("backdrill") or any(e not in names for e in ends):
+        return 0.0
+    z, zs = 0.0, {}                       # each copper layer's middle, from the top
+    cu = 0
+    for layer in sch.layers:
+        if layer.kind == "cu":
+            zs[names[cu]] = z + layer.thickness_mm / 2
+            cu += 1
+        z += layer.thickness_mm
+    lo, hi = sorted(zs[e] for e in ends)
+    return max(lo - zs[names[0]], zs[names[-1]] - hi)
 
 
 def body_bounds(part: M.Part) -> QRectF:

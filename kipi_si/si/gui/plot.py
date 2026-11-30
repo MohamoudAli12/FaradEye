@@ -48,8 +48,9 @@ class SIPlot(FollowsTheme, QWidget):
         self.cmb_view.currentIndexChanged.connect(lambda _i: self._draw())
         self.chk_eq = QCheckBox("Equalised", self)
         self.chk_eq.setChecked(True)
-        self.chk_eq.setToolTip("The eye after the equaliser KiPI-SI chose (the transmitter's "
-                               "FFE, the receiver's CTLE and DFE); untick for the raw eye")
+        self.chk_eq.setToolTip("The eye after the channel's equaliser (the transmitter's FFE, "
+                               "the receiver's CTLE and DFE), picked automatically or set "
+                               "by hand in the channel; untick for the raw eye")
         self.chk_eq.toggled.connect(lambda _on: self._draw())
         self.chk_wave = QCheckBox("PRBS waveform", self)
         self.chk_wave.setToolTip("The eye of a simulated PRBS pattern (no jitter or noise) in "
@@ -154,10 +155,11 @@ class SIPlot(FollowsTheme, QWidget):
 
     def _draw_eye(self, r) -> str:
         from kipi_si.si.eyeplot import DARK, LIGHT, draw_eye
-        e = (r.eye_wave if self.chk_wave.isChecked() else
-             (r.eye if self.chk_eq.isChecked() else r.eye_raw))
+        e = self._pick_eye(r)
         if e is None:
-            self.ax.set_title("No eye: the channel's pulse response could not be built")
+            self.ax.set_title("No raw PRBS eye in these results: solve the channel again"
+                              if self.chk_wave.isChecked() and r.eye_wave is not None else
+                              "No eye: the channel's pulse response could not be built")
             return ""
         ch = r.channel
         draw_eye(self.figure, e, (ch.value("eye_h_v"), ch.value("eye_w_ui")), DARK if ink().dark else LIGHT)
@@ -166,19 +168,29 @@ class SIPlot(FollowsTheme, QWidget):
         out = f"eye {e.height_v * 1e3:.1f} mV × {e.width_ui:.2f} UI"
         if e.kind == "statistical":
             out += f" at BER {e.ber:g}"
-        if eq != "none" and self.chk_eq.isChecked():
-            out += f"; {eq}"
+        if self.chk_eq.isChecked():
+            mode = getattr(ch, "eq_mode", "auto")
+            if eq != "none":
+                out += f"; {eq}" + (" (manual)" if mode == "manual" else "")
+            elif mode == "off":
+                out += "; equaliser off"
         if r.com_db is not None:
             out += f"; COM {r.com_db:.2f} dB"
         lab, o = self._other()
         if o is not None:
-            oe = (o.eye_wave if self.chk_wave.isChecked() else
-                  (o.eye if self.chk_eq.isChecked() else o.eye_raw))
+            oe = self._pick_eye(o)
             if oe is not None:
                 out += (f" — {lab}: {oe.height_v * 1e3:.1f} mV × {oe.width_ui:.2f} UI "
                         f"({(e.height_v - oe.height_v) * 1e3:+.1f} mV, "
                         f"{e.width_ui - oe.width_ui:+.2f} UI)")
         return out
+
+    def _pick_eye(self, r):
+        """The eye the boxes ask for: statistical or PRBS waveform, equalised or raw."""
+        eq = self.chk_eq.isChecked()
+        if self.chk_wave.isChecked():
+            return r.eye_wave if eq else getattr(r, "eye_wave_raw", None)
+        return r.eye if eq else r.eye_raw
 
     def _draw_tdr(self, r) -> str:
         ax = self.ax

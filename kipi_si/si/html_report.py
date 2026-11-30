@@ -323,7 +323,9 @@ def _channel_parts(r, snap, pdf: bool, pre: str = "", h: str = "h2") -> tuple:
             ("Sweep", f"{len(r.freqs)} points to {r.freqs[-1] / 1e9:.4g} GHz"),
             ("Solved in", f"{r.seconds:.1f} s")]
     if r.eye is not None:
-        rows.append(("Equaliser", r.eye.eq.describe()))
+        how = {"manual": " (set by hand)", "off": " (off)"}.get(
+            getattr(ch, "eq_mode", "auto"), " (automatic)")
+        rows.append(("Equaliser", r.eye.eq.describe() + how))
     if r.com_db is not None:
         rows.append(("COM", f"{r.com_db:.2f} dB"))
     parts.append(_table(["", ""], [[_e(a), _e(b)] for a, b in rows]))
@@ -339,7 +341,9 @@ def _channel_parts(r, snap, pdf: bool, pre: str = "", h: str = "h2") -> tuple:
     if r.eye_wave is not None:
         e = r.eye_wave
         parts.append(_img(pdf, _eye_png(r, e, f"PRBS{ch.prbs} waveform eye: "
-                                              f"{e.height_v * 1e3:.1f} mV × {e.width_ui:.2f} UI")))
+                                              f"{e.height_v * 1e3:.1f} mV × {e.width_ui:.2f} UI"
+                                              + (f", {e.eq.describe()}"
+                                                 if e.eq.describe() != "none" else ""))))
     if r.tdr_t is not None:
         parts.append(_img(pdf, _tdr_png(r)))
         if getattr(r, "tdr_note", ""):

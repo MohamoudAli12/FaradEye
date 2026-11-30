@@ -14,7 +14,8 @@ BER, and its opening the eye height and width.
 **Equalisation.** A transmitter FFE (taps on the bits, pre- and post-cursor), a receiver
 CTLE (IEEE 802.3's form, one zero and two poles, peaking at the Nyquist frequency by its
 DC gain), and an ideal DFE (its taps cancel the first post-cursors). :func:`optimize`
-picks the CTLE gain and FFE taps that open the statistical eye most.
+picks the CTLE gain and FFE taps that open the statistical eye most;
+:func:`equalized_pulse` applies one the user set.
 
 **COM** (after IEEE 802.3 Annex 93A, simplified): 20·log10(As/Ani), the main cursor's
 height over the noise at the detector error ratio, the noise being the residual ISI,
@@ -502,18 +503,36 @@ def optimize(freqs: np.ndarray, h: np.ndarray, ui_s: float, rise_s: float,
              dfe_taps: int = 0, spui: int = 32) -> Tuple[Equalizer, Pulse]:
     """The CTLE gain (in 1 dB steps over ``ctle_range``) and FFE preset that maximise the
     statistical eye height (no jitter) of transfer function ``h`` (F,)."""
-    from kipi_si.si.sparams import step
     best = None
     lo, hi = sorted(ctle_range)
     for g in np.arange(hi, lo - 0.5, -1.0):
-        hc = h * (ctle(freqs, g, 1 / ui_s) if g != 0 else 1.0)
-        t, s = step(freqs, hc, rise_s, oversample=4)
-        base = pulse_from_step(t, s, ui_s, spui)
+        base = equalized_pulse(freqs, h, ui_s, rise_s, Equalizer(ctle_db=float(g)), spui)
         for taps in ffe_presets:
-            main_i = int(np.argmax(np.abs(taps)))
-            eq = Equalizer(tuple(taps), main_i, float(g), dfe_taps)
+            eq = make_equalizer(taps, float(g), dfe_taps)
             pl = Pulse(base.t, apply_ffe(base.v, spui, eq), ui_s, spui)
             e = statistical_eye(pl, 1e-12, eq=eq, levels=512)
             if best is None or e.height_v > best[0]:
                 best = (e.height_v, eq, pl)
     return best[1], best[2]
+
+
+def make_equalizer(taps: Sequence[float] = (), ctle_db: float = 0.0,
+                   dfe_taps: int = 0) -> Equalizer:
+    """An equaliser from FFE ``taps`` (the main one the largest; none: no FFE), a CTLE DC
+    gain (dB, ≤ 0) and a number of DFE taps."""
+    taps = tuple(float(c) for c in taps) or (1.0,)
+    return Equalizer(taps, int(np.argmax(np.abs(taps))), min(float(ctle_db), 0.0),
+                     max(int(dfe_taps), 0))
+
+
+def equalized_pulse(freqs: np.ndarray, h: np.ndarray, ui_s: float, rise_s: float,
+                    eq: Equalizer, spui: int = 32) -> Pulse:
+    """The pulse response of transfer function ``h`` (F,) through ``eq``'s CTLE and FFE
+    (its DFE acts at the eye, not on the pulse)."""
+    from kipi_si.si.sparams import step
+    hc = h * (ctle(freqs, eq.ctle_db, 1 / ui_s) if eq.ctle_db else 1.0)
+    t, s = step(freqs, hc, rise_s, oversample=4)
+    base = pulse_from_step(t, s, ui_s, spui)
+    if len(eq.ffe) > 1 or eq.ffe[0] != 1.0:
+        base = Pulse(base.t, apply_ffe(base.v, spui, eq), ui_s, spui)
+    return base

@@ -14,6 +14,7 @@ right- or middle-button drag pans the sheet anywhere, a right click opens a menu
 
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import math
@@ -318,13 +319,18 @@ class StackupBlock(BlockItem):
             y += 0.75
 
 
+def _eq_text(spec) -> str:
+    """The channel block's short equaliser line (the Channels tab spells out a manual one)."""
+    return {"off": "none", "manual": "manual"}.get(spec.eq_mode, "auto")
+
+
 class ChannelBlock(BlockItem):
     """An SI channel: its interface, driver, receiver and TDR reference."""
 
     def __init__(self, canvas, index: int, spec: M.ChannelSpec):
         super().__init__(canvas, ("chan", index), spec.x, spec.y)
         self.spec = spec
-        self._rect = QRectF(0, 0, 13.0, 7.2)
+        self._rect = QRectF(0, 0, 13.0, 8.4)
         self.setToolTip("An SI channel: double-click to edit it")
 
     def paint(self, painter, option, widget=None):
@@ -345,7 +351,8 @@ class ChannelBlock(BlockItem):
         lines = [(s.name, "ref"),
                  (f"Interface={proto.label if proto else s.protocol}", "param"),
                  (f"Tx={s.driver or '?'}   Rx={s.receiver or '?'}", "param"),
-                 (f"Zref={s.tdr_ref_ohm:g} Ω" if s.tdr_ref_ohm else "Zref=interface", "param")]
+                 (f"Zref={s.tdr_ref_ohm:g} Ω" if s.tdr_ref_ohm else "Zref=interface", "param"),
+                 (f"EQ={_eq_text(s)}", "param")]
         y = 1.8
         for text, style in lines:
             _text(painter, 0.5, y, text, 0.85 if style == "ref" else 0.75,
@@ -1117,9 +1124,11 @@ FIELDS = {
               ("w_mm", "Width W", ("f", 0.02, 5.0, 3, 0.01, "mm")),
               ("s_mm", "Spacing S", ("f", 0.02, 5.0, 3, 0.01, "mm")),
               ("l_mm", "Length L", ("f", 0.01, 2000.0, 2, 1.0, "mm"))],
-    "via": [("from_layer", "From", "copper"), ("to_layer", "To", "copper"),
+    "via": [("from_layer", "Signal enters on", "copper"),
+            ("to_layer", "Signal leaves on", "copper"),
             ("drill_mm", "Drill", ("f", 0.05, 2.0, 3, 0.05, "mm")),
-            ("pad_mm", "Pad", ("f", 0.1, 3.0, 3, 0.05, "mm"))],
+            ("pad_mm", "Pad", ("f", 0.1, 3.0, 3, 0.05, "mm")),
+            ("backdrill", "Back-drilled (no stub)", "check")],
     "r": [("value", "Resistance (33, 4k7)", "text")],
     "c": [("value", "Capacitance (100n, 1u)", "text")],
     "l": [("value", "Inductance (10n)", "text")],
@@ -1127,6 +1136,19 @@ FIELDS = {
     "csh": [("value", "Capacitance (1p, 100n)", "text")],
     "lsh": [("value", "Inductance (10n)", "text")],
 }
+# A lumped part's parasitics (blank: the engine's default) and its SPICE model.
+_PARASITIC_FIELDS = {
+    "esr": ("ESR (blank: {esr})", "text"),
+    "esl": ("ESL (blank: {esl})", "text"),
+}
+_DEFAULT_TEXT = {"c": {"esr": "20m", "esl": "0.5n"}, "l": {"esr": "50m"},
+                 "r": {"esl": "none"}}
+for _k in M.SERIES + M.SHUNT:
+    _e = M.element(_k)
+    FIELDS[_k] = FIELDS[_k] + [
+        (key, _PARASITIC_FIELDS[key][0].format(**{key: _DEFAULT_TEXT[_e][key]}),
+         _PARASITIC_FIELDS[key][1]) for key in M.PARASITICS[_e]] + [
+        ("spice", "SPICE model", "spice")]
 
 NOTES = {
     "tx": "The driver's output resistance and edge set its waveform; a differential "
@@ -1137,7 +1159,10 @@ NOTES = {
              "stripline. In a pair, each leg's plain lines do not couple.",
     "cline": "A coupled pair: pins 1 and 2 on one side, 3 and 4 on the other. Both legs of "
              "a differential channel go through it.",
-    "via": "A through via; the signal goes from one layer to the other.",
+    "via": "A through via: the signal enters on one layer and leaves on the other, but "
+           "the barrel is drilled through the whole board. Leaving on an inner layer, the "
+           "rest of the barrel is an open stub (it resonates at a quarter wave). "
+           "Back-drilled, the barrel spans only the two layers: no stub.",
     "rsh": "From the line to GND: its pin joins the line (a wire to it, or another part's "
            "pin), and the line carries on past it.",
     "csh": "From the line to GND: its pin joins the line, and the line carries on past it.",
@@ -1155,6 +1180,7 @@ class PropsPanel(QWidget):
         self._key = None
         self._loading = False
         self._shown = None                # (ref, kind, layers) the form was built for
+        self._spice_shown = None          # the SPICE model it shows
         self._inputs: Dict[str, QWidget] = {}
         self._lay = QVBoxLayout(self)
         self.head = QLabel()
@@ -1226,6 +1252,7 @@ class PropsPanel(QWidget):
                 self.z_btn.show()
             self._shown = (part.ref, part.kind, tuple(self.sch.copper_names()),
                            tuple(self.sch.signal_layers()))
+            self._spice_shown = copy.deepcopy(part.p("spice"))
         finally:
             self._loading = False
 
@@ -1252,8 +1279,10 @@ class PropsPanel(QWidget):
             w.setChecked(bool(val))
             w.toggled.connect(lambda on: self._set(key, bool(on)))
             return w
+        if spec == "spice":
+            return self._spice_widget(part)
         if spec == "text":
-            w = QLineEdit(str(val))
+            w = QLineEdit("" if val is None else str(val))
             w.editingFinished.connect(lambda: self._set(key, w.text().strip()))
             return w
         _, lo, hi, dec, step, unit = spec
@@ -1272,7 +1301,8 @@ class PropsPanel(QWidget):
         shown (so the field being edited keeps its focus), else in a new form."""
         part = self.sch.part(self._key[1]) if self._key and self._key[0] == "part" else None
         if part is None or self._shown != (part.ref, part.kind, tuple(self.sch.copper_names()),
-                                           tuple(self.sch.signal_layers())):
+                                           tuple(self.sch.signal_layers())) \
+                or self._spice_shown != part.p("spice"):
             self.show_key(self._key)
             return
         self._loading = True
@@ -1290,6 +1320,8 @@ class PropsPanel(QWidget):
                         w.setValue(float(part.p(key)))
                     elif isinstance(w, QLineEdit):
                         w.setText(str(part.p(key)))
+                    elif isinstance(w, QCheckBox):
+                        w.setChecked(bool(part.p(key)))
                     elif isinstance(w, QComboBox) and key == "pins":
                         w.setCurrentIndex(w.findData(int(part.p(key))))
                     elif isinstance(w, QComboBox):
@@ -1304,6 +1336,69 @@ class PropsPanel(QWidget):
             return None
         return self.sch.part(self._key[1])
 
+    def _spice_widget(self, part: M.Part) -> QWidget:
+        """The part's SPICE model: its name, whether it is used, and buttons to import
+        one or remove it."""
+        from kipi_si.core.model.spice import SpiceRef
+        ref = SpiceRef.from_dict(part.p("spice"))
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(0, 0, 0, 0)
+        row = QHBoxLayout()
+        b_imp = QPushButton("Import…" if ref is None else "Change…")
+        b_imp.setToolTip("Read a vendor's SPICE file and pick the part's subcircuit; the "
+                         "solve takes its impedance at every frequency")
+        b_imp.clicked.connect(self._import_spice)
+        row.addWidget(b_imp)
+        if ref is not None:
+            use = QCheckBox("Use")
+            use.setChecked(ref.use)
+            use.setToolTip("Off: the part is its value, ESR and ESL again; the model is "
+                           "kept")
+            use.toggled.connect(self._use_spice)
+            row.addWidget(use)
+            b_rm = QPushButton("Remove")
+            b_rm.clicked.connect(lambda: self._set("spice", None))
+            row.addWidget(b_rm)
+        row.addStretch(1)
+        v.addLayout(row)
+        if ref is not None:
+            lbl = QLabel(self._spice_text(ref))
+            lbl.setWordWrap(True)
+            v.addWidget(lbl)
+        return w
+
+    @staticmethod
+    def _spice_text(ref) -> str:
+        from kipi_si.gui.spice_dialog import si
+        vals = ref.values
+        bits = [f"{name} {si(vals[k], u)}" for k, name, u in
+                (("capacitance_f", "C", "F"), ("resistance", "DCR", "Ω"),
+                 ("esr_ohm", "ESR", "Ω"), ("esl_h", "ESL", "H")) if vals.get(k) is not None]
+        where = f" ({ref.file})" if ref.file else ""
+        how = ("used at every frequency, in place of the value, ESR and ESL" if ref.use
+               else "not used: the value, ESR and ESL are")
+        return f"{ref.subckt}{where}: {how}." + (f" Fitted {', '.join(bits)}." if bits else "")
+
+    def _import_spice(self):
+        import dataclasses
+        from kipi_si.gui.spice_dialog import CAPACITOR, LINK, import_spice
+        part = self._part()
+        if part is None:
+            return
+        kind = CAPACITOR if M.element(part.kind) == "c" else LINK
+        got = import_spice(self, kind, [str(part.p("value"))])
+        if got is None:
+            return
+        ref, _values, _pins = got
+        self._set("spice", dataclasses.asdict(ref))
+
+    def _use_spice(self, on: bool):
+        part = self._part()
+        if part is None or not part.p("spice"):
+            return
+        self._set("spice", {**part.p("spice"), "use": bool(on)})
+
     def _set(self, key, value):
         part = self._part()
         if part is None or part.params.get(key) == value:
@@ -1311,6 +1406,8 @@ class PropsPanel(QWidget):
         self.canvas.checkpoint()
         old = M.pin_points(part)
         part.params[key] = value
+        if key == "spice":
+            self.show_key(self._key)
         if key == "pins":                    # its pins move: the wires on them follow
             new = M.pin_points(part)
             self.sch._follow({M._k(*o): n for o, n in zip(old, new)})
@@ -1372,9 +1469,9 @@ class ChannelsPanel(QWidget):
         self.canvas = canvas
         self._loading = False
         lay = QVBoxLayout(self)
-        self.table = QTableWidget(0, 5)
+        self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels(["Name", "Interface", "Driver", "Receiver",
-                                              "TDR ref (Ω)"])
+                                              "TDR ref (Ω)", "Equaliser"])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.verticalHeader().hide()
         self.table.itemChanged.connect(self._renamed)
@@ -1430,6 +1527,12 @@ class ChannelsPanel(QWidget):
                                "interface's target (Zdiff for a pair, Z0 single-ended)")
                 ref.valueChanged.connect(lambda v, r=i: self._set(r, "tdr_ref_ohm", v or None))
                 self.table.setCellWidget(i, 4, ref)
+                from kipi_si.si.gui.eq_box import describe
+                eqb = QPushButton(describe(ch))
+                eqb.setToolTip("The channel's equaliser: automatic (the best of the "
+                               "interface's), set by hand, or none. Click to change it")
+                eqb.clicked.connect(lambda _c=False, r=i: self._edit_eq(r))
+                self.table.setCellWidget(i, 5, eqb)
             self.table.resizeRowsToContents()
         finally:
             self._loading = False
@@ -1443,6 +1546,34 @@ class ChannelsPanel(QWidget):
             return
         self.canvas.checkpoint()
         setattr(self.sch.channels[row], attr, value)
+        self.edited.emit()
+
+    def _edit_eq(self, row: int):
+        if row >= len(self.sch.channels):
+            return
+        from qtpy.QtWidgets import QDialog, QDialogButtonBox
+        from kipi_si.si.gui.eq_box import EqualizerBox
+        ch = self.sch.channels[row]
+        work = copy.copy(ch)
+        dlg = QDialog(self)
+        dlg.setWindowTitle(f"Equaliser: {ch.name}")
+        lay = QVBoxLayout(dlg)
+        box = EqualizerBox("Equaliser", dlg)
+        box.load(work, PROTOCOLS.get(ch.protocol, PROTOCOLS["custom"]))
+        lay.addWidget(box)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel, dlg)
+        bb.accepted.connect(dlg.accept)
+        bb.rejected.connect(dlg.reject)
+        lay.addWidget(bb)
+        dlg.setMinimumWidth(420)
+        if not dlg.exec():
+            return
+        box.ed_ffe.editingFinished.emit()       # taps typed but not yet left
+        new = (work.eq_mode, tuple(work.eq_ffe), work.eq_ctle_db, work.eq_dfe_taps)
+        if new == (ch.eq_mode, tuple(ch.eq_ffe), ch.eq_ctle_db, ch.eq_dfe_taps):
+            return
+        self.canvas.checkpoint()
+        ch.eq_mode, ch.eq_ffe, ch.eq_ctle_db, ch.eq_dfe_taps = new
         self.edited.emit()
 
     def _add(self):
