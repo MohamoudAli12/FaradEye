@@ -17,13 +17,15 @@ from pathlib import Path
 from typing import Callable, List, Optional, Tuple
 
 from qtpy.QtCore import QEvent, QSize, Qt
-from qtpy.QtGui import QColor, QPainter, QPalette, QPixmap
-from qtpy.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel,
+from qtpy.QtGui import QColor, QPixmap
+from qtpy.QtWidgets import (QApplication, QGridLayout, QHBoxLayout, QLabel,
                             QListWidget, QListWidgetItem, QMessageBox, QPushButton,
                             QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from kipi_si import __version__
+from kipi_si.gui.cards import Badge, Card, bold_label, dim_label
 from kipi_si.gui.elided_label import ElidedLabel
+from kipi_si.gui.theme import GREEN
 
 log = logging.getLogger(__name__)
 
@@ -129,7 +131,7 @@ def open_schematic(path: Optional[str] = None, parent: Optional[QWidget] = None,
 
 
 #: Each kind of file's colour: its badge, and its card's main button.
-KIND_COLOR = {"schematic": "#3b82d6", "board": "#2e8b3e", "example": "#c08a2e"}
+KIND_COLOR = {"schematic": "#3b82d6", "board": GREEN, "example": "#c08a2e"}
 _EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 
 
@@ -173,45 +175,6 @@ def short_date(path: str) -> str:
     return t.strftime("%d %b" if t.year == _dt.date.today().year else "%d %b %Y").lstrip("0")
 
 
-class _Badge(QWidget):
-    """A rounded square in ``kind``'s colour, faint on the window's, with ``icon`` in it.
-    Painted from the palette each time, so it follows a theme switch."""
-
-    def __init__(self, kind: str, icon: str, size: int, parent: QWidget):
-        super().__init__(parent)
-        self.kind, self.icon_name, self.side = kind, icon, size
-        self.setFixedSize(size, size)
-
-    def paintEvent(self, event):
-        from kipi_si.gui import icons, theme
-        col = QColor(KIND_COLOR[self.kind])
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        p.setPen(Qt.NoPen)
-        p.setBrush(theme.mix(self.palette().color(QPalette.Window), col, 0.22))
-        p.drawRoundedRect(self.rect(), self.side / 4, self.side / 4)
-        side = self.side * 11 // 20
-        off = (self.side - side) // 2
-        icons.icon(self.icon_name, col.name()).paint(p, off, off, side, side)
-        p.end()
-
-
-def _dim(text: str, parent: QWidget, wrap: bool = False) -> QLabel:
-    lab = QLabel(text, parent)
-    lab.setStyleSheet("color: palette(placeholder-text);")
-    lab.setWordWrap(wrap)
-    return lab
-
-
-def _bold(text: str, size: float, parent: QWidget) -> QLabel:
-    lab = QLabel(text, parent)
-    f = lab.font()
-    f.setPointSizeF(f.pointSizeF() * size)
-    f.setBold(True)
-    lab.setFont(f)
-    return lab
-
-
 def _filled(text: str, kind: str, icon: str, parent: QWidget) -> QPushButton:
     """A card's main button, filled in ``kind``'s colour."""
     from kipi_si.gui import icons
@@ -227,17 +190,7 @@ def _filled(text: str, kind: str, icon: str, parent: QWidget) -> QPushButton:
     return b
 
 
-class _Card(QFrame):
-    """A rounded panel."""
-
-    def __init__(self, parent: QWidget, radius: int = 12):
-        super().__init__(parent)
-        self.setObjectName("card")
-        self.setStyleSheet(f"QFrame#card {{ background: palette(base); "
-                           f"border: 1px solid palette(mid); border-radius: {radius}px; }}")
-
-
-class _ActionCard(_Card):
+class _ActionCard(Card):
     """Schematic or Board: a badge, a title, what it does, and its buttons."""
 
     def __init__(self, kind: str, icon: str, title: str, text: str, parent: QWidget):
@@ -245,11 +198,11 @@ class _ActionCard(_Card):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(20, 20, 20, 20)
         lay.setSpacing(16)
-        lay.addWidget(_Badge(kind, icon, 48, self), 0, Qt.AlignTop)
+        lay.addWidget(Badge(KIND_COLOR[kind], icon, 48, self), 0, Qt.AlignTop)
         col = QVBoxLayout()
         col.setSpacing(6)
-        col.addWidget(_bold(title, 1.45, self))
-        col.addWidget(_dim(text, self, wrap=True))
+        col.addWidget(bold_label(title, 1.45, self))
+        col.addWidget(dim_label(text, self, wrap=True))
         self.buttons = QHBoxLayout()
         self.buttons.setSpacing(10)
         col.addSpacing(6)
@@ -271,7 +224,8 @@ class RecentRow(QWidget):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(10, 7, 12, 7)
         lay.setSpacing(12)
-        lay.addWidget(_Badge(kind, "schematic" if kind == "schematic" else "board", 32, self))
+        lay.addWidget(Badge(KIND_COLOR[kind], "schematic" if kind == "schematic" else "board",
+                            32, self))
         col = QVBoxLayout()
         col.setSpacing(1)
         name = Path(path).name
@@ -288,7 +242,7 @@ class RecentRow(QWidget):
         where.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # the row fits the list
         col.addWidget(where)
         lay.addLayout(col, 1)
-        lay.addWidget(_dim(short_date(path), self), 0, Qt.AlignTop)
+        lay.addWidget(dim_label(short_date(path), self), 0, Qt.AlignTop)
 
 
 class RecentList(QWidget):
@@ -302,7 +256,7 @@ class RecentList(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
         head = QHBoxLayout()
-        head.addWidget(_bold(title, 1.1, self))
+        head.addWidget(bold_label(title, 1.1, self))
         head.addStretch(1)
         self.btn_clear = QPushButton("Clear", self)
         self.btn_clear.setFlat(True)
@@ -372,8 +326,8 @@ class _ExampleButton(QPushButton):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(12, 10, 12, 10)
         lay.setSpacing(12)
-        lay.addWidget(_Badge("example", "schematic" if kind == "schematic" else "board", 32,
-                             self))
+        lay.addWidget(Badge(KIND_COLOR["example"],
+                            "schematic" if kind == "schematic" else "board", 32, self))
         col = QVBoxLayout()
         col.setSpacing(1)
         self.title = QLabel(title, self)
@@ -381,7 +335,7 @@ class _ExampleButton(QPushButton):
         f.setBold(True)
         self.title.setFont(f)
         col.addWidget(self.title)
-        col.addWidget(_dim(what, self))
+        col.addWidget(dim_label(what, self))
         lay.addLayout(col, 1)
         for lab in self.findChildren(QLabel):
             lab.setAttribute(Qt.WA_TransparentForMouseEvents)
@@ -407,8 +361,8 @@ class Hub(QWidget):
             head.addWidget(logo)
         names = QVBoxLayout()
         names.setSpacing(0)
-        names.addWidget(_bold("KiPI-SI", 1.6, self))
-        names.addWidget(_dim(f"Power and signal integrity for PCBs · {__version__}", self))
+        names.addWidget(bold_label("KiPI-SI", 1.6, self))
+        names.addWidget(dim_label(f"Power and signal integrity for PCBs · {__version__}", self))
         head.addLayout(names)
         head.addStretch(1)
         self.btn_help = QPushButton("Help", self)
@@ -486,9 +440,9 @@ class Hub(QWidget):
 
         # ---- examples
         ex_head = QHBoxLayout()
-        ex_head.addWidget(_bold("Examples", 1.1, self))
+        ex_head.addWidget(bold_label("Examples", 1.1, self))
         ex_head.addSpacing(8)
-        ex_head.addWidget(_dim("open one to see what KiPI-SI does", self))
+        ex_head.addWidget(dim_label("open one to see what KiPI-SI does", self))
         ex_head.addStretch(1)
         ex_row = QHBoxLayout()
         ex_row.setSpacing(14)

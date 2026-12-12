@@ -53,6 +53,19 @@ _PATHS: Dict[str, str] = {
     "board": '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="8" y="8" width="8"'
              ' height="8" rx="1"/><path d="M10 8V5M14 8V5M10 19v-3M14 19v-3M8 10H5M8 14H5'
              'M19 10h-3M19 14h-3"/>',
+    # the board window's panels, their badges and their fold buttons
+    "nets": '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.1M4 12h.1M4 18h.1"/>',
+    "eye": '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" '
+           'cy="12" r="3"/>',
+    "bolt": '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    "wave": '<path d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/>',
+    "log": '<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>',
+    "fold_left": '<path d="M13 6l-6 6 6 6"/><path d="M19 6l-6 6 6 6"/>',
+    "fold_right": '<path d="M11 6l6 6-6 6"/><path d="M5 6l6 6-6 6"/>',
+    "fold_down": '<path d="M6 11l6 6 6-6"/><path d="M6 5l6 6 6-6"/>',
+    "fold_up": '<path d="M6 13l6-6 6 6"/><path d="M6 19l6-6 6 6"/>',
+    "focus": '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    "unfocus": '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
 }
 
 _SIZE = 20                      # drawn at twice this for sharp edges on high-DPI screens

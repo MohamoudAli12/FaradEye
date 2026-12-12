@@ -25,6 +25,8 @@ The view keys work once you have clicked in the 3D view, so that Home and letter
   - **Screenshot…**
 * - **F11**
   - Full screen and back for the Board, setup or Log panel you last clicked in, which floats it first
+* - **Ctrl+Shift+F**
+  - {ref}`Focus <folding-panels>`: fold the Board panel, the setup and the Log away, and open them again
 * - **Ctrl+Shift+O**
   - **Open results…**
 * - **Ctrl+L**

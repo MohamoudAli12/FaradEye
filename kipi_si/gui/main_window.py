@@ -32,6 +32,7 @@ from kipi_si.core.model.board import BoardSnapshot
 from kipi_si.core.model.nets import classify_nets, sorted_nets
 from kipi_si.dc.gui.pi_panel import PIPanel
 from kipi_si.gui import multi_tick, theme
+from kipi_si.gui.cards import DockFold, FoldedBar, PanelHeader, Rail
 from kipi_si.gui.height_grip import add_grips
 from kipi_si.gui.docks import make_detachable
 from kipi_si.gui.heartbeat import Heartbeat, busy_cursor
@@ -59,6 +60,24 @@ MODES = (("dc", "DC", "PI setup"), ("ac", "AC", "AC setup"),
 # The modes' groups in the toolbar: DC, AC and Coupled Noise are all power integrity.
 MODE_GROUPS = (("Power Integrity", ("dc", "ac", "noise")), ("Signal Integrity", ("si",)))
 # The mode buttons as one bar of segments per group, the chosen one highlighted.
+#: Each family's colour: its mode buttons when checked, and the badges of the window's panels
+#: (Power Integrity green as the start screen's boards, Signal Integrity violet).
+FAMILY_COLOR = {"pi": theme.GREEN, "si": "#8b5cf6"}
+LOG_COLOR = "#8b8d93"            # the log's badge: grey in every mode
+#: What each mode does: its mode button's tooltip, and the line under the setup's title.
+MODE_TIPS = {"dc": "DC power integrity: IR drop, current density, electro-thermal",
+             "ac": "AC power integrity: PDN impedance over frequency at probe points",
+             "noise": "Coupled Noise: a buck or boost switcher's waveforms and the noise "
+                      "it couples onto signal nets",
+             "si": "Signal Integrity: a Quick Scan of every signal net, and channels' "
+                   "S-parameters, TDR, eyes and waveforms"}
+
+
+def family_color(mode: str) -> str:
+    """The colour of ``mode``'s family."""
+    return FAMILY_COLOR["si" if mode == "si" else "pi"]
+
+
 MODE_SWITCH_STYLE = """
 QLabel#mode_group { font-size: 8pt; font-weight: bold; padding-left: 2px; }
 QRadioButton {
@@ -77,7 +96,8 @@ QRadioButton:checked { background: palette(highlight); color: palette(highlighte
                        border-color: palette(highlight); }
 QRadioButton:disabled { color: palette(mid); }
 QRadioButton::indicator { width: 0px; height: 0px; margin: 0px; border: none; image: none; }
-"""
+""" + "".join(f"QRadioButton#mode_{k}:checked {{ background: {family_color(k)}; color: white; "
+              f"border-color: {family_color(k)}; }}\n" for k, _, _ in MODES)
 # Keyboard shortcuts (#105). The view keys work while the 3D view has the focus, so that
 # Home and letters still reach the lists and text boxes; the rest work anywhere in the
 # window. Each is named in its control's tooltip and in the user guide.
@@ -85,7 +105,7 @@ VIEW_KEYS = {"iso": "Home", "top": "Z", "bottom": "Shift+Z"}
 KEYS = {"open": "Ctrl+O", "reload": "F5", "save": "Ctrl+S", "screenshot": "F12",
         "results": "Ctrl+Shift+O", "stackup": "Ctrl+L", "power_tree": "Ctrl+T",
         "help": "F1", "solve": "Ctrl+Return", "cancel": "Esc", "dc": "Ctrl+1", "ac": "Ctrl+2",
-        "noise": "Ctrl+3", "si": "Ctrl+4"}
+        "noise": "Ctrl+3", "si": "Ctrl+4", "focus": "Ctrl+Shift+F"}
 
 
 def with_keys(tip: str, keys: str) -> str:
@@ -106,6 +126,22 @@ def _scrolling(widget: QWidget) -> QScrollArea:
     area.setFrameShape(QScrollArea.NoFrame)
     area.setWidget(widget)
     return area
+
+
+class _MirroredBar(QProgressBar):
+    """A progress bar that a second one (``mirror``: the folded log's) follows."""
+
+    mirror: Optional[QProgressBar] = None
+
+    def setRange(self, low: int, high: int) -> None:
+        super().setRange(low, high)
+        if self.mirror is not None:
+            self.mirror.setRange(low, high)
+
+    def setValue(self, value: int) -> None:
+        super().setValue(value)
+        if self.mirror is not None:
+            self.mirror.setValue(value)
 
 
 class _PageStack(QStackedWidget):
@@ -310,6 +346,9 @@ class MainWindow(QMainWindow):
         self._build_log_dock()
         self._build_solve_dock()
         self._build_shortcuts()
+        self._build_focus_button()
+        for fold in self._folds:            # folded as they were when the window closed
+            fold.restore()
         self.stackup_window = StackupWindow(self)
         self.stackup_window.stackup_changed.connect(self._stackup_changed)
         self.stackup_window.settings_changed.connect(self.solve_panel.setup_changed.emit)
@@ -622,12 +661,6 @@ class MainWindow(QMainWindow):
         row.setContentsMargins(4, 2, 8, 2)
         row.setSpacing(0)
         self.mode_buttons = QButtonGroup(self)
-        tips = {"dc": "DC power integrity: IR drop, current density, electro-thermal",
-                "ac": "AC power integrity: PDN impedance over frequency at probe points",
-                "noise": "Coupled Noise: a buck or boost switcher's waveforms and the noise "
-                         "it couples onto signal nets",
-                "si": "Signal Integrity: a Quick Scan of every signal net, and channels' "
-                      "S-parameters, TDR, eyes and waveforms"}
         labels = {k: label for k, label, _ in MODES}
         for g, (title, keys) in enumerate(MODE_GROUPS):
             if g:
@@ -642,7 +675,7 @@ class MainWindow(QMainWindow):
                 rb.setProperty("segment", "only" if len(keys) == 1 else
                                "first" if i == 0 else "last" if i == len(keys) - 1 else "mid")
                 rb.setCursor(Qt.PointingHandCursor)
-                rb.setToolTip(with_keys(tips[key], KEYS[key]))
+                rb.setToolTip(with_keys(MODE_TIPS[key], KEYS[key]))
                 rb.setChecked(key == self.mode)
                 rb.toggled.connect(lambda on, k=key: on and self.set_mode(k))
                 self.mode_buttons.addButton(rb)
@@ -657,6 +690,79 @@ class MainWindow(QMainWindow):
         for rb in self.mode_buttons.buttons():
             rb.setEnabled(on)
         self.setup_bar.setEnabled(on and self.snapshot is not None)
+
+    # ======================================================= folding panels
+    def _fold_dock(self, dock, icon: str, fold_icon: str, open_icon: str, subtitle,
+                   open_size: int, color=None) -> DockFold:
+        """Give ``dock`` a card's head (badge ``icon`` in ``color``, by default the mode's,
+        the line ``subtitle``, a fold button) and fold it to a rail, or to one line for the
+        log, and back."""
+        color = color or (lambda: family_color(self.mode))
+        header = PanelHeader(dock, icon, color, fold_icon, subtitle)
+        folded = FoldedBar(dock, open_icon) if fold_icon == "fold_down" else \
+            Rail(dock, open_icon, color)
+        fold = DockFold(self, dock, header, folded, open_size)
+        fold.toggled.connect(lambda _on: self._show_focus_state())
+        self._folds = getattr(self, "_folds", []) + [fold]
+        return fold
+
+    def _unfold_at(self, fold, area, widget) -> None:
+        """Open ``fold``'s dock with ``widget`` scrolled into view in ``area``."""
+        fold.fold(False)
+        QTimer.singleShot(0, lambda: area.ensureWidgetVisible(widget, 0, 0))
+
+    def _show_log(self) -> None:
+        """Bring the log into view, opened if it was folded: it has something to read."""
+        self.log_fold.fold(False)
+        self.log_dock.show()
+        self.log_dock.raise_()
+
+    def toggle_focus(self) -> None:
+        """Fold the Board panel, the setup and the log away, so the view fills the window;
+        open them all again if they are all folded."""
+        fold = not all(f.folded for f in self._folds)
+        for f in self._folds:
+            f.fold(fold)
+
+    def _show_focus_state(self) -> None:
+        if not hasattr(self, "btn_focus"):
+            return
+        restore = all(f.folded for f in self._folds)
+        from kipi_si.gui import icons
+        self.btn_focus.setText("Restore" if restore else "Focus")
+        icons.attach(self.btn_focus, "unfocus" if restore else "focus")
+        self.btn_focus.setToolTip(with_keys(
+            "Open the Board panel, the setup and the log again" if restore else
+            "Fold the Board panel, the setup and the log away, so the view fills the window",
+            KEYS["focus"]))
+
+    def _show_mode_in_panels(self) -> None:
+        """The setup's badge and line for the current mode, the badges in its colour."""
+        si = self.mode == "si"
+        self.solve_fold.header.badge.icon_name = "wave" if si else "bolt"
+        self.solve_fold.header.subtitle.setText(MODE_TIPS[self.mode].split(": ", 1)[1])
+        for badge in self.solve_fold.folded_widget.badges:
+            badge.icon_name = "wave" if si else "bolt"
+        for f in self._folds:
+            f.header.badge.update()
+            for badge in getattr(f.folded_widget, "badges", ()):
+                badge.update()
+
+    def _build_focus_button(self) -> None:
+        """Focus, at the right of the view's tabs."""
+        from qtpy.QtWidgets import QToolButton
+        b = QToolButton(self.views)
+        b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        b.setAutoRaise(True)
+        b.setCursor(Qt.PointingHandCursor)
+        b.clicked.connect(self.toggle_focus)
+        self.btn_focus = b
+        self.views.setCornerWidget(b, Qt.TopRightCorner)
+        key = QAction("Focus", self)
+        key.setShortcut(QKeySequence(KEYS["focus"]))
+        key.triggered.connect(self.toggle_focus)
+        self.addAction(key)
+        self._show_focus_state()
 
     def _build_shortcuts(self):
         """Keys with no toolbar button: Solve and Cancel."""
@@ -704,6 +810,7 @@ class MainWindow(QMainWindow):
         self.setup_bar.set_mode(mode)
         self._fit_setup_dock()
         self.solve_dock.setWindowTitle(next(t for k, _, t in MODES if k == mode))
+        self._show_mode_in_panels()
         self._set_open_results_tip()
         self._set_plot_tabs(mode)
         self._show_power_tree_tab(mode)
@@ -1030,9 +1137,17 @@ class MainWindow(QMainWindow):
         dock = QDockWidget("Board", self)
         dock.setObjectName("board_dock")
         dock.setFeatures(QDockWidget.DockWidgetMovable | QDockWidget.DockWidgetFloatable)
-        dock.setWidget(_scrolling(panel))
+        area = _scrolling(panel)
+        dock.setWidget(area)
         dock.setMinimumWidth(300)
         make_detachable(dock)
+        self.board_fold = self._fold_dock(dock, "board", "fold_left", "fold_right",
+                                          "No board read yet", 300)
+        for icon, group in (("nets", g_nets), ("layers", g_layers), ("eye", g_view),
+                            ("info", g_info)):
+            self.board_fold.folded_widget.add(
+                icon, f"Open the Board panel at {group.title()}",
+                lambda g=group: self._unfold_at(self.board_fold, area, g))
         self.addDockWidget(Qt.LeftDockWidgetArea, dock)
         # The board panel runs the window's full height, the log beside it: under a
         # full-width log its sections had no height to spare, so none could be resized.
@@ -1085,6 +1200,12 @@ class MainWindow(QMainWindow):
         self.solve_dock = dock
         dock.setMinimumWidth(420)
         make_detachable(dock)
+        self.solve_fold = self._fold_dock(dock, "bolt", "fold_right", "fold_left",
+                                          MODE_TIPS[self.mode].split(": ", 1)[1], 420)
+        self.solve_fold.folded_widget.add("bolt", "Open the setup",
+                                          lambda: self.solve_fold.fold(False))
+        self.solve_fold.toggled.connect(
+            lambda on: on or QTimer.singleShot(0, self._fit_setup_dock))
         self.addDockWidget(Qt.RightDockWidgetArea, dock)
         self._result = None
 
@@ -1092,9 +1213,8 @@ class MainWindow(QMainWindow):
         w = QWidget(self)
         lay = QVBoxLayout(w)
         lay.setContentsMargins(4, 4, 4, 4)
-        row = QHBoxLayout()
         self.lbl_stage = QLabel("Idle", w)
-        self.progress_bar = QProgressBar(w)
+        self.progress_bar = _MirroredBar(w)
         self.progress_bar.setRange(0, 1000)
         self.progress_bar.setValue(0)
         self.progress_bar.setTextVisible(False)
@@ -1103,9 +1223,6 @@ class MainWindow(QMainWindow):
         self.btn_cancel.setEnabled(False)
         self.btn_cancel.setToolTip("Stop the running operation")
         self.btn_cancel.clicked.connect(self._cancel_task)
-        row.addWidget(self.lbl_stage, 2)
-        row.addWidget(self.progress_bar, 3)
-        row.addWidget(self.btn_cancel)
         self.log_view = QPlainTextEdit(w)
         self.log_view.setReadOnly(True)
         self.log_view.setMaximumBlockCount(20000)
@@ -1113,7 +1230,6 @@ class MainWindow(QMainWindow):
         # A few lines always show: on a short screen the dock otherwise shrinks to its
         # progress bar and what an import or solve said cannot be seen.
         self.log_view.setMinimumHeight(self.log_view.fontMetrics().lineSpacing() * 4 + 8)
-        lay.addLayout(row)
         lay.addWidget(self.log_view)
         dock = QDockWidget("Log", self)
         self.log_dock = dock
@@ -1121,6 +1237,18 @@ class MainWindow(QMainWindow):
         dock.setFeatures(QDockWidget.DockWidgetMovable | QDockWidget.DockWidgetFloatable)
         dock.setWidget(w)
         make_detachable(dock)
+        # Its head: what runs now, how far it is, and Cancel; folded, its last line and a
+        # bar that keeps moving, so a solve that ends or fails still shows.
+        self.log_fold = self._fold_dock(dock, "log", "fold_down", "fold_up", self.lbl_stage, 200,
+                                        color=LOG_COLOR)
+        self.progress_bar.setFixedWidth(220)
+        self.log_fold.header.add(self.progress_bar)
+        self.log_fold.header.add(self.btn_cancel)
+        bar = QProgressBar(dock)
+        bar.setTextVisible(False)
+        bar.setFixedSize(140, 8)
+        self.progress_bar.mirror = bar
+        self.log_fold.folded_widget.add(bar)
         self.addDockWidget(Qt.BottomDockWidgetArea, dock)
         self.resizeDocks([dock], [200], Qt.Vertical)
         self.heartbeat = Heartbeat(self)          # turns while any task runs (#111)
@@ -1131,7 +1259,7 @@ class MainWindow(QMainWindow):
         """Widen the setup dock to its panel's minimum (and the scroll bar's), so nothing
         on the panel's right is cut off; never narrower than it is."""
         dock = self.solve_dock
-        if dock.isFloating():
+        if dock.isFloating() or self.solve_fold.folded:
             return
         page = self.setup_stack.currentWidget()
         if page is None:
@@ -1165,6 +1293,7 @@ class MainWindow(QMainWindow):
         esc = html.escape(text)
         self.log_view.appendHtml(f'<span style="color:{color}">{esc}</span>' if color else esc)
         self.log_view.moveCursor(QTextCursor.End)
+        self.log_fold.folded_widget.message.setText(text.splitlines()[-1] if text else "")
 
     def _on_stage(self, name: str):
         self.lbl_stage.setText(name)
@@ -1481,6 +1610,7 @@ class MainWindow(QMainWindow):
         self._picked = None
         self.btn_select.setEnabled(False)
         self._set_title(snap.board_name)
+        self.board_fold.header.subtitle.setText(snap.board_name)
         self._load_layer_colors(snap)
         self._result = None
         self._set_tree(None, {})
@@ -2181,8 +2311,7 @@ class MainWindow(QMainWindow):
         self.log(f"== Read {name}: {counts(setup)} - {setup_changes(current, setup)}"
                  + (f"; {len(notes)} note(s) above" if notes else "")
                  + ". Not saved: Save keeps it, the setup file is as it was")
-        self.log_dock.show()
-        self.log_dock.raise_()
+        self._show_log()
         self._show_unsaved()
 
     def autofill_rail(self):
@@ -2299,8 +2428,7 @@ class MainWindow(QMainWindow):
                  + (f"; {new_caps} capacitor(s) given AC models" if new_caps else "")
                  + (f"; {len(notes)} note(s) above" if notes else "")
                  + ". Not saved: Save keeps it")
-        self.log_dock.show()
-        self.log_dock.raise_()
+        self._show_log()
         self._show_unsaved()
         if result.missing and snap.project_dir:
             path = library_paths(snap.project_dir)[-1]

@@ -16,6 +16,15 @@ milestones rather than versions that were ever set.
   50GBASE-KR and 100GBASE-KR1 (PAM4), GDDR6X DQ (PAM4) and GDDR7 DQ (PAM3).
 
 ### Changed
+- **Panels that fold away, in the start screen's card style.** The Board panel, the setup
+  and the Log each have a title with a badge, the line under it (the board's name, what
+  the mode does, the stage running now) and a fold button. A folded side panel is a thin
+  rail with a badge per section; the folded Log is one line with its last message and the
+  progress. **Focus** (**Ctrl+Shift+F**), beside the view's tabs, folds all three so the
+  view fills the window, and **Restore** opens them. Panels stay folded or open from one
+  start to the next. The Board panel's sections are drawn as cards, and the badges and the
+  checked mode button are green in the Power Integrity modes and violet in Signal
+  Integrity. Progress and **Cancel** moved into the Log's title.
 - **A new start screen.** A **Schematic** card (**New schematic**, **Open…**) and a
   **Board** card (**Open board…**, which asks for the file). Under them, the recent
   schematics and boards: each row shows the file's type (its board format), its folder and

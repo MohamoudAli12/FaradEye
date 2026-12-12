@@ -24,11 +24,14 @@ _KEY = "appearance/theme"
 _startup: Optional[QPalette] = None       # the palette Qt started with, for light mode
 _style: Optional["_IndicatorStyle"] = None   # kept: Qt does not own a Python style
 
+#: KiPI-SI's green: the Solve buttons, boards on the start screen, the Power Integrity modes.
+GREEN = "#2e8b3e"
+
 # Each mode's Solve button: green, so the action the setup leads to stands out (grey while
 # it cannot be pressed).
 SOLVE_BUTTON_STYLE = (
     "QPushButton { font-weight: bold; padding: 6px 14px; color: white; "
-    "background: #2e8b3e; border: 1px solid #1f6b2c; border-radius: 4px; }"
+    f"background: {GREEN}; border: 1px solid #1f6b2c; border-radius: 4px; }}"
     "QPushButton:hover { background: #37a34a; }"
     "QPushButton:pressed { background: #23702f; }"
     "QPushButton:disabled { color: palette(mid); background: palette(button); "
@@ -112,7 +115,7 @@ def _mix(a: QColor, b: QColor, t: float) -> str:
 
 def stylesheet(pal: QPalette) -> str:
     """The application's style sheet, its colours taken from ``pal``: rounded buttons,
-    underlined tabs, slim scroll bars, quiet group boxes and docks. Inputs (spin boxes,
+    underlined tabs, slim scroll bars, group boxes drawn as cards, quiet docks. Inputs (spin boxes,
     combo boxes) keep Fusion's drawing, which the palette already colours."""
     c = pal.color
     window, base = c(QPalette.Window), c(QPalette.Base)
@@ -127,6 +130,7 @@ def stylesheet(pal: QPalette) -> str:
     title = _mix(window, text, 0.55)
     handle = _mix(window, text, 0.25)
     soft = _mix(window, accent, 0.25)
+    card = _mix(window, base, 0.45)       # a card (group box) sits a little off the window
     return f"""
 QToolBar {{ background: {window.name()}; border: none; border-bottom: 1px solid {border};
            padding: 4px 6px; spacing: 2px; }}
@@ -163,10 +167,10 @@ QTabBar::tab:hover {{ color: {text.name()}; border-bottom-color: {border}; }}
 QTabBar::tab:selected {{ color: {text.name()}; border-bottom-color: {accent.name()}; }}
 QTabBar::tab:disabled {{ color: {dim}; }}
 
-QGroupBox {{ border: 1px solid {border}; border-radius: 6px; margin-top: 16px;
-            padding: 8px 4px 4px 4px; font-weight: bold; }}
-QGroupBox::title {{ subcontrol-origin: margin; subcontrol-position: top left; left: 8px;
-                   padding: 0 4px; color: {title}; }}
+QGroupBox {{ background: {card}; border: 1px solid {border}; border-radius: 10px;
+            margin-top: 22px; padding: 10px 6px 6px 6px; font-weight: bold; }}
+QGroupBox::title {{ subcontrol-origin: margin; subcontrol-position: top left; left: 4px;
+                   padding: 0 4px 4px 4px; color: {text.name()}; }}
 
 QDockWidget::title {{ background: {header}; padding: 6px 8px; text-align: left;
                      border-bottom: 1px solid {border}; }}
