@@ -32,7 +32,7 @@ from kipi_si.si.board import SIBoard
 from kipi_si.si.extract import (BuildOptions, build_channel, follow_series, parse_value,
                              series_parts)
 from kipi_si.si.materials import Roughness
-from kipi_si.si.model import Buffer as BufferSpec, Channel, SISettings
+from kipi_si.si.model import Buffer as BufferSpec, Channel, SISettings, active_eq_stages
 from kipi_si.si.scan import FAIL, PASS, WARN, Finding
 
 C_MM_S = 299792458e3
@@ -505,18 +505,29 @@ def _eyes(res: ChannelResult, freqs, y, ch: Channel, legs, agg_ports, progress):
                                        n_levels=m)
     eq = eyes.Equalizer()
     pulse_eq = pulse
-    has_eq = (len(proto.ffe_presets) > 1 or proto.ctle_range_db != (0.0, 0.0)
-              or proto.dfe_taps)
-    mode = getattr(ch, "eq_mode", "auto")
-    if mode == "manual":
-        eq = eyes.make_equalizer(ch.eq_ffe, ch.eq_ctle_db, ch.eq_dfe_taps)
+    on = active_eq_stages(ch, proto)
+    if not on:
+        pass
+    elif ch.eq_mode == "manual":
+        eq = eyes.make_equalizer(ch.eq_ffe if "ffe" in on else (),
+                                 ch.eq_ctle_db if "ctle" in on else 0.0,
+                                 ch.eq_dfe_taps if "dfe" in on else 0)
         if eq.describe() != "none":
             pulse_eq = eyes.equalized_pulse(freqs, h, ui, rise, eq, spui)
         progress.info(f"Equaliser (manual): {eq.describe()}")
-    elif mode == "auto" and has_eq:
-        eq, pulse_eq = eyes.optimize(freqs, h, ui, rise, proto.ctle_range_db, proto.ffe_presets,
-                                     proto.dfe_taps, spui, n_levels=m)
-        progress.info(f"Equaliser (automatic): {eq.describe()}")
+    else:
+        ctle_range = proto.ctle_range_db if "ctle" in on else (0.0, 0.0)
+        presets = proto.ffe_presets if "ffe" in on else ((1.0,),)
+        dfe = proto.dfe_taps if "dfe" in on else 0
+        progress.info(f"Searching for the best equaliser: {len(eyes.ctle_gains(ctle_range))} "
+                      f"CTLE gain(s) × "
+                      f"{len(presets)} TX FFE preset(s)"
+                      + (f", with a {dfe}-tap DFE" if dfe else ""))
+        with progress.timed("Tuning the equaliser"):
+            eq, pulse_eq = eyes.optimize(freqs, h, ui, rise, ctle_range, presets, dfe, spui,
+                                         n_levels=m, check_cancel=progress.check_cancel,
+                                         on_progress=_reporter(progress, "equalisers tried"))
+        progress.info(f"Equaliser (auto-tuned): {eq.describe()}")
     res.eye = eyes.statistical_eye(pulse_eq, ber, rj, dj, proto.noise_v,
                                    eq=eq, xtalk=xt, swing=swing, phases_per_ui=phases,
                                    n_levels=m)

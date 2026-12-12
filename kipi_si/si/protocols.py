@@ -215,3 +215,8 @@ PROTOCOLS: Dict[str, Protocol] = {p.key: p for p in [
              rl_max_db=None, rj_s=5e-12, dj_s=50e-12,
              note="ringing and overshoot matter more than loss"),
 ]}
+
+
+def protocol(key: str) -> Protocol:
+    """The interface ``key`` names; an unknown one is custom."""
+    return PROTOCOLS.get(key, PROTOCOLS["custom"])

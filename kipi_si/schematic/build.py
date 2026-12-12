@@ -40,7 +40,7 @@ from kipi_si.core.model.layers import canonical_name
 from kipi_si.core.model.stackup import build_stackup
 from kipi_si.dc.pi.model import PISetup
 from kipi_si.si.ibis import edge_from_rise
-from kipi_si.si.model import Buffer, Channel, settings_from_dict
+from kipi_si.si.model import Buffer, Channel, eq_fields, settings_from_dict
 from kipi_si.si.protocols import PROTOCOLS
 from kipi_si.core.model.spice import SpiceRef
 from kipi_si.schematic.model import (PARASITICS, SERIES, SHUNT, THROUGH, Part, PinRef,
@@ -581,8 +581,7 @@ def build(sch: Schematic) -> Built:
         setup.si_channels.append(Channel(
             name=spec.name, net=p_net, partner=n_net, protocol=spec.protocol,
             driver_ref=tx.ref, receiver_ref=rx.ref, tdr_ref_ohm=spec.tdr_ref_ohm,
-            eq_mode=spec.eq_mode, eq_ffe=tuple(spec.eq_ffe), eq_ctle_db=spec.eq_ctle_db,
-            eq_dfe_taps=spec.eq_dfe_taps,
+            **eq_fields(spec),
             r_term_ohm=rt if rt > 0 else None,
             driver=Buffer(kind="generic", vcc_v=float(tx.p("vcc_v")),
                           r_out_ohm=float(tx.p("r_out_ohm")), edge_s=edge,

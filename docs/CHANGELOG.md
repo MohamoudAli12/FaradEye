@@ -16,6 +16,22 @@ milestones rather than versions that were ever set.
   50GBASE-KR and 100GBASE-KR1 (PAM4), GDDR6X DQ (PAM4) and GDDR7 DQ (PAM3).
 
 ### Changed
+- **A new start screen.** A **Schematic** card (**New schematic**, **Open…**) and a
+  **Board** card (**Open board…**, which asks for the file). Under them, the recent
+  schematics and boards: each row shows the file's type (its board format), its folder and
+  when it last changed, and each list has a **Clear**. Below them, **Examples** open the
+  PCIe Gen 3 schematic, and from a source checkout the SI demo and multiphase buck boards,
+  in one click. A Dark mode button sits beside Help and About.
+- **Schematic: Channels tab.** Each channel is a card, one field to a row, with its own
+  **Remove channel**; File ▸ **New example** is now **Open example**.
+- **Equaliser search in the log.** Auto-tuning the equaliser says what it tries, counts
+  the equalisers tried and how long it took, and can be cancelled.
+- **Equaliser stages.** A channel's equaliser is now its stages, **TX FFE**, **RX CTLE**
+  and **RX DFE**, each ticked on or off, and their **Values**: auto-tuned for the most open
+  eye over the interface's presets and gains, or set by hand (only the ticked stages'
+  fields show). A stage the interface does not define is greyed out and left out of the
+  solve. An older file's Automatic is every stage on, auto-tuned; its None is every stage
+  off; its Manual is every stage on, set by hand.
 - **One documentation.** The Sphinx docs are now `docs/` (from `docs_sphinx/`), with the
   screenshots in `docs/source/images/`, and are published to
   <https://mohamoudali12.github.io/KiPI-SI/> on every push to `main`

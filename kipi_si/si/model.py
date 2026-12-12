@@ -19,14 +19,19 @@ from typing import Dict, List, Optional, Tuple
 
 from kipi_si.core.model.spice import SpiceRef
 from kipi_si.si.protocols import (MODULATIONS, PROTOCOLS, Protocol, bits_per_symbol,
-                                  mod_levels)
+                                  mod_levels, protocol)
 
 ROUGHNESS_MODELS = (("smooth", "Smooth"), ("hammerstad", "Hammerstad (RMS)"),
                     ("groisse", "Groisse (RMS)"), ("huray", "Huray (snowball)"))
 CORNERS = (("typ", "Typical"), ("min", "Slow (min)"), ("max", "Fast (max)"))
-#: A channel's equaliser: the best of the interface's (auto), the user's (manual), or none.
-EQ_MODES = (("auto", "Automatic (best for the interface)"), ("manual", "Manual"),
-            ("off", "None"))
+#: How a channel's equaliser stages get their values: tuned for the most open eye over the
+#: interface's presets and gains (auto), or the user's (manual).
+EQ_MODES = (("auto", "Auto-tuned (best for the interface)"), ("manual", "Set values myself"))
+#: A channel's equaliser stages, each switched on or off; one its interface does not define
+#: is left out (see :func:`active_eq_stages`).
+EQ_STAGES = (("ffe", "TX FFE"), ("ctle", "RX CTLE"), ("dfe", "RX DFE"))
+#: The fields that hold a channel's equaliser, a board's or a schematic's.
+EQ_FIELDS = ("eq_mode", "eq_stages", "eq_ffe", "eq_ctle_db", "eq_dfe_taps")
 
 
 @dataclass
@@ -96,9 +101,10 @@ class Channel:
     # The modulation, a key of MODULATIONS ("nrz", "pam3", "pam4"); None: the interface's.
     modulation: Optional[str] = None
     use_ibis_eye: bool = False           # eye from the IBIS transient, not the linear model
-    # The equaliser: "auto" (the interface's presets and CTLE gains, the most open eye),
-    # "manual" (the eq_* values below) or "off".
+    # The equaliser: its stages switched on (keys of EQ_STAGES), and their values "auto"
+    # (the interface's presets and CTLE gains, the most open eye) or "manual" (below).
     eq_mode: str = "auto"
+    eq_stages: Tuple[str, ...] = ("ffe", "ctle", "dfe")
     eq_ffe: Tuple[float, ...] = ()       # manual TX FFE taps (the main one the largest); () none
     eq_ctle_db: float = 0.0              # manual CTLE DC gain, dB (≤ 0: peaking of −eq_ctle_db)
     eq_dfe_taps: int = 0                 # manual DFE taps
@@ -116,7 +122,7 @@ class Channel:
         return bool(self.partner)
 
     def proto(self) -> Protocol:
-        return PROTOCOLS.get(self.protocol, PROTOCOLS["custom"])
+        return protocol(self.protocol)
 
     def z_target(self) -> float:
         """The impedance the channel is judged against: the interface's target (Zdiff for
@@ -223,14 +229,37 @@ def channel_from_dict(d: dict) -> Channel:
 
 def eq_from_dict(d: dict) -> dict:
     """A channel's equaliser fields from its saved dict, a setup's or a schematic's: an
-    older file's ``equalize: false`` is mode "off"."""
+    older file's mode "off" (or ``equalize: false``) is every stage off."""
+    keys = [k for k, _ in EQ_STAGES]
     mode = d.get("eq_mode")
-    if mode not in {k for k, _ in EQ_MODES}:
-        mode = "auto" if d.get("equalize", True) else "off"
-    return {"eq_mode": mode,
+    off = mode == "off" or (mode is None and not d.get("equalize", True))
+    stages = d.get("eq_stages")
+    stages = keys if stages is None else [k for k in keys if k in stages]
+    return {"eq_mode": mode if mode in {k for k, _ in EQ_MODES} else "auto",
+            "eq_stages": () if off else tuple(stages),
             "eq_ffe": tuple(float(c) for c in d.get("eq_ffe") or ()),
             "eq_ctle_db": min(float(d.get("eq_ctle_db") or 0.0), 0.0),
             "eq_dfe_taps": max(int(d.get("eq_dfe_taps") or 0), 0)}
+
+
+def eq_fields(obj) -> dict:
+    """``obj``'s equaliser fields (EQ_FIELDS), to copy to another channel or compare."""
+    return {k: tuple(getattr(obj, k)) if k in ("eq_stages", "eq_ffe") else getattr(obj, k)
+            for k in EQ_FIELDS}
+
+
+def protocol_eq_stages(p: Protocol) -> Tuple[str, ...]:
+    """The equaliser stages interface ``p`` defines: TX FFE presets to choose from, a CTLE
+    gain range, DFE taps."""
+    has = {"ffe": len(p.ffe_presets) > 1, "ctle": tuple(p.ctle_range_db) != (0.0, 0.0),
+           "dfe": p.dfe_taps > 0}
+    return tuple(k for k, _ in EQ_STAGES if has[k])
+
+
+def active_eq_stages(obj, p: Protocol) -> Tuple[str, ...]:
+    """The stages of ``obj``'s equaliser that are switched on and that ``p`` defines."""
+    on = getattr(obj, "eq_stages", tuple(k for k, _ in EQ_STAGES))
+    return tuple(k for k in protocol_eq_stages(p) if k in on)
 
 
 def settings_from_dict(d: Optional[dict]) -> SISettings:

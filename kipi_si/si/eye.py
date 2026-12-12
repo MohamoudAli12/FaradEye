@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import List, Optional, Sequence, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -613,22 +613,38 @@ def com(p: Pulse, der: float = 1e-12, rj_ui: float = 0.01, dj_ui: float = 0.05,
     return 20 * math.log10(max(a_sig, 1e-15) / a_ni), float(a_sig), float(a_ni)
 
 
+def ctle_gains(ctle_range) -> np.ndarray:
+    """The CTLE DC gains :func:`optimize` tries over ``ctle_range``: 1 dB steps down from
+    the higher end."""
+    lo, hi = sorted(ctle_range)
+    return np.arange(hi, lo - 0.5, -1.0)
+
+
 def optimize(freqs: np.ndarray, h: np.ndarray, ui_s: float, rise_s: float,
              ctle_range=(0.0, -15.0), ffe_presets: Sequence[Tuple[float, ...]] = ((1.0,),),
-             dfe_taps: int = 0, spui: int = 32, n_levels: int = 2) -> Tuple[Equalizer, Pulse]:
+             dfe_taps: int = 0, spui: int = 32, n_levels: int = 2,
+             check_cancel: Optional[Callable[[], None]] = None,
+             on_progress: Optional[Callable[[int, int], None]] = None
+             ) -> Tuple[Equalizer, Pulse]:
     """The CTLE gain (in 1 dB steps over ``ctle_range``) and FFE preset that maximise the
     statistical eye height (no jitter) of transfer function ``h`` (F,): a PAM eye's
-    worst (``n_levels`` > 2)."""
+    worst (``n_levels`` > 2). ``on_progress(done, total)`` after each pair tried."""
     best = None
-    lo, hi = sorted(ctle_range)
-    for g in np.arange(hi, lo - 0.5, -1.0):
+    gains = ctle_gains(ctle_range)
+    total, done = len(gains) * len(ffe_presets), 0
+    for g in gains:
         base = equalized_pulse(freqs, h, ui_s, rise_s, Equalizer(ctle_db=float(g)), spui)
         for taps in ffe_presets:
+            if check_cancel:
+                check_cancel()
             eq = make_equalizer(taps, float(g), dfe_taps)
             pl = Pulse(base.t, apply_ffe(base.v, spui, eq), ui_s, spui)
             e = statistical_eye(pl, 1e-12, eq=eq, levels=512, n_levels=n_levels)
             if best is None or e.height_v > best[0]:
                 best = (e.height_v, eq, pl)
+            done += 1
+            if on_progress:
+                on_progress(done, total)
     return best[1], best[2]
 
 

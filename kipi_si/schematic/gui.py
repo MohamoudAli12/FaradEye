@@ -27,11 +27,11 @@ from qtpy.QtGui import (QAction, QBrush, QColor, QFont, QFontMetricsF, QIcon, QK
                         QPainter, QPainterPath, QPainterPathStroker, QPen, QPixmap, QTransform)
 from qtpy.QtWidgets import (QActionGroup, QApplication, QCheckBox, QComboBox, QDockWidget,
                             QDoubleSpinBox, QFileDialog, QFormLayout, QGraphicsItem,
-                            QGraphicsPathItem, QGraphicsScene, QGraphicsView, QHBoxLayout,
-                            QHeaderView, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
-                            QPlainTextEdit,
-                            QPushButton, QSizePolicy, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget,
-                            QToolBar, QVBoxLayout, QWidget)
+                            QGraphicsPathItem, QGraphicsScene, QGraphicsView, QGroupBox,
+                            QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow, QMenu,
+                            QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
+                            QSizePolicy, QSpinBox, QTabWidget, QTableWidget,
+                            QTableWidgetItem, QToolBar, QVBoxLayout, QWidget)
 
 from kipi_si.core.progress import ProgressReporter
 from kipi_si.core.model.layers import canonical_name
@@ -42,8 +42,8 @@ from kipi_si.schematic.run import solve
 from kipi_si.gui.theme import SOLVE_BUTTON_STYLE
 from kipi_si.schematic import layout as L
 from kipi_si.schematic.layout_gui import LayoutEditor
-from kipi_si.si.model import settings_from_dict
-from kipi_si.si.protocols import PROTOCOLS
+from kipi_si.si.model import active_eq_stages, eq_fields, settings_from_dict
+from kipi_si.si.protocols import PROTOCOLS, protocol
 
 PX_PER_UNIT = 16.0
 SHEET = 5000.0                    # the sheet reaches this far each way (grid units)
@@ -321,7 +321,9 @@ class StackupBlock(BlockItem):
 
 def _eq_text(spec) -> str:
     """The channel block's short equaliser line (the Channels tab spells out a manual one)."""
-    return {"off": "none", "manual": "manual"}.get(spec.eq_mode, "auto")
+    if not active_eq_stages(spec, protocol(spec.protocol)):
+        return "none"
+    return "manual" if spec.eq_mode == "manual" else "auto"
 
 
 class ChannelBlock(BlockItem):
@@ -1461,29 +1463,23 @@ class PropsPanel(QWidget):
 
 
 class ChannelsPanel(QWidget):
-    """The channels: an interface and a driver and a receiver for each."""
+    """The channels, a card each: its name, interface, driver and receiver, TDR reference
+    and equaliser, one to a row."""
     edited = Signal()
 
     def __init__(self, canvas: Canvas, parent=None):
         super().__init__(parent)
         self.canvas = canvas
         self._loading = False
+        self.cards: List[QGroupBox] = []
         lay = QVBoxLayout(self)
-        self.table = QTableWidget(0, 6)
-        self.table.setHorizontalHeaderLabels(["Name", "Interface", "Driver", "Receiver",
-                                              "TDR ref (Ω)", "Equaliser"])
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        self.table.verticalHeader().hide()
-        self.table.itemChanged.connect(self._renamed)
-        lay.addWidget(self.table)
-        row = QHBoxLayout()
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QScrollArea.NoFrame)
+        lay.addWidget(self.scroll, 1)
         self.btn_add = QPushButton("Add channel")
         self.btn_add.clicked.connect(self._add)
-        self.btn_del = QPushButton("Remove")
-        self.btn_del.clicked.connect(self._remove)
-        row.addWidget(self.btn_add)
-        row.addWidget(self.btn_del)
-        lay.addLayout(row)
+        lay.addWidget(self.btn_add)
         note = QLabel("Each channel is a block on the sheet too (double-click it to come "
                       "here). A channel runs from its driver to its receiver along the wires.")
         note.setWordWrap(True)
@@ -1496,50 +1492,72 @@ class ChannelsPanel(QWidget):
 
     def reload(self):
         self._loading = True
+        pos = self.scroll.verticalScrollBar().value()
         try:
-            self.table.setRowCount(0)
-            for i, ch in enumerate(self.sch.channels):
-                self.table.insertRow(i)
-                self.table.setItem(i, 0, QTableWidgetItem(ch.name))
-                proto = QComboBox()
-                for key, p in PROTOCOLS.items():
-                    proto.addItem(p.label, key)
-                proto.setCurrentIndex(max(0, proto.findData(ch.protocol)))
-                proto.currentIndexChanged.connect(
-                    lambda _x, r=i, c=proto: self._set(r, "protocol", c.currentData()))
-                self.table.setCellWidget(i, 1, proto)
-                for col, kind, attr in ((2, "tx", "driver"), (3, "rx", "receiver")):
-                    box = QComboBox()
-                    refs = self.sch.refs(kind)
-                    box.addItems(refs or ["(none)"])
-                    cur = getattr(ch, attr)
-                    if cur in refs:
-                        box.setCurrentText(cur)
-                    box.currentTextChanged.connect(
-                        lambda t, r=i, a=attr: self._set(r, a, t if t != "(none)" else ""))
-                    self.table.setCellWidget(i, col, box)
-                ref = QDoubleSpinBox()
-                ref.setRange(0, 1000)
-                ref.setDecimals(1)
-                ref.setSpecialValueText("interface's")
-                ref.setValue(ch.tdr_ref_ohm or 0)
-                ref.setToolTip("The impedance the TDR is referred to; interface's = the "
-                               "interface's target (Zdiff for a pair, Z0 single-ended)")
-                ref.valueChanged.connect(lambda v, r=i: self._set(r, "tdr_ref_ohm", v or None))
-                self.table.setCellWidget(i, 4, ref)
-                from kipi_si.si.gui.eq_box import describe
-                eqb = QPushButton(describe(ch))
-                eqb.setToolTip("The channel's equaliser: automatic (the best of the "
-                               "interface's), set by hand, or none. Click to change it")
-                eqb.clicked.connect(lambda _c=False, r=i: self._edit_eq(r))
-                self.table.setCellWidget(i, 5, eqb)
-            self.table.resizeRowsToContents()
+            host = QWidget()
+            v = QVBoxLayout(host)
+            v.setContentsMargins(0, 0, 0, 0)
+            self.cards = [self._card(i, ch) for i, ch in enumerate(self.sch.channels)]
+            for card in self.cards:
+                v.addWidget(card)
+            if not self.cards:
+                v.addWidget(QLabel("No channels yet."))
+            v.addStretch(1)
+            self.scroll.setWidget(host)         # the old cards go with the old host
         finally:
             self._loading = False
+        self.scroll.verticalScrollBar().setValue(pos)
+
+    def _card(self, i: int, ch) -> QGroupBox:
+        """Channel ``i``'s card: one field to a row."""
+        card = QGroupBox(ch.name)
+        f = QFormLayout(card)
+        name = QLineEdit(ch.name)
+        name.editingFinished.connect(lambda r=i, e=name: self._rename(r, e.text()))
+        f.addRow("Name", name)
+        proto = QComboBox()
+        for key, p in PROTOCOLS.items():
+            proto.addItem(p.label, key)
+        proto.setCurrentIndex(max(0, proto.findData(ch.protocol)))
+        proto.currentIndexChanged.connect(
+            lambda _x, r=i, c=proto: self._set(r, "protocol", c.currentData()))
+        f.addRow("Interface", proto)
+        for label, kind, attr in (("Driver", "tx", "driver"), ("Receiver", "rx", "receiver")):
+            box = QComboBox()
+            refs = self.sch.refs(kind)
+            box.addItems(refs or ["(none)"])
+            cur = getattr(ch, attr)
+            if cur in refs:
+                box.setCurrentText(cur)
+            box.currentTextChanged.connect(
+                lambda t, r=i, a=attr: self._set(r, a, t if t != "(none)" else ""))
+            f.addRow(label, box)
+        ref = QDoubleSpinBox()
+        ref.setRange(0, 1000)
+        ref.setDecimals(1)
+        ref.setSpecialValueText("interface's")
+        ref.setValue(ch.tdr_ref_ohm or 0)
+        ref.setToolTip("The impedance the TDR is referred to; interface's = the "
+                       "interface's target (Zdiff for a pair, Z0 single-ended)")
+        ref.valueChanged.connect(lambda v, r=i: self._set(r, "tdr_ref_ohm", v or None))
+        f.addRow("TDR ref (Ω)", ref)
+        from kipi_si.si.gui.eq_box import describe
+        eqb = QPushButton(describe(ch, protocol(ch.protocol)))
+        eqb.setToolTip("The channel's equaliser: its stages (TX FFE, RX CTLE, "
+                       "RX DFE), auto-tuned or set by hand. Click to change it")
+        eqb.clicked.connect(lambda _c=False, r=i: self._edit_eq(r))
+        f.addRow("Equaliser", eqb)
+        rm = QPushButton("Remove channel")
+        rm.clicked.connect(lambda _c=False, r=i: self._remove(r))
+        f.addRow("", rm)
+        return card
 
     def select_row(self, i: int):
-        if 0 <= i < self.table.rowCount():
-            self.table.selectRow(i)
+        """Bring channel ``i``'s card into view and mark it."""
+        for k, card in enumerate(self.cards):
+            card.setStyleSheet("QGroupBox { font-weight: bold; }" if k == i else "")
+        if 0 <= i < len(self.cards):
+            self.scroll.ensureWidgetVisible(self.cards[i])
 
     def _set(self, row, attr, value):
         if self._loading or row >= len(self.sch.channels):
@@ -1559,7 +1577,7 @@ class ChannelsPanel(QWidget):
         dlg.setWindowTitle(f"Equaliser: {ch.name}")
         lay = QVBoxLayout(dlg)
         box = EqualizerBox("Equaliser", dlg)
-        box.load(work, PROTOCOLS.get(ch.protocol, PROTOCOLS["custom"]))
+        box.load(work, protocol(ch.protocol))
         lay.addWidget(box)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel, dlg)
         bb.accepted.connect(dlg.accept)
@@ -1569,31 +1587,30 @@ class ChannelsPanel(QWidget):
         if not dlg.exec():
             return
         box.ed_ffe.editingFinished.emit()       # taps typed but not yet left
-        new = (work.eq_mode, tuple(work.eq_ffe), work.eq_ctle_db, work.eq_dfe_taps)
-        if new == (ch.eq_mode, tuple(ch.eq_ffe), ch.eq_ctle_db, ch.eq_dfe_taps):
+        new = eq_fields(work)
+        if new == eq_fields(ch):
             return
         self.canvas.checkpoint()
-        ch.eq_mode, ch.eq_ffe, ch.eq_ctle_db, ch.eq_dfe_taps = new
+        for k, v in new.items():
+            setattr(ch, k, v)
         self.edited.emit()
 
     def _add(self):
         self.canvas.add_channel()
 
-    def _remove(self):
-        row = self.table.currentRow()
+    def _remove(self, row: int):
         if 0 <= row < len(self.sch.channels):
             self.canvas.checkpoint()
             del self.sch.channels[row]
             self.edited.emit()
 
-    def _renamed(self, item):
-        row = item.row()
-        if item.column() == 0 and not self._loading and row < len(self.sch.channels):
-            name = item.text().strip()
-            if name and name != self.sch.channels[row].name:
-                self.canvas.checkpoint()
-                self.sch.channels[row].name = name
-                self.edited.emit()
+    def _rename(self, row: int, text: str):
+        name = text.strip()
+        if name and not self._loading and row < len(self.sch.channels) \
+                and name != self.sch.channels[row].name:
+            self.canvas.checkpoint()
+            self.sch.channels[row].name = name
+            self.edited.emit()
 
 
 class StackupEditor(QWidget):
@@ -2121,7 +2138,7 @@ class SchematicWindow(QMainWindow):
     def _build_actions(self):
         m = self.menuBar().addMenu("&File")
         m.addAction(self._act("&New window", lambda: self._new_window(M.Schematic()), "Ctrl+N"))
-        m.addAction(self._act("New &example", lambda: self._new_window(M.example())))
+        m.addAction(self._act("Open &example", lambda: self._new_window(M.example())))
         m.addAction(self._act("&Open…", self.open_file, "Ctrl+O"))
         m.addAction(self._act("&Save", self.save, "Ctrl+S"))
         m.addAction(self._act("Save &as…", self.save_as, "Ctrl+Shift+S"))
@@ -2345,16 +2362,12 @@ class SchematicWindow(QMainWindow):
         self.log_box.appendPlainText(text)
 
     def _new_window(self, sch: M.Schematic, path: Optional[str] = None):
-        win = SchematicWindow(sch, path)
-        win.show()
-        win.raise_()
         from kipi_si.gui import hub
-        hub.keep(win)               # kept alive, and counted open by the start screen
+        hub.open_schematic(path, parent=self, sch=sch)
 
     # ------------------------------------------------------------ files
     def open_file(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Open schematic", "",
-                                              f"KiPI-SI schematic (*{M.EXTENSION})")
+        path = ask_schematic(self)
         if not path:
             return
         try:
@@ -2707,10 +2720,19 @@ def _remember(path: Optional[str]) -> None:
         recent.add_schematic(path)
 
 
-def open_window(path: Optional[str] = None) -> SchematicWindow:
-    sch = None
+def ask_schematic(parent: Optional[QWidget] = None) -> str:
+    """A schematic file the user picks; empty if they cancel."""
+    path, _ = QFileDialog.getOpenFileName(parent, "Open schematic", "",
+                                          f"KiPI-SI schematic (*{M.EXTENSION})")
+    return path
+
+
+def open_window(path: Optional[str] = None,
+                sch: Optional[M.Schematic] = None) -> SchematicWindow:
+    """A schematic window: ``sch``, else the file ``path`` read, else an empty sheet."""
     if path:
-        sch = M.Schematic.load(path)
+        if sch is None:
+            sch = M.Schematic.load(path)
         _remember(path)
     win = SchematicWindow(sch, path)
     win.show()

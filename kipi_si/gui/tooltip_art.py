@@ -30,6 +30,8 @@ from typing import Dict, Iterable, Optional, Tuple
 from qtpy.QtCore import QByteArray, Qt
 from qtpy.QtGui import QColor, QGuiApplication, QImage, QPainter, QPalette
 
+from kipi_si.gui.theme import mix
+
 log = logging.getLogger("kipi_si")
 
 GRAPHICS = Path(__file__).with_name("graphics")
@@ -42,12 +44,6 @@ _rendered: Dict[Tuple[str, Tuple[str, ...], str], Optional[Tuple[Path, int, int]
 def names() -> list:
     """Every drawing in the graphics folder."""
     return sorted(p.stem for p in GRAPHICS.glob("*.svg"))
-
-
-def _mix(a: QColor, b: QColor, t: float) -> QColor:
-    return QColor(round(a.red() + (b.red() - a.red()) * t),
-                  round(a.green() + (b.green() - a.green()) * t),
-                  round(a.blue() + (b.blue() - a.blue()) * t))
 
 
 def accent_color(pal: QPalette) -> QColor:
@@ -65,9 +61,9 @@ def palette_colors(pal: Optional[QPalette] = None) -> Dict[str, str]:
         pal = QGuiApplication.palette()
     bg = pal.window().color().darker(112)
     fg = pal.windowText().color()
-    return {"bg": bg.name(), "fg": fg.name(), "muted": _mix(bg, fg, 0.55).name(),
-            "grid": _mix(bg, fg, 0.15).name(), "accent": accent_color(pal).name(),
-            "warn": _mix(bg, QColor(220, 90, 60), 0.35).name()}
+    return {"bg": bg.name(), "fg": fg.name(), "muted": mix(bg, fg, 0.55).name(),
+            "grid": mix(bg, fg, 0.15).name(), "accent": accent_color(pal).name(),
+            "warn": mix(bg, QColor(220, 90, 60), 0.35).name()}
 
 
 def fill(svg: str, colors: Dict[str, str], highlight: Iterable[str] = ()) -> str:

@@ -12,6 +12,7 @@ from qtpy.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel, QVBoxLayou
 from kipi_si.ac.gui.plot import COLORS, _eng_hz
 from kipi_si.gui import plot_theme
 from kipi_si.gui.plot_theme import FollowsTheme, ink
+from kipi_si.si.model import active_eq_stages
 from kipi_si.si.siplots import Ink, draw_compare, tdr_window, tdr_ylim
 
 EMPTY = "Solve a channel in Signal Integrity mode to see its plots here."
@@ -171,10 +172,9 @@ class SIPlot(FollowsTheme, QWidget):
         if getattr(e, "sub_eyes", None):
             out += f" (worst of {len(e.sub_eyes)} eyes)"
         if self.chk_eq.isChecked():
-            mode = getattr(ch, "eq_mode", "auto")
             if eq != "none":
-                out += f"; {eq}" + (" (manual)" if mode == "manual" else "")
-            elif mode == "off":
+                out += f"; {eq}" + (" (manual)" if ch.eq_mode == "manual" else "")
+            elif not active_eq_stages(ch, ch.proto()):
                 out += "; equaliser off"
         if r.com_db is not None:
             out += f"; COM {r.com_db:.2f} dB"

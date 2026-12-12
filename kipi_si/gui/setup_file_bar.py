@@ -6,33 +6,14 @@ Integrity modes (DC, AC, Noise) show them."""
 
 from pathlib import Path
 
-from qtpy.QtCore import Qt, Signal
-from qtpy.QtGui import QPainter
+from qtpy.QtCore import Signal
 from qtpy.QtWidgets import QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
+
+from kipi_si.gui.elided_label import ElidedLabel
 
 SAVE_TIP = "Save the setup next to the board (every analysis shares one file)"
 UNSAVED_STYLE = ("QPushButton { border: 2px solid #ff8c00; border-radius: 5px; "
                  "padding: 3px 11px; }")
-
-
-class _ElidedLabel(QLabel):
-    """A one-line label that shortens its text in the middle to fit, keeping the file
-    name's end in view; ``text()`` is still the whole text, and the tooltip shows it.
-    ``shown`` replaces the text drawn (the file name without its folder)."""
-
-    shown = ""
-
-    def paintEvent(self, event):
-        p = QPainter(self)
-        p.setPen(self.palette().color(self.foregroundRole()))
-        r = self.contentsRect()
-        p.drawText(r, int(Qt.AlignVCenter | Qt.AlignLeft),
-                   self.fontMetrics().elidedText(self.shown or self.text(), Qt.ElideMiddle, r.width()))
-
-    def minimumSizeHint(self):
-        hint = super().minimumSizeHint()
-        hint.setWidth(60)
-        return hint
 
 
 def _short(text: str) -> str:
@@ -58,7 +39,7 @@ class SetupFileBar(QWidget):
         row.setSpacing(6)
         self.lbl_icon = QLabel(self)
         self.lbl_icon.setPixmap(icons.icon("file").pixmap(16, 16))
-        self.lbl_file = _ElidedLabel("No board", self)
+        self.lbl_file = ElidedLabel("No board", self)
         self.lbl_file.setStyleSheet("font-weight: bold;")
         self.lbl_state = QLabel(self)
         self.lbl_state.setStyleSheet("color: #ff8c00;")

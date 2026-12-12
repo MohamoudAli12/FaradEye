@@ -1,4 +1,5 @@
-"""The start screen: Schematic and Board, recent files, and staying open as a hub."""
+"""The start screen: Schematic and Board cards, recent files, examples, and staying open
+as a hub."""
 
 import os
 import shutil
@@ -11,7 +12,8 @@ pytest.importorskip("qtpy")
 pytest.importorskip("pyvistaqt")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from qtpy.QtWidgets import QApplication, QToolBar  # noqa: E402
+from qtpy.QtCore import Qt  # noqa: E402
+from qtpy.QtWidgets import QApplication, QLabel, QToolBar  # noqa: E402
 
 from kipi_si.gui import hub, recent  # noqa: E402
 
@@ -46,9 +48,10 @@ def _schematic(tmp_path) -> Path:
 def test_start_screen_offers_schematic_and_board(app):
     h = hub.show_hub()
     assert hub.current() is h and h.isVisible()
-    assert h.btn_schematic.text() == "Schematic" and h.btn_board.text() == "Board"
+    assert h.btn_schematic.text() == "New schematic" and h.btn_board.text() == "Open board…"
     assert h.list_schematics.item(0).text() == "No recent schematics"
     assert h.list_boards.item(0).text() == "No recent boards"
+    assert not h.recent_schematics.btn_clear.isVisibleTo(h)     # nothing to clear
     assert hub.show_hub() is h                     # made once
 
 
@@ -62,14 +65,26 @@ def test_schematic_button_opens_a_new_window_each_time(app):
     assert h.isVisible()                           # the hub stays
 
 
-def test_board_button_opens_empty_board_windows(app, no_3d):
-    from kipi_si.gui.main_window import MainWindow
+def test_open_board_asks_for_a_file_and_opens_it(app, monkeypatch):
+    from qtpy.QtWidgets import QFileDialog
     h = hub.show_hub()
+    opened = []
+    monkeypatch.setattr(hub, "open_board", lambda p=None, source=None: opened.append(p))
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: ("", ""))
     h.btn_board.click()
+    assert opened == []                            # cancelled: nothing opens
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: ("/b.kicad_pcb", ""))
     h.btn_board.click()
-    opened = hub.windows()
-    assert len(opened) == 2 and all(isinstance(w, MainWindow) for w in opened)
-    assert opened[0] is not opened[1]
+    assert opened == ["/b.kicad_pcb"]
+
+
+def test_open_schematic_asks_for_a_file_and_opens_it(app, tmp_path, monkeypatch):
+    from kipi_si.schematic import gui as sgui
+    path = _schematic(tmp_path)
+    monkeypatch.setattr(sgui, "ask_schematic", lambda parent=None: str(path))
+    h = hub.show_hub()
+    h.btn_open_schematic.click()
+    assert [w.path for w in hub.windows()] == [str(path)]
 
 
 def test_closing_the_hub_with_windows_open_only_hides_it(app):
@@ -90,9 +105,38 @@ def test_recent_schematics_are_listed_and_open_in_one_click(app, tmp_path):
     assert recent.schematics() == [str(path.resolve())]
     h = hub.show_hub()
     item = h.list_schematics.item(0)
-    assert item.text() == path.name
-    h._open_recent(item, hub.open_schematic)
+    assert item.data(Qt.UserRole) == str(path.resolve())
+    row = h.list_schematics.itemWidget(item)
+    assert row.name.text() == "link" and "Schematic" in row.findChildren(QLabel)[-2].text()
+    h.recent_schematics._clicked(item)
     assert len(hub.windows()) == 2
+
+
+def test_clear_empties_a_recent_list(app, tmp_path):
+    path = _schematic(tmp_path)
+    recent.add_schematic(path)
+    h = hub.show_hub()
+    assert h.recent_schematics.paths() == [str(path.resolve())]
+    h.recent_schematics.btn_clear.click()
+    assert recent.schematics() == [] and h.recent_schematics.paths() == []
+    assert path.is_file()                          # the file itself stays
+
+
+def test_recent_rows_name_the_board_format_and_folder():
+    assert hub.file_kind("/a/b.PcbDoc", "board") == "Altium Designer"
+    assert hub.file_kind("/a/b.hyp", "board") == "HyperLynx"
+    assert hub.file_kind("/a/b.kipi-sch.json", "schematic") == "Schematic"
+    assert hub.short_dir(str(Path.home() / "x" / "y.hyp")) == str(Path("~") / "x")
+
+
+def test_the_schematic_example_opens_in_one_click(app):
+    from kipi_si.schematic.gui import SchematicWindow
+    h = hub.show_hub()
+    first = h.example_buttons[0]
+    assert first.title.text() == "PCIe Gen 3 AC-coupled link"
+    first.click()
+    (win,) = hub.windows()
+    assert isinstance(win, SchematicWindow) and win.sch.channels and win.path is None
 
 
 def test_saving_a_schematic_lists_it(app, tmp_path):
@@ -122,10 +166,11 @@ def test_recent_board_opens_in_a_new_window(app, no_3d, tmp_path, monkeypatch):
     board = tmp_path / "features.kicad_pcb"
     recent.add(board)
     h = hub.show_hub()
-    assert h.list_boards.item(0).text() == "features.kicad_pcb"
+    row = h.list_boards.itemWidget(h.list_boards.item(0))
+    assert row.name.text() == "features.kicad_pcb"
     opened = []
     monkeypatch.setattr(MainWindow, "open_path", lambda self, p: opened.append(p))
-    h._open_recent(h.list_boards.item(0), hub.open_board)
+    h.recent_boards._clicked(h.list_boards.item(0))
     t0 = time.time()
     while not opened and time.time() - t0 < 5:     # once the window's view is built
         app.processEvents()

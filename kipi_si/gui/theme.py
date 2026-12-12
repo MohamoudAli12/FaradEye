@@ -98,11 +98,16 @@ class _IndicatorStyle(QProxyStyle):
         painter.restore()
 
 
-def _mix(a: QColor, b: QColor, t: float) -> str:
-    """``a`` moved ``t`` (0..1) of the way to ``b``, as #rrggbb."""
+def mix(a: QColor, b: QColor, t: float) -> QColor:
+    """``a`` moved ``t`` (0..1) of the way to ``b``."""
     return QColor(round(a.red() + (b.red() - a.red()) * t),
                   round(a.green() + (b.green() - a.green()) * t),
-                  round(a.blue() + (b.blue() - a.blue()) * t)).name()
+                  round(a.blue() + (b.blue() - a.blue()) * t))
+
+
+def _mix(a: QColor, b: QColor, t: float) -> str:
+    """:func:`mix` as #rrggbb, for a style sheet."""
+    return mix(a, b, t).name()
 
 
 def stylesheet(pal: QPalette) -> str:
@@ -266,3 +271,24 @@ def apply(name: Optional[str] = None, app: Optional[QApplication] = None) -> str
 def choose(name: str) -> None:
     """Show ``name`` and keep it for the next start."""
     _settings().setValue(_KEY, apply(name))
+
+
+def dark_mode_action(parent):
+    """The Dark mode switch, for a toolbar or a button: checked while dark, drawn as a moon
+    then and a sun while light; picking it shows the theme and keeps it."""
+    from qtpy.QtGui import QAction
+    from kipi_si.gui import icons
+    a = QAction("Dark mode", parent)
+    a.setToolTip("Dark or light windows and panels (kept for the next start)")
+    a.setCheckable(True)
+    a.setChecked(saved() == DARK)
+
+    def show():
+        icons.attach(a, "moon" if a.isChecked() else "sun")
+
+    def pick(dark: bool):
+        choose(DARK if dark else LIGHT)
+        show()
+    a.triggered.connect(pick)
+    show()
+    return a

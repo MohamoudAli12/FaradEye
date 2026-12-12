@@ -117,9 +117,10 @@ class ChannelSpec:
     driver: str                     # a tx part's ref
     receiver: str                   # an rx part's ref
     tdr_ref_ohm: Optional[float] = None   # None: the interface's target impedance
-    # The equaliser, as a board channel's (kipi_si.si.model.Channel): "auto", "manual"
-    # (the eq_* values) or "off".
+    # The equaliser, as a board channel's (kipi_si.si.model.Channel): its stages switched
+    # on, and their values "auto" or "manual" (the eq_* values).
     eq_mode: str = "auto"
+    eq_stages: Tuple[str, ...] = ("ffe", "ctle", "dfe")
     eq_ffe: Tuple[float, ...] = ()
     eq_ctle_db: float = 0.0
     eq_dfe_taps: int = 0
@@ -466,7 +467,7 @@ class Schematic:
         if version < 2:
             raise ValueError("made by the earlier layout-style schematic editor, whose "
                              "drawings this one does not read: draw the link again "
-                             "(File ▸ New example shows one)")
+                             "(File ▸ Open example shows one)")
 
         def make(kind, items):
             known = {f.name for f in fields(kind)}

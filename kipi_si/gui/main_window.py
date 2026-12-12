@@ -524,10 +524,12 @@ class MainWindow(QMainWindow):
         tb.addWidget(self._build_mode_switch(tb))
         tb.addSeparator()
 
-        def act(text, slot, tip="", keys="", view=False, icon="", icon_only=False):
-            a = QAction(text, self)
-            a.setToolTip(with_keys(tip or text, keys))
-            a.triggered.connect(slot)
+        def act(text, slot, tip="", keys="", view=False, icon="", icon_only=False,
+                action=None):
+            a = action or QAction(text, self)
+            a.setToolTip(with_keys(tip or a.toolTip() or text, keys))
+            if slot is not None:
+                a.triggered.connect(slot)
             tb.addAction(a)
             if icon:
                 icons.attach(a, icon)
@@ -608,21 +610,8 @@ class MainWindow(QMainWindow):
                             KEYS["help"], icon="help", icon_only=True)
         self.act_about = act("About", self.show_about, "Version, author and project links",
                              icon="info", icon_only=True)
-        self.act_dark = act("Dark mode", self._choose_theme,
-                            "Dark or light windows and panels (kept for the next start)",
-                            icon_only=True)
-        self.act_dark.setCheckable(True)
-        self.act_dark.setChecked(theme.saved() == theme.DARK)
-        self._theme_icon()
-
-    def _choose_theme(self, dark: bool):
-        theme.choose(theme.DARK if dark else theme.LIGHT)
-        self._theme_icon()
-
-    def _theme_icon(self):
-        """A moon while dark, a sun while light."""
-        from kipi_si.gui import icons
-        icons.attach(self.act_dark, "moon" if self.act_dark.isChecked() else "sun")
+        self.act_dark = act("Dark mode", None, icon_only=True,
+                            action=theme.dark_mode_action(self))
 
     def _build_mode_switch(self, parent) -> QWidget:
         """The mode buttons, grouped under Power Integrity and Signal Integrity and drawn

@@ -16,6 +16,7 @@ from kipi_si import __version__
 from kipi_si.core.naming import timestamp
 from kipi_si.dc.report.html import CSS, _e, _png, _table, _verdict, finish, notes_section
 from kipi_si.noise.html_report import _img
+from kipi_si.si.model import active_eq_stages
 
 COLORS = ("#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#17becf")
 SCAN_ROWS_MAX = 200
@@ -334,8 +335,8 @@ def _channel_parts(r, snap, pdf: bool, pre: str = "", h: str = "h2") -> tuple:
             ("Sweep", f"{len(r.freqs)} points to {r.freqs[-1] / 1e9:.4g} GHz"),
             ("Solved in", f"{r.seconds:.1f} s")]
     if r.eye is not None:
-        how = {"manual": " (set by hand)", "off": " (off)"}.get(
-            getattr(ch, "eq_mode", "auto"), " (automatic)")
+        how = (" (off)" if not active_eq_stages(ch, ch.proto())
+               else " (set by hand)" if ch.eq_mode == "manual" else " (auto-tuned)")
         rows.append(("Equaliser", r.eye.eq.describe() + how))
     if r.com_db is not None:
         rows.append(("COM", f"{r.com_db:.2f} dB"))
