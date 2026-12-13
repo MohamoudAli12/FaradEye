@@ -4,11 +4,14 @@ name: Release
 #
 #     git tag v0.9.3 && git push origin v0.9.3
 #
-# makes the GitHub release, with that version's section of docs/CHANGELOG.md as its notes,
-# and attaches FaradEye-<tag>.zip. GitHub counts downloads of uploaded assets only, not of the
-# automatic "Source code" archives, so the zip is what makes release downloads countable.
-# A release made by hand on GitHub gets the zip too, and running this by hand with a tag adds
-# it to an existing release. Every step leaves what is already there alone, so running it
+# runs every check in ci.yml on the tagged commit and, only once they all pass, makes the
+# GitHub release, with that version's section of docs/CHANGELOG.md as its notes, and attaches
+# FaradEye-<tag>.zip. If a check fails, nothing is released: fix it, then move the tag
+# (git tag -f v0.9.3 && git push -f origin v0.9.3) or tag the next version.
+# GitHub counts downloads of uploaded assets only, not of the automatic "Source code"
+# archives, so the zip is what makes release downloads countable. A release made by hand on
+# GitHub gets the zip too, after the checks, and running this by hand with a tag adds it to an
+# existing release. Every step leaves what is already there alone, so running it
 # twice for one tag changes nothing.
 
 on:
@@ -30,7 +33,11 @@ concurrency:
   group: release-${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
   release:
+    needs: checks
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}

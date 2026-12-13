@@ -6,11 +6,14 @@ on:
     paths-ignore: ["**.md"]   # README, changelog and docs edits change no code (docs.yml builds the docs)
   pull_request:
   workflow_dispatch:
+  workflow_call:       # release.yml runs every check on the tag before it releases
 
 # A new push to a branch cancels that branch's run still going: only the latest commit's
 # result matters, and a backlog of runs queues the next ones behind it (#115).
+# Run from release.yml, github.workflow is "Release": a release's checks and a branch's CI
+# never cancel each other.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
