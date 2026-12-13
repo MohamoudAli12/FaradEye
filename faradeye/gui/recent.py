@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import List
 
 from qtpy.QtCore import QSettings
+from faradeye.gui.user_settings import user_settings
 
 KEY = "recent/boards"
 SCHEMATICS_KEY = "recent/schematics"
@@ -14,7 +15,7 @@ LIMIT = 10
 
 
 def settings() -> QSettings:
-    return QSettings("FaradEye", "FaradEye")
+    return user_settings()
 
 
 def _paths(key: str) -> List[str]:

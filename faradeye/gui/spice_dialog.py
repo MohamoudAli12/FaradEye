@@ -16,7 +16,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
-from qtpy.QtCore import QSettings
 from qtpy.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QGroupBox, QLabel,
     QLineEdit, QListWidget, QMessageBox, QVBoxLayout,
@@ -26,6 +25,7 @@ from faradeye.core.model.spice import (
     LINK_BIAS_A, LINK_ESL_HZ, CapValues, Library, LinkValues, SpiceError, SpiceRef, best_match,
     capacitor_ref, link_ref,
 )
+from faradeye.gui.user_settings import user_settings
 
 CAPACITOR, LINK = "capacitor", "link"
 FILTER = ("SPICE models (*.lib *.mod *.sub *.subckt *.cir *.ckt *.sp *.spi *.inc *.txt);;"
@@ -239,7 +239,7 @@ def import_spice(parent, kind: str, hints: Sequence[str] = (),
     fitted to it and, for a multi-pin model (a series part with ``pins``, its (pin
     number, net)), the part's pin for each of its pins; or None if canceled or the file
     cannot be used (said)."""
-    settings = QSettings("FaradEye", "FaradEye")
+    settings = user_settings()
     path, _ = QFileDialog.getOpenFileName(parent, "Import SPICE model",
                                           str(settings.value(_DIR_KEY, "") or ""), FILTER)
     if not path:

@@ -12,11 +12,12 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from qtpy.QtCore import QEvent, QObject, QPoint, QRect, QSettings, Qt, Signal
+from qtpy.QtCore import QEvent, QObject, QPoint, QRect, Qt, Signal
 from qtpy.QtGui import QPainter, QPalette
 from qtpy.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QFormLayout,
                             QHeaderView, QLayout, QPlainTextEdit, QSizePolicy, QStackedWidget,
                             QTabWidget, QTextEdit, QWidget)
+from faradeye.gui.user_settings import user_settings
 
 _MIN = 40       # no box shrinks below this, whatever it says its minimum is
 
@@ -98,7 +99,7 @@ def grip(view: QWidget, key: str, parent: Optional[QWidget] = None,
     """A grip for ``view`` whose height is kept between starts as ``view/<key>``; the
     caller lays it out under ``view``."""
     g = HeightGrip(view, parent if parent is not None else view.parentWidget(), default)
-    settings = QSettings("FaradEye", "FaradEye")
+    settings = user_settings()
     try:
         g.set_height(int(settings.value(f"view/{key}", 0) or 0))
     except (TypeError, ValueError):

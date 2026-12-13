@@ -13,7 +13,7 @@ from typing import Dict, List, Optional
 
 import numpy as np
 
-from qtpy.QtCore import QEvent, QFileSystemWatcher, QSettings, QSize, Qt, QTimer
+from qtpy.QtCore import QEvent, QFileSystemWatcher, QSize, Qt, QTimer
 from qtpy.QtGui import (QAction, QColor, QIcon, QKeySequence, QPainter, QPalette, QPixmap,
                         QShortcut, QTextCursor)
 from qtpy.QtOpenGLWidgets import QOpenGLWidget
@@ -42,6 +42,7 @@ from faradeye.gui.worker import QtProgress, Task
 from faradeye.host import Host, current as current_host
 from faradeye.sources import registry
 from faradeye.sources.base import BoardSource, InstalledTool
+from faradeye.gui.user_settings import user_settings
 
 log = logging.getLogger("faradeye")
 
@@ -955,7 +956,7 @@ class MainWindow(QMainWindow):
         # The grip under it makes it as tall as wanted: the panel then scrolls.
         from faradeye.gui.height_grip import grip
         self.net_grip = grip(self.net_list, "net_list_height", g_nets, default=300)
-        folded = QSettings("FaradEye", "FaradEye").value("view/nets_folded", "")
+        folded = user_settings().value("view/nets_folded", "")
         self._nets_folded = set(str(folded or "").split(",")) - {""}
         row = QHBoxLayout()
         btn_power = QPushButton("All power", g_nets)
@@ -1094,10 +1095,10 @@ class MainWindow(QMainWindow):
                                  "the view where it is; the part is still marked in amber. "
                                  "Available while PI Models is ticked.")
         # QSettings may hand a bool back as "true" / "false" (an INI file, the registry).
-        snap = QSettings("FaradEye", "FaradEye").value("view/snap_to_selected", True)
+        snap = user_settings().value("view/snap_to_selected", True)
         self.chk_snap.setChecked(str(snap).lower() not in ("false", "0"))
         self.chk_snap.toggled.connect(
-            lambda v: QSettings("FaradEye", "FaradEye").setValue("view/snap_to_selected", v))
+            lambda v: user_settings().setValue("view/snap_to_selected", v))
         feats.addWidget(self.chk_snap)          # a row of its own: the dock is narrow
         self.chk_snap.setEnabled(self.chk_pi.isChecked())   # it snaps to the markers
         self.chk_pi.toggled.connect(self.chk_snap.setEnabled)
@@ -1756,7 +1757,7 @@ class MainWindow(QMainWindow):
         if item.data(Qt.UserRole) is not None:
             return
         self._nets_folded ^= {item.data(_SECTION)}
-        QSettings("FaradEye", "FaradEye").setValue("view/nets_folded", ",".join(sorted(self._nets_folded)))
+        user_settings().setValue("view/nets_folded", ",".join(sorted(self._nets_folded)))
         self._apply_net_filter()
 
     def _update_net_headers(self):

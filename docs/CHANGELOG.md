@@ -63,6 +63,11 @@ milestones rather than versions that were ever set.
   `~/Applications`, once; `faradeye --create-shortcut` adds it again. The icons moved into
   the package (`faradeye/resources/`) so an installed FaradEye has them, and the README's
   images and links are full addresses, so they show on PyPI too.
+- **Settings in one file on every platform.** FaradEye's settings (folded panels, list
+  heights, the theme, recent files) are kept in `FaradEye.ini`: `%APPDATA%\FaradEye` on
+  Windows, `~/.config/FaradEye` elsewhere, instead of the registry or macOS preferences.
+  They start afresh once. The tests' settings no longer leak into each other on Windows
+  and macOS, or into the user's.
 - **Managed with uv.** `uv sync` makes the development environment from the committed
   `uv.lock`, with the plugin's packages and the tools. The dev tools moved from the `dev`
   extra and `requirements-dev.txt` to `pyproject.toml`'s `lint`, `test` and `dev` dependency

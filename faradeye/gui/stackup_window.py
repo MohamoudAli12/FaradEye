@@ -23,7 +23,7 @@ from __future__ import annotations
 from functools import partial
 from typing import Dict, List, Optional
 
-from qtpy.QtCore import QSettings, Qt, QTimer, Signal
+from qtpy.QtCore import Qt, QTimer, Signal
 from qtpy.QtGui import QColor, QIcon, QPixmap
 from qtpy.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDialog,
@@ -42,6 +42,7 @@ from faradeye.dc.thermal.materials import catalog, coating_k, lookup
 from faradeye.gui.stackup_view import Band, StackupView
 from faradeye.gui.tooltip_art import art_tip
 from faradeye.gui.unit_spin import UnitSpinBox
+from faradeye.gui.user_settings import user_settings
 
 # Thickness units, as mm per unit. 1 oz/ft² is taken as 35 µm, the usual nominal value
 # (KiCad's default 35 µm and 17.5 µm foils read as 1 oz and ½ oz). Ounces are a copper
@@ -128,7 +129,7 @@ class StackupWindow(QDialog):
         self.cmb_unit.addItems(list(THICKNESS_UNITS))
         self.cmb_unit.setToolTip("Unit for the thicknesses (1 oz = 35 µm). In oz, the "
                                  "dielectrics show in mil.")
-        unit = QSettings("FaradEye", "FaradEye").value("stackup/thickness_unit", "µm")
+        unit = user_settings().value("stackup/thickness_unit", "µm")
         self.cmb_unit.setCurrentText(unit if unit in THICKNESS_UNITS else "µm")
         self.cmb_unit.currentTextChanged.connect(self._unit_changed)
         top.addWidget(self.chk_lock)
@@ -539,7 +540,7 @@ class StackupWindow(QDialog):
             w.setEnabled(self._setup is not None)
 
     def _unit_changed(self, unit: str):
-        QSettings("FaradEye", "FaradEye").setValue("stackup/thickness_unit", unit)
+        user_settings().setValue("stackup/thickness_unit", unit)
         self._show_values()
 
     # ------------------------------------------------------------------ edits

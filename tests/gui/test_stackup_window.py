@@ -42,7 +42,7 @@ def unit_setting(monkeypatch):
         def setValue(self, key, value):
             store[key] = value
 
-    monkeypatch.setattr(stackup_window, "QSettings", Settings)
+    monkeypatch.setattr(stackup_window, "user_settings", Settings)
     return store
 
 

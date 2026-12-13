@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable, List, Optional, Sequence, Tuple
 
-from qtpy.QtCore import QSettings, Qt
+from qtpy.QtCore import Qt
 from qtpy.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
     QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
@@ -17,6 +17,7 @@ from qtpy.QtWidgets import (
 from faradeye.dc.pi.load_model import (
     SUFFIX, LoadModel, ModelError, best_supply, model_of, model_refs, new_items,
 )
+from faradeye.gui.user_settings import user_settings
 
 FILTER = "FaradEye load models (*.yml *.yaml)"
 _DIR_KEY = "load_model/dir"
@@ -24,11 +25,11 @@ SKIP = "(leave as is)"
 
 
 def _last_dir() -> str:
-    return str(QSettings("FaradEye", "FaradEye").value(_DIR_KEY, "") or "")
+    return str(user_settings().value(_DIR_KEY, "") or "")
 
 
 def _remember_dir(path: str) -> None:
-    QSettings("FaradEye", "FaradEye").setValue(_DIR_KEY, str(Path(path).parent))
+    user_settings().setValue(_DIR_KEY, str(Path(path).parent))
 
 
 def open_model(parent) -> Optional[LoadModel]:

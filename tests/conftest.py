@@ -144,7 +144,7 @@ def no_3d(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def own_settings(tmp_path_factory):
-    """Tests keep their Qt settings (QSettings("FaradEye", "FaradEye"): folded Nets sections, the
+    """Tests keep their Qt settings (faradeye.gui.user_settings: folded Nets sections, the
     list's height, ...) in a folder of their own, never the user's: a FaradEye open on this
     machine and a test run must not read each other's."""
     try:

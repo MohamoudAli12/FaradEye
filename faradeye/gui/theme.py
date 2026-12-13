@@ -16,6 +16,7 @@ from typing import Optional
 from qtpy.QtCore import QSettings, Qt
 from qtpy.QtGui import QColor, QPainter, QPalette, QPen
 from qtpy.QtWidgets import QApplication, QProxyStyle, QStyle, QWidget
+from faradeye.gui.user_settings import user_settings
 
 DARK, LIGHT = "dark", "light"
 DEFAULT = DARK
@@ -39,7 +40,7 @@ SOLVE_BUTTON_STYLE = (
 
 
 def _settings() -> QSettings:
-    return QSettings("FaradEye", "FaradEye")
+    return user_settings()
 
 
 def saved() -> str:

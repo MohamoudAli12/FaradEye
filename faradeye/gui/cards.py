@@ -11,12 +11,13 @@ from __future__ import annotations
 
 from typing import Callable, Optional, Union
 
-from qtpy.QtCore import QObject, QSettings, QSize, Qt, Signal
+from qtpy.QtCore import QObject, QSize, Qt, Signal
 from qtpy.QtGui import QColor, QPainter, QPalette
 from qtpy.QtWidgets import (QDockWidget, QFrame, QHBoxLayout, QLabel, QMainWindow,
                             QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from faradeye.gui.elided_label import ElidedLabel
+from faradeye.gui.user_settings import user_settings
 
 #: A colour, or what gives it each time it is painted (a mode's colour, say).
 Color = Union[str, Callable[[], str]]
@@ -269,7 +270,7 @@ class DockFold(QObject):
 
     def restore(self) -> None:
         """Fold the dock if it was folded when the window closed last."""
-        if str(QSettings("FaradEye", "FaradEye").value(self._key, "false")).lower() == "true":
+        if str(user_settings().value(self._key, "false")).lower() == "true":
             self.fold(True)
 
     def _size(self) -> int:
@@ -316,5 +317,5 @@ class DockFold(QObject):
                 d.setMaximumWidth(self._max)
             self.window.resizeDocks([d], [self.open_size], self.across)
         self.folded = on
-        QSettings("FaradEye", "FaradEye").setValue(self._key, on)
+        user_settings().setValue(self._key, on)
         self.toggled.emit(on)

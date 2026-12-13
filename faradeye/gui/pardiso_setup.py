@@ -29,6 +29,7 @@ from faradeye.launcher import deps
 from faradeye.launcher.install import PARDISO_PACKAGES, Canceled, Installer, InstallError
 from faradeye.launcher.setup_env import PARDISO_CONS, PARDISO_PROS
 from faradeye.launcher.system import pardiso_supported
+from faradeye.gui.user_settings import user_settings
 
 log = logging.getLogger(__name__)
 
@@ -39,7 +40,7 @@ PIP_OPTIONS = ["--no-input", "--only-binary", ":all:"]
 
 
 def _settings() -> QSettings:
-    return QSettings("FaradEye", "FaradEye")
+    return user_settings()
 
 
 def _flag(value) -> bool:

@@ -26,6 +26,7 @@ from faradeye import __version__
 from faradeye.gui.help import solver_guide_url
 from faradeye.host import Host, current as current_host
 from faradeye.launcher.paths import RESOURCES
+from faradeye.gui.user_settings import user_settings
 
 NAME = "FaradEye"
 DESCRIPTION = ("Power integrity analysis for KiCad: DC IR drop, current density, "
@@ -228,7 +229,7 @@ def start_setup(parent: Optional[QWidget]) -> bool:
 
 
 def _settings() -> QSettings:
-    return QSettings("FaradEye", "FaradEye")
+    return user_settings()
 
 
 def cached_stats() -> Optional[RepoStats]:
