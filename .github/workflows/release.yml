@@ -1,11 +1,19 @@
-name: Release zip
+name: Release
 
-# Attaches FaradEye-<tag>.zip to each published release. GitHub counts downloads of uploaded
-# assets only, not of the automatic "Source code" archives, so this is what makes release
-# downloads countable. Run it by hand with a tag to add the zip
-# to an existing release.
+# Pushing a version tag releases it:
+#
+#     git tag v0.9.3 && git push origin v0.9.3
+#
+# makes the GitHub release, with that version's section of docs/CHANGELOG.md as its notes,
+# and attaches FaradEye-<tag>.zip. GitHub counts downloads of uploaded assets only, not of the
+# automatic "Source code" archives, so the zip is what makes release downloads countable.
+# A release made by hand on GitHub gets the zip too, and running this by hand with a tag adds
+# it to an existing release. Every step leaves what is already there alone, so running it
+# twice for one tag changes nothing.
 
 on:
+  push:
+    tags: ["v*"]
   release:
     types: [published]
   workflow_dispatch:
@@ -17,16 +25,48 @@ on:
 permissions:
   contents: write
 
+# A tag made by publishing a release on GitHub starts this twice; the second waits.
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+
 jobs:
-  zip:
+  release:
     runs-on: ubuntu-latest
     env:
-      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+
+      # v0.9.3 must be the version the code says, or the About box and PyPI would disagree.
+      - name: Check the tag is the code's version
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' faradeye/__init__.py)
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "::error::Tag $TAG does not match faradeye/__init__.py's version $version"
+            exit 1
+          fi
+
+      # Not a pre-release: the About box's update check reads GitHub's latest release, which
+      # leaves pre-releases out.
+      - name: Make the release
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::notice::Release $TAG already exists"
+          else
+            # The version's section of the changelog: from its heading to the next one.
+            awk -v v="${TAG#v}" '
+              /^## / { if (on) exit; on = ($2 == v) ; next }
+              on' docs/CHANGELOG.md > notes.md
+            if [ -s notes.md ]; then
+              gh release create "$TAG" --title "FaradEye ${TAG#v}" --notes-file notes.md --verify-tag
+            else
+              echo "::warning::docs/CHANGELOG.md has no section for ${TAG#v}; using GitHub's notes"
+              gh release create "$TAG" --title "FaradEye ${TAG#v}" --generate-notes --verify-tag
+            fi
+          fi
 
       # A FaradEye/ folder ready to drop into KiCad's plugins folder; tests and CI stay out.
       - name: Build zip

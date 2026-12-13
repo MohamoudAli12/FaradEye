@@ -4,7 +4,7 @@ All notable changes to FaradEye, newest first. Each minor version is one develop
 The code's version number went from 0.1.0 straight to 0.5.0, so 0.2.0 to 0.4.0 name
 milestones rather than versions that were ever set.
 
-## 0.9.3 (in development)
+## 0.9.3
 
 ### Added (PAM)
 - **PAM3 and PAM4.** A channel's **Modulation** is the interface's or NRZ, PAM3 or PAM4.

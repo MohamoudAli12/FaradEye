@@ -24,7 +24,7 @@ and written to a report you can send to anyone.
 It runs as a **KiCad 9 / 10 plugin** (one toolbar button) or **standalone**, opening KiCad,
 ODB++, HyperLynx and Altium Designer board files without KiCad installed.
 
-**Status: 0.9.3 (alpha, in development)** ([changelog](https://github.com/MohamoudAli12/FaradEye/blob/main/docs/CHANGELOG.md)). Treat results as an
+**Status: 0.9.3 (alpha)** ([changelog](https://github.com/MohamoudAli12/FaradEye/blob/main/docs/CHANGELOG.md)). Treat results as an
 engineering estimate and sanity-check anything surprising. FaradEye is a fork of
 [KiPI](https://github.com/drewsum/KiPI) by Drew Maatman, extended with signal integrity.
 
