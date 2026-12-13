@@ -7,16 +7,16 @@ import numpy as np
 import pytest
 
 from helpers.si_boards import make_board
-from kipi_si.si import closed_form as cf
-from kipi_si.si import sparams
-from kipi_si.si.board import SIBoard
-from kipi_si.si.extract import (
+from faradeye.si import closed_form as cf
+from faradeye.si import sparams
+from faradeye.si.board import SIBoard
+from faradeye.si.extract import (
     BuildOptions, build_channel, follow_series, parse_value, part_value, series_parts,
     shunt_parts,
     via_stack,
 )
-from kipi_si.si.pairs import diff_target, find_pairs
-from kipi_si.si.scan import FAIL, PASS, WARN, ScanSettings, scan
+from faradeye.si.pairs import diff_target, find_pairs
+from faradeye.si.scan import FAIL, PASS, WARN, ScanSettings, scan
 
 
 @pytest.fixture(scope="module")
@@ -37,7 +37,7 @@ def test_pairs_by_name():
 
 
 def test_an_interface_is_guessed_from_the_nets_own_name():
-    from kipi_si.si.model import new_channel
+    from faradeye.si.model import new_channel
     guess = {n: new_channel(n, n.replace("_P", "_N")).protocol for n in (
         "/TS-USB4 Components/M2_PER0_P", "/TS-USB4 Components/M2_PET3_P",
         "/TS-PCIe Components/PCIe_PER0_P", "/USB/D_P", "/Dock/USB4_TX1_P", "/SATA_A_P",
@@ -50,7 +50,7 @@ def test_an_interface_is_guessed_from_the_nets_own_name():
 
 
 def test_matched_generic_buffers_take_the_interfaces_pad_capacitance():
-    from kipi_si.si.model import new_channel
+    from faradeye.si.model import new_channel
     serdes, cmos = new_channel("PCIE_TX0_P", "PCIE_TX0_N"), new_channel("CLK")
     assert serdes.driver.c_pf == serdes.receiver.c_pf == pytest.approx(0.5)
     assert cmos.driver.c_pf == cmos.receiver.c_pf == pytest.approx(3.0)
@@ -83,8 +83,8 @@ def test_series_parts(board):
 def test_parts_to_ground_or_a_supply_load_the_channel():
     """A two-pin R, C or L from a channel net to GND or a supply is a load to ground; one
     between two signals, or a part no copper of the channel reaches, is not."""
-    from kipi_si.schematic import model as M
-    from kipi_si.schematic.build import build
+    from faradeye.schematic import model as M
+    from faradeye.schematic.build import build
     s = M.Schematic()
     tx = s.new_part("tx", 0, 0, pins=1)
     tl = s.new_part("tline", 8, 0, l_mm=10.0)
@@ -147,7 +147,7 @@ def test_a_pair_keeps_its_zdiff_beside_an_aggressor():
     """Sections with an aggressor in them still give the pair's Zdiff (the aggressor held
     at 0 V), and a section of P with the aggressor alone gives none."""
     import dataclasses
-    from kipi_si.core.model.board import Net, Track
+    from faradeye.core.model.board import Net, Track
     from helpers.si_boards import F
     snap = make_board()
     snap = dataclasses.replace(
@@ -167,8 +167,8 @@ def test_a_pair_keeps_its_zdiff_beside_an_aggressor():
 def test_a_bend_is_a_few_sections():
     """A 90° arc is cut into 30° chords (each a field solve), not the 3D view's 5.6°."""
     import dataclasses
-    from kipi_si.core.model.board import Track
-    from kipi_si.si.extract import net_segments
+    from faradeye.core.model.board import Track
+    from faradeye.si.extract import net_segments
     from helpers.si_boards import F
     snap = make_board()
     r = 0.5
@@ -186,7 +186,7 @@ def test_a_pair_stays_coupled_round_a_bend():
     coupled over the inner's length with the outer going on alone for the rest, so each
     leg keeps its own length."""
     import dataclasses
-    from kipi_si.core.model.board import Track
+    from faradeye.core.model.board import Track
     from helpers.si_boards import F
     c45 = math.cos(math.pi / 4)
 
@@ -213,7 +213,7 @@ def test_offset_legs_pair_all_along():
     middle of the other's segments: the second leg is cut where the first's are, and none
     of either runs alone."""
     import dataclasses
-    from kipi_si.core.model.board import Track
+    from faradeye.core.model.board import Track
     from helpers.si_boards import F
     snap = dataclasses.replace(make_board(), tracks=[
         Track("USB_P", F, 0.2, (5.0, 15.0), (20.0, 15.0)),
@@ -230,7 +230,7 @@ def test_a_tight_bend_with_the_reference_inside_stays_coupled():
     chords still pair with them (the rest of each is its tail), as does P's chord beside
     the end of N's straight."""
     import dataclasses
-    from kipi_si.core.model.board import Track
+    from faradeye.core.model.board import Track
     from helpers.si_boards import F
     c45 = math.cos(math.pi / 4)
 
@@ -296,8 +296,8 @@ def test_quick_scan(board):
 
 
 def test_plane_pair_matrix():
-    from kipi_si.si.cavity import cavity_impedance, plane_pair_z, shorted, stitched_impedance
-    from kipi_si.si.materials import Dielectric
+    from faradeye.si.cavity import cavity_impedance, plane_pair_z, shorted, stitched_impedance
+    from faradeye.si.materials import Dielectric
     m = Dielectric(4.2, 0.02)
     f = np.array([1e7, 1e9, 5e9])
     sig = [(30.0, 14.6, 0.15), (31.0, 15.75, 0.15)]
@@ -325,8 +325,8 @@ def test_a_decoupling_capacitor_ends_a_post_in_its_impedance():
     # Planes of two nets (GND and a supply) joined only by a decoupling capacitor: two
     # signal vias share the floating pair's capacitance, 1/(jωC), coupled ever more
     # strongly as the frequency falls, until the capacitor ties the planes together.
-    from kipi_si.si.cavity import plane_pair_z, shorted
-    from kipi_si.si.materials import Dielectric
+    from faradeye.si.cavity import plane_pair_z, shorted
+    from faradeye.si.materials import Dielectric
     m = Dielectric(4.2, 0.02)
     f = np.array([1e7, 1e8, 1e9])
     sig = [(30.0, 14.6, 0.15), (32.0, 14.6, 0.15)]
@@ -347,8 +347,8 @@ def test_plane_pairs_of_two_nets_take_their_decoupling_capacitors():
     # not-fitted ones and other parts left out.
     import dataclasses
 
-    from kipi_si.core.model.board import Footprint, Pad
-    from kipi_si.si.extract import decaps_between
+    from faradeye.core.model.board import Footprint, Pad
+    from faradeye.si.extract import decaps_between
     snap = make_board()
     extra_fp, extra_pads = [], []
     for ref, value, x, nets in (("C90", "100n", 10.0, ("GND", "VCC")),
@@ -376,7 +376,7 @@ def test_channel_vias_are_coupled(board):
 
 
 def test_slow_control_nets_by_name():
-    from kipi_si.si.scan import is_slow
+    from faradeye.si.scan import is_slow
     for n in ("/ACQ and FE Voltage Regs/FE_EN", "nRESET", "PGOOD", "/Power/3V3_PG", "LED2",
               "I2C_SDA", "SCL", "JTAG_TCK", "FPGA_INIT_B", "/IO/GPIO12", "~{RST}"[2:-1]):
         assert is_slow(n), n
@@ -386,8 +386,8 @@ def test_slow_control_nets_by_name():
 
 
 def test_cuts_alike_share_a_solve():
-    from kipi_si.si.board import dielectric_bands
-    from kipi_si.si.xsection import Cache, Conductor
+    from faradeye.si.board import dielectric_bands
+    from faradeye.si.xsection import Cache, Conductor
     bands = dielectric_bands(make_board().stackup)
     box = (-1.5, 1.5, -2.0, 3.6)
 
@@ -406,7 +406,7 @@ def test_cuts_alike_share_a_solve():
 
 def test_quick_scan_in_parallel_matches_serial(board):
     one = scan(board.snap, settings=ScanSettings(workers=1), board=SIBoard(board.snap))
-    import kipi_si.si.scan as sc
+    import faradeye.si.scan as sc
     old = sc.PARALLEL_MIN
     sc.PARALLEL_MIN = 1
     try:
@@ -423,8 +423,8 @@ def test_quick_scan_in_parallel_matches_serial(board):
 
 
 def test_screened_cut_keeps_what_bears_on_the_trace():
-    from kipi_si.si.scan import screened
-    from kipi_si.si.xsection import GROUND, Conductor
+    from faradeye.si.scan import screened
+    from faradeye.si.xsection import GROUND, Conductor
     # A trace 0.1 mm over a plane, another plane 1 mm above, a far trace and copper on a
     # layer beyond the lower plane.
     conds = [Conductor.rect(-0.1, 0.1, 1.0, 1.035, "S"),
@@ -463,7 +463,7 @@ def test_partner_missing_from_the_cut_goes_on_alone(monkeypatch):
 def test_the_builds_dnp_parts_are_not_followed():
     # KiCad's DNP (or the chosen assembly variant's) leaves R1 off for every channel,
     # with the channel's own Not fitted list; a variant the board lacks: its own DNP.
-    from kipi_si.si.model import SISettings, new_channel, not_fitted
+    from faradeye.si.model import SISettings, new_channel, not_fitted
     snap = make_board()
     r1 = next(f for f in snap.footprints if f.reference == "R1")
     ch = new_channel("CLK")
@@ -482,7 +482,7 @@ def test_a_pad_reached_through_a_via_in_it():
     an HDI board) reaches the pad: the Pi.MX8's DRAM pads, whose escapes run inside."""
     import dataclasses
     from helpers.si_boards import B, F, IDS, IN1, IN2, example
-    from kipi_si.core.model.board import Poly, Track, Via, Zone
+    from faradeye.core.model.board import Poly, Track, Via, Zone
     snap = make_board()
     tracks = [t for t in snap.tracks if t.net != "CLK_R"] + [
         Track("CLK_R", F, 0.36, (22.0, 5.0), (50.0, 5.0)),
@@ -507,7 +507,7 @@ def test_a_neighbour_the_cut_only_grazes_is_not_named():
     """A neighbour whose only piece in the cut is a point (a corner it touches) or lies
     inside the trace's own width gets no conductor, so it is not reported as found: the
     Quick Scan would look up its crosstalk ('DRAM_B_CKE0' is not in list)."""
-    from kipi_si.si.board import Piece
+    from faradeye.si.board import Piece
     from helpers.si_boards import F, IN1
     b = SIBoard(make_board())
     pieces = [Piece(IN1, -1.5, 1.5, "GND"), Piece(F, -0.18, 0.18, "CLK"), Piece(F, -0.35, -0.35, "TOUCH"),

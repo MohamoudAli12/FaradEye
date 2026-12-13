@@ -10,7 +10,7 @@ The **PI setup** dock on the right. **Save** at its top writes the setup next to
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Field
   - Meaning
@@ -61,7 +61,7 @@ The **PI setup** dock on the right. **Save** at its top writes the setup next to
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Field
   - Meaning
@@ -101,7 +101,7 @@ A **load model** is a part's supplies in a YAML file of their own: for each supp
 On the Probes list the same menu sets targets: the model's flat target or custom points, or one from its load step and slew rate, as the target calculator works it out, with the tighter side of the supply's AC tolerance (without one, of its total tolerance of the rail's VRM voltage). A model file, by hand:
 
 ```yaml
-kipi_si_load_model: 1
+faradeye_load_model: 1
 part: XC7A35T-1CSG324C
 supplies:
   - name: VCCINT
@@ -133,7 +133,7 @@ Sense resistors, ferrite beads, fuses, load switches, 0 Ω links: any part that 
 
 **A diode** is imported the same way: pick its `.model … D(…)` card, or a two-pin subcircuit with diodes in it, and make side A its anode (the model's first pin). The dialog shows its forward voltage at 1 mA, 100 mA and 1 A. The DC solve takes the drop from the model at the current the diode carries, so the drop rises with the load. The AC and Coupled Noise solves use its small-signal resistance (n·V{sub}`T`/I + RS) and its junction and diffusion capacitance at the current the last DC solve found through it, or, without a DC solve, at an estimate: what the loads and VRM inputs on side B's nets draw at nominal voltages (nothing, so the diode blocks, when a VRM drives side B). The solve's notes say which. The DCR and ESL shown are its slope resistance and inductance at 1 A. A diode that is reverse biased with a load beyond it and no other supply has no DC solution, and says so. The junction is read at 27 °C. Setups from 0.9.2 with a constant forward drop load with a diode model of that drop.
 
-**What KiPI-SI reads from a SPICE file.** A two-pin `.SUBCKT` of resistors, inductors, capacitors and diodes, which is how makers model capacitors, resistors, ferrite beads and diodes, or a diode's `.model D` card. Diodes use IS, N, RS, BV, IBV, CJO, VJ, M, FC, TT and an area factor; LTspice's piecewise-linear diode (Ron, Vfwd) is not read. It may call other subcircuits in the same file, use `.param` values and arithmetic, and use LTspice's `Rser`, `Lser`, `Rpar` and `Cpar`. 0 V sources (current probes) are read as shorts. Anything else (transistors, controlled or behavioral sources, coupled inductors) is refused with the element named, and `.include` lines are not followed. The file is only read, never run. Models of switching regulators and other active parts are not for this; give a VRM or load its own values instead.
+**What FaradEye reads from a SPICE file.** A two-pin `.SUBCKT` of resistors, inductors, capacitors and diodes, which is how makers model capacitors, resistors, ferrite beads and diodes, or a diode's `.model D` card. Diodes use IS, N, RS, BV, IBV, CJO, VJ, M, FC, TT and an area factor; LTspice's piecewise-linear diode (Ron, Vfwd) is not read. It may call other subcircuits in the same file, use `.param` values and arithmetic, and use LTspice's `Rser`, `Lser`, `Rpar` and `Cpar`. 0 V sources (current probes) are read as shorts. Anything else (transistors, controlled or behavioral sources, coupled inductors) is refused with the element named, and `.include` lines are not followed. The file is only read, never run. Models of switching regulators and other active parts are not for this; give a VRM or load its own values instead.
 
 The nets a link joins are solved together as one group, so a group can only hold one VRM. A load pin with no copper path to its VRM is reported, not guessed at (see {ref}`Loads not connected by copper <ts-no-path>`).
 
@@ -161,7 +161,7 @@ The Solve tab of the example board.
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Field
   - Meaning
@@ -186,11 +186,11 @@ The Mesh tab and its via plating rules.
 
 *Electro-thermal co-simulation, off by default*
 
-Tick **Electro-thermal co-simulation** to let copper losses heat the board, with warmer copper becoming more resistive. KiPI-SI alternates electrical and thermal solves.
+Tick **Electro-thermal co-simulation** to let copper losses heat the board, with warmer copper becoming more resistive. FaradEye alternates electrical and thermal solves.
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Field
   - Meaning

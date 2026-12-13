@@ -1198,7 +1198,7 @@ wheels = [
 ]
 
 [[package]]
-name = "kipi-si"
+name = "faradeye"
 version = "0.9.3"
 source = { editable = "." }
 dependencies = [
@@ -1234,7 +1234,7 @@ kicad = [
 [package.dev-dependencies]
 dev = [
     { name = "bump-my-version" },
-    { name = "kipi-si", extra = ["altium", "kicad"] },
+    { name = "faradeye", extra = ["altium", "kicad"] },
     { name = "prek" },
     { name = "pytest" },
     { name = "pytest-timeout" },
@@ -1286,8 +1286,8 @@ provides-extras = ["kicad", "altium"]
 [package.metadata.requires-dev]
 dev = [
     { name = "bump-my-version", specifier = ">=1.8.1" },
-    { name = "kipi-si", extras = ["altium"] },
-    { name = "kipi-si", extras = ["kicad"] },
+    { name = "faradeye", extras = ["altium"] },
+    { name = "faradeye", extras = ["kicad"] },
     { name = "prek", specifier = ">=0.5.10" },
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-timeout", specifier = ">=2.3" },

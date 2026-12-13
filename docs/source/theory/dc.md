@@ -21,17 +21,17 @@ Solving gives the voltage at every node. The current density comes from the volt
 (sg-dc-tree)=
 ## The power tree
 
-Boards have more than one rail, and rails feed each other: a 12 V input feeds a buck to 3.3 V, which feeds an LDO to 1.8 V. KiPI-SI solves them downstream first:
+Boards have more than one rail, and rails feed each other: a 12 V input feeds a buck to 3.3 V, which feeds an LDO to 1.8 V. FaradEye solves them downstream first:
 
 - An **LDO** draws from its input what it delivers plus its quiescent current.
-- A **switching regulator** draws *V{sub}`out`·I{sub}`out` / (η·V{sub}`in`)*. Its input voltage depends on the drop on the input rail, which depends on the current it draws, so KiPI-SI iterates the two until they agree.
+- A **switching regulator** draws *V{sub}`out`·I{sub}`out` / (η·V{sub}`in`)*. Its input voltage depends on the drop on the input rail, which depends on the current it draws, so FaradEye iterates the two until they agree.
 - **Remote sense** moves a VRM's output until its sense pins sit at the set voltage, as the real control loop does. This creates voltage boost in some places, and drop in other places.
 - **Ground** is a net like any other: loads return their current through their ground pins, so ground drops count too.
 
 (sg-dc-tolerance)=
 ## Tolerance analysis
 
-Each load can have a **tolerance**: how far its supply may sit from the nominal voltage, as ± percent or in volts, taken from the load's datasheet. After the solve, KiPI-SI checks every supply pin of the load. The worst pin's deviation from the VRM's set voltage (from DC drop on the rail, rise on ground, and a VRM load line if it has one) must be within the tolerance for the load to {bdg-success}`PASS`. Any pin outside it makes the load {bdg-danger}`FAIL`, and the result tables show which pin and by how much.
+Each load can have a **tolerance**: how far its supply may sit from the nominal voltage, as ± percent or in volts, taken from the load's datasheet. After the solve, FaradEye checks every supply pin of the load. The worst pin's deviation from the VRM's set voltage (from DC drop on the rail, rise on ground, and a VRM load line if it has one) must be within the tolerance for the load to {bdg-success}`PASS`. Any pin outside it makes the load {bdg-danger}`FAIL`, and the result tables show which pin and by how much.
 
 Tolerance analysis answers "does this layout leave the chip enough margin?" rather than "what is the voltage?". Two points matter when choosing the number:
 

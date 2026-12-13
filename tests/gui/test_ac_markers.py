@@ -5,10 +5,10 @@ probes, where the impedance is looked into, take their place."""
 import numpy as np
 import pytest
 
-from kipi_si.ac.model import CapModel, Probe
-from kipi_si.ac.viz.markers import ac_markers
-from kipi_si.dc.pi.model import DcLink, PinRef
-from kipi_si.dc.viz.markers import LIFT_MM, pi_markers
+from faradeye.ac.model import CapModel, Probe
+from faradeye.ac.viz.markers import ac_markers
+from faradeye.dc.pi.model import DcLink, PinRef
+from faradeye.dc.viz.markers import LIFT_MM, pi_markers
 from phase_boards import T, board, two_phase
 from shapely.geometry import box
 from tree_boards import B, pad

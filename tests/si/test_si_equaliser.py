@@ -8,11 +8,11 @@ import json
 import numpy as np
 import pytest
 
-from kipi_si.schematic import model as M
-from kipi_si.schematic.build import build
-from kipi_si.schematic.run import solve
-from kipi_si.si import eye as eyes
-from kipi_si.si.model import (Channel, active_eq_stages, channel_from_dict, eq_fields,
+from faradeye.schematic import model as M
+from faradeye.schematic.build import build
+from faradeye.schematic.run import solve
+from faradeye.si import eye as eyes
+from faradeye.si.model import (Channel, active_eq_stages, channel_from_dict, eq_fields,
                               protocol_eq_stages)
 
 LINK = "PCIe Gen 3 link"
@@ -96,7 +96,7 @@ def test_plot_shows_the_raw_prbs_eye():
     pytest.importorskip("qtpy")
     from qtpy.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
-    from kipi_si.si.gui.plot import SIPlot
+    from faradeye.si.gui.plot import SIPlot
 
     class R:
         eye = eye_raw = object()
@@ -114,7 +114,7 @@ def test_equaliser_box_edits_a_channel():
     pytest.importorskip("qtpy")
     from qtpy.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
-    from kipi_si.si.gui.eq_box import EqualizerBox, describe, parse_taps
+    from faradeye.si.gui.eq_box import EqualizerBox, describe, parse_taps
 
     assert parse_taps("−0.1, 0.75 -0.15") == (-0.1, 0.75, -0.15)
     assert parse_taps("") == () and parse_taps("x") is None and parse_taps("0, 0") is None
@@ -138,12 +138,12 @@ def test_equaliser_box_greys_stages_the_interface_lacks():
     pytest.importorskip("qtpy")
     from qtpy.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
-    from kipi_si.si.gui.eq_box import EqualizerBox
+    from faradeye.si.gui.eq_box import EqualizerBox
 
     ch = Channel("a", "A", protocol="pcie2")
     box = EqualizerBox()
     box.load(ch, ch.proto())
     assert not box.chk_stage["dfe"].isEnabled() and box.chk_stage["ctle"].isEnabled()
     assert box.stages_on() == ("ffe", "ctle")
-    from kipi_si.si.gui.eq_box import describe
+    from faradeye.si.gui.eq_box import describe
     assert describe(ch, ch.proto()) == "auto: FFE + CTLE"

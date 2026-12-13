@@ -5,14 +5,14 @@ __pycache__/
 *.egg-info/
 build/
 dist/
-*.kipi_si.json.gz
-!examples/**/*.kipi_si.json.gz
-!tests/data/**/*.kipi_si.json.gz
+*.faradeye.json.gz
+!examples/**/*.faradeye.json.gz
+!tests/data/**/*.faradeye.json.gz
 .vscode/
-KiPI-SI.lnk
+FaradEye.lnk
 
-# Reports KiPI-SI writes into a project, and KiCad's own project backups
-kipi_si_reports/
+# Reports FaradEye writes into a project, and KiCad's own project backups
+faradeye_reports/
 *-backups/
 
 # Sphinx docs: build output

@@ -27,7 +27,7 @@ Targets: **Z0 target** for single-ended nets; for pairs, **Zdiff target**, or by
 - **Not fitted**: more parts this channel leaves off, comma separated, on top of the build's (Settings, **Build**): for a board whose variants are kept outside KiCad, list them from the variant's BOM. The channel does not go through them; their empty pads stay on it as stubs. Under it, **Also not fitted** names the build's parts on the channel's nets.
 - **Interface**: Custom, LVDS, USB 2.0 and 3.2, USB4 Gen 2 to 4, PCIe 2 to 6, SATA III, HDMI 2.0, SGMII, 10GBASE-KR, 50GBASE-KR, 100GBASE-KR1, MIPI D-PHY, DDR4 DQ, GDDR6X DQ, GDDR7 DQ or CMOS logic. It sets the rate, swing, edge, terminations, equaliser, modulation and the limits checked. Any of them can be overridden below; at its lowest, a field shows *interface's* and uses the interface's value.
 - **Modulation**: *interface's*, NRZ, PAM3 or PAM4. PCIe Gen 6, 50GBASE-KR, 100GBASE-KR1 and GDDR6X are PAM4; USB4 Gen 4 and GDDR7 are PAM3; the rest NRZ. The data rate stays in bits a second; the UI is a symbol's (PAM4 two bits, PAM3 1.5), so Nyquist is half the symbol rate. A PAM eye is M − 1 eyes stacked; each is measured and the worst is the one reported and checked.
-- **Transmitter** and **Receiver**: pick from the parts on the channel's nets (series parts left out), or type a reference. **guessed** shows the part KiPI-SI would use: the net's two farthest parts, an IC driving, or, with one end set, the part farthest from it. **Swap** turns a bidirectional net round (a DDR read instead of a write).
+- **Transmitter** and **Receiver**: pick from the parts on the channel's nets (series parts left out), or type a reference. **guessed** shows the part FaradEye would use: the net's two farthest parts, an IC driving, or, with one end set, the part farthest from it. **Swap** turns a bidirectional net round (a DDR read instead of a write).
 - **Aggressors**: nets whose near- and far-end crosstalk into the channel is solved with it, and added to its eye.
 - **Driver buffer** and **Receiver buffer**: **Generic** (a supply, an output resistance, a 0–100 % edge and a pad capacitance; **Match generic buffers to the interface** fills them in, both ends' pad capacitance the interface's), or an **IBIS model**: the `.ibs` file, its model, the pin (for its own package R, L and C) and the corner.
 
@@ -38,7 +38,7 @@ The channel's PASS, WARN or FAIL, and its checks:
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Check
   - Passes when
@@ -62,9 +62,9 @@ The channel's PASS, WARN or FAIL, and its checks:
   - each aggressor's NEXT and FEXT below −30 dB up to Nyquist
 ```
 
-Below them: the notes (ports, nets, anything assumed), **Report** (HTML or PDF, with the channel's Touchstone file in it), **Report several…** (one report of the solved channels you tick: a summary of them all, then each channel; in HTML a picker at its top shows one channel or all), **Export Touchstone…** (`.s2p` or `.s4p`, 50 Ω, ports at the dies), **Export SPICE…**, **Save results…**, which keeps every solved channel and the Quick Scan, and **Open results…**, which brings a saved `.kipi_si-si-results` back for the board without solving again (also **File → Open results…** in SI mode).
+Below them: the notes (ports, nets, anything assumed), **Report** (HTML or PDF, with the channel's Touchstone file in it), **Report several…** (one report of the solved channels you tick: a summary of them all, then each channel; in HTML a picker at its top shows one channel or all), **Export Touchstone…** (`.s2p` or `.s4p`, 50 Ω, ports at the dies), **Export SPICE…**, **Save results…**, which keeps every solved channel and the Quick Scan, and **Open results…**, which brings a saved `.faradeye-si-results` back for the board without solving again (also **File → Open results…** in SI mode).
 
-**Export SPICE…** fits the channel's S-parameters with a rational model (vector fitting, common poles, as many as it takes for an RMS error under 0.2 %), makes it passive if it is not quite (no singular value over 1 from DC to twice the band), and writes it as a SPICE subcircuit, `.subckt kipi_si_<channel> p1 … pN ref`, with the port names in its comments. It uses only resistors, capacitors and controlled sources, so any SPICE (ngspice, LTspice, a vendor's) can run the channel with its own driver and receiver models.
+**Export SPICE…** fits the channel's S-parameters with a rational model (vector fitting, common poles, as many as it takes for an RMS error under 0.2 %), makes it passive if it is not quite (no singular value over 1 from DC to twice the band), and writes it as a SPICE subcircuit, `.subckt faradeye_<channel> p1 … pN ref`, with the port names in its comments. It uses only resistors, capacitors and controlled sources, so any SPICE (ngspice, LTspice, a vendor's) can run the channel with its own driver and receiver models.
 
 (si-settings)=
 ## Settings

@@ -1,20 +1,20 @@
 <p align="center">
-  <img src="resources/kipi_si_logo_name.svg" alt="KiPI-SI: Power &amp; Signal Integrity" height="128">
+  <img src="resources/faradeye_logo_name.svg" alt="FaradEye: Power &amp; Signal Integrity" height="128">
 </p>
 
-<h1 align="center">KiPI-SI</h1>
+<h1 align="center">FaradEye</h1>
 
 <p align="center"><b>Power and signal integrity for your PCB, in 3D, inside KiCad or on its own.</b></p>
 
 <p align="center">
-  <a href="https://github.com/MohamoudAli12/KiPI-SI/actions/workflows/ci.yml"><img src="https://github.com/MohamoudAli12/KiPI-SI/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/MohamoudAli12/FaradEye/actions/workflows/ci.yml"><img src="https://github.com/MohamoudAli12/FaradEye/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3"></a>
   <a href="#install"><img src="https://img.shields.io/badge/KiCad-9.0%2B-314cb0.svg?logo=kicad&logoColor=white" alt="KiCad 9.0+"></a>
   <a href="#install"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg" alt="Platform: Windows | Linux | macOS"></a>
   <a href="#install"><img src="https://img.shields.io/badge/python-3.10%E2%80%933.13-3776ab.svg?logo=python&logoColor=white" alt="Python 3.10–3.13"></a>
 </p>
 
-KiPI-SI reads your board's copper, stackup, pads, vias and parts, meshes the copper, and
+FaradEye reads your board's copper, stackup, pads, vias and parts, meshes the copper, and
 solves what actually happens on it: where the voltage drops, where the current crowds, how
 hot the copper gets, how the power distribution network's impedance looks to a chip, how much
 switcher noise lands on a signal trace, and whether a high-speed link's eye is open. Every
@@ -25,14 +25,14 @@ It runs as a **KiCad 9 / 10 plugin** (one toolbar button) or **standalone**, ope
 ODB++, HyperLynx and Altium Designer board files without KiCad installed.
 
 **Status: 0.9.3 (alpha, in development)** ([changelog](docs/CHANGELOG.md)). Treat results as an
-engineering estimate and sanity-check anything surprising. KiPI-SI is a fork of
+engineering estimate and sanity-check anything surprising. FaradEye is a fork of
 [KiPI](https://github.com/drewsum/KiPI) by Drew Maatman, extended with signal integrity.
 
 ![Current density with flow arrows through the +12V input path and the U201 eFuse, with the Series links table](docs/source/images/current_density.png)
 
 ## Contents
 
-- [What KiPI-SI does](#what-kipi-si-does)
+- [What FaradEye does](#what-faradeye-does)
 - [Quick start](#quick-start)
 - [Install](#install)
   - [As a KiCad plugin](#as-a-kicad-plugin)
@@ -46,13 +46,13 @@ engineering estimate and sanity-check anything surprising. KiPI-SI is a fork of
   - [SI: signal integrity](#4-si-signal-integrity)
 - [Use cases and recipes](#use-cases-and-recipes)
 - [Example boards](#example-boards)
-- [Files KiPI-SI reads and writes](#files-kipi-si-reads-and-writes)
+- [Files FaradEye reads and writes](#files-faradeye-reads-and-writes)
 - [Tips and troubleshooting](#tips-and-troubleshooting)
 - [Documentation](#documentation)
 - [Development](#development)
 - [License](#license)
 
-## What KiPI-SI does
+## What FaradEye does
 
 Four analysis modes share one board model, one 3D view and one setup file. Pick a mode at
 the start of the toolbar, or with **Ctrl+1** to **Ctrl+4**.
@@ -73,29 +73,29 @@ from hand-entered estimates.
 ### Plugin: your board, inside KiCad
 
 1. In KiCad, enable **Preferences → Plugins → Enable KiCad API** (once).
-2. Put the KiPI-SI folder in KiCad's plugins folder and restart the PCB editor
-   ([details](#as-a-kicad-plugin)). Wait for the **KiPI-SI** toolbar button to appear.
-3. Open your board and click **KiPI-SI**. The board is read and drawn in 3D.
+2. Put the FaradEye folder in KiCad's plugins folder and restart the PCB editor
+   ([details](#as-a-kicad-plugin)). Wait for the **FaradEye** toolbar button to appear.
+3. Open your board and click **FaradEye**. The board is read and drawn in 3D.
 4. Tick the power and ground nets on the left, add a VRM and a load on the right, and click
    **Solve all**. The Loads table tells you PASS or FAIL. Click the 3D view to probe voltages.
 
 ### Standalone: no KiCad needed
 
 1. Install Python 3.10 to 3.13.
-2. Put the KiPI-SI folder anywhere and start the launcher. It installs KiPI-SI's packages
+2. Put the FaradEye folder anywhere and start the launcher. It installs FaradEye's packages
    into an environment of its own the first time, after showing you what it will download.
 
    ```sh
-   python kipi_si_launcher.py                 # Windows: double-click kipi_si_launcher.pyw
+   python faradeye_launcher.py                 # Windows: double-click faradeye_launcher.pyw
    ```
 
 3. **Open…** a `.kicad_pcb`, an ODB++ job, a `.hyp` file, an Altium `.PcbDoc` or `.PrjPcb`
-   (after `python kipi_si_launcher.py --add-altium`) or a KiPI-SI snapshot.
+   (after `python faradeye_launcher.py --add-altium`) or a FaradEye snapshot.
 
 ### Try it in two minutes, with no board of your own
 
 ```sh
-python kipi_si_launcher.py examples/multiphase_buck/multiphase_buck.kipi_si.json.gz
+python faradeye_launcher.py examples/multiphase_buck/multiphase_buck.faradeye.json.gz
 ```
 
 This opens a 4-phase 12 V → 0.9 V, 40 A core rail with its power tree, loads, capacitor
@@ -105,9 +105,9 @@ Coupled Noise and Signal Integrity.
 
 ## Install
 
-KiPI-SI is one folder that runs two ways. The plugin reads the board open in KiCad and
+FaradEye is one folder that runs two ways. The plugin reads the board open in KiCad and
 needs the folder in KiCad's plugins folder, where KiCad installs the dependencies. Standalone
-KiPI-SI opens board files, needs no KiCad, and can live anywhere. Both ways share the same
+FaradEye opens board files, needs no KiCad, and can live anywhere. Both ways share the same
 setup files, so you can switch freely.
 
 ### As a KiCad plugin
@@ -116,7 +116,7 @@ setup files, so you can switch freely.
 
 - **KiCad 9.0 or later.** Developed on KiCad 10 and confirmed on KiCad 9. Before 9.0.3,
   KiCad cannot say which layers a plated pad has copper on, so pads are kept on every layer
-  (KiPI-SI warns in its log), and 9.0.0 cannot report net classes.
+  (FaradEye warns in its log), and 9.0.0 cannot report net classes.
 - **Python 3.10 to 3.13**, the one KiCad runs plugins with. Some dependencies have no
   prebuilt packages for Python 3.14 yet.
   - **Windows:** KiCad's own Python 3.11. Nothing to do.
@@ -129,28 +129,28 @@ setup files, so you can switch freely.
 **Steps**
 
 1. In KiCad, enable **Preferences → Plugins → Enable KiCad API**.
-2. Install it with KiCad's **Plugin and Content Manager**: find **KiPI-SI** and click
+2. Install it with KiCad's **Plugin and Content Manager**: find **FaradEye** and click
    *Install*, or use *Install from File...* with
-   `com.github.mohamoudali12.kipi-si-<version>-pcm.zip`. Then go to step 3.
+   `com.github.mohamoudali12.faradeye-<version>-pcm.zip`. Then go to step 3.
 
-   Or, from a checkout, put this repo in KiCad's plugins folder as `KiPI-SI`: clone it there, link it, or unzip
-   `KiPI-SI-<version>.zip` from the
-   [latest release](https://github.com/MohamoudAli12/KiPI-SI/releases/latest). The paths below
+   Or, from a checkout, put this repo in KiCad's plugins folder as `FaradEye`: clone it there, link it, or unzip
+   `FaradEye-<version>.zip` from the
+   [latest release](https://github.com/MohamoudAli12/FaradEye/releases/latest). The paths below
    are KiCad 10's; for KiCad 9 put `9.0` in place of `10.0`.
 
    ```powershell
    # Windows (KiCad uses your Documents folder, which may be redirected to OneDrive)
    $plug = "$([Environment]::GetFolderPath('MyDocuments'))\KiCad\10.0\plugins"
-   New-Item -ItemType Junction -Path "$plug\KiPI-SI" -Target "<path to this repo>"
+   New-Item -ItemType Junction -Path "$plug\FaradEye" -Target "<path to this repo>"
    ```
 
    ```sh
-   ln -s "<path to this repo>" ~/Documents/KiCad/10.0/plugins/KiPI-SI          # macOS
-   ln -s "<path to this repo>" ~/.local/share/kicad/10.0/plugins/KiPI-SI       # Linux
+   ln -s "<path to this repo>" ~/Documents/KiCad/10.0/plugins/FaradEye          # macOS
+   ln -s "<path to this repo>" ~/.local/share/kicad/10.0/plugins/FaradEye       # Linux
    ```
 
 3. Restart the PCB editor. KiCad builds the plugin's environment in the background. The
-   first time downloads PySide6 and VTK, so give it a few minutes. The **KiPI-SI** toolbar
+   first time downloads PySide6 and VTK, so give it a few minutes. The **FaradEye** toolbar
    button appears once the environment is ready. If it never does, right-click the action in
    *Preferences → Plugins* and choose *Recreate Plugin Environment*.
 
@@ -159,56 +159,56 @@ setup files, so you can switch freely.
 1. Install **Python 3.10 to 3.13** from [python.org](https://www.python.org/downloads/) or
    your package manager. On Linux, also install `python3-venv` (Debian, Ubuntu) and, for the
    setup window, `python3-tk`.
-2. Put the KiPI-SI folder anywhere: clone this repo, or unzip `KiPI-SI-<version>.zip` from the
-   [latest release](https://github.com/MohamoudAli12/KiPI-SI/releases/latest).
-3. Start the launcher: double-click **`kipi_si_launcher.pyw`** on Windows, or run
+2. Put the FaradEye folder anywhere: clone this repo, or unzip `FaradEye-<version>.zip` from the
+   [latest release](https://github.com/MohamoudAli12/FaradEye/releases/latest).
+3. Start the launcher: double-click **`faradeye_launcher.pyw`** on Windows, or run
 
    ```sh
-   python kipi_si_launcher.py                        # open boards from the window
-   python kipi_si_launcher.py <board>.kicad_pcb      # or open one straight away
+   python faradeye_launcher.py                        # open boards from the window
+   python faradeye_launcher.py <board>.kicad_pcb      # or open one straight away
    ```
 
 The first start shows a setup window listing every package with its size (about 254 MB to
 download on Windows). Nothing is installed until you click **Install**. Everything goes into
-an environment of KiPI-SI's own, outside the KiPI-SI folder (`KIPI_SI_HOME` puts it elsewhere):
+an environment of FaradEye's own, outside the FaradEye folder (`FARADEYE_HOME` puts it elsewhere):
 
-| Platform | KiPI-SI's environment |
+| Platform | FaradEye's environment |
 |---|---|
-| Windows | `%LOCALAPPDATA%\KiPI-SI` |
-| macOS | `~/Library/Application Support/KiPI-SI` |
-| Linux | `~/.local/share/kipi_si` |
+| Windows | `%LOCALAPPDATA%\FaradEye` |
+| macOS | `~/Library/Application Support/FaradEye` |
+| Linux | `~/.local/share/faradeye` |
 
 ![The launcher's setup window on a first start: every package with its size, and the optional PARDISO solver](docs/source/images/launcher_setup.png)
 
-On Windows the first start leaves a **KiPI-SI** shortcut next to the launcher. On Linux and
-macOS, `python3 kipi_si_launcher.py --create-shortcut` adds KiPI-SI to the applications menu
+On Windows the first start leaves a **FaradEye** shortcut next to the launcher. On Linux and
+macOS, `python3 faradeye_launcher.py --create-shortcut` adds FaradEye to the applications menu
 or `~/Applications`.
 
-Standalone KiPI-SI opens these board files with **Open…** and re-reads them with **Reload**:
+Standalone FaradEye opens these board files with **Open…** and re-reads them with **Reload**:
 
 | Format | Files | Notes |
 |---|---|---|
 | KiCad 7 to 10 | `.kicad_pcb` | Uses the zone fills saved in the file: **fill zones (B) and save** in KiCad first |
 | ODB++ | `.zip`, `.tgz`, `.tar.gz`, or an unpacked job folder | Exported from Altium, Allegro, PADS, Eagle and others |
 | HyperLynx | `.hyp` | Exported from most layout tools |
-| Altium Designer | `.PcbDoc`, `.PrjPcb` | Optional: `python kipi_si_launcher.py --add-altium` (Python 3.12+). Uses the polygon pours as last poured; shows the embedded 3D models |
-| KiPI-SI snapshot | `.kipi_si.json.gz` | A board saved by KiPI-SI; opens anywhere without the design files |
+| Altium Designer | `.PcbDoc`, `.PrjPcb` | Optional: `python faradeye_launcher.py --add-altium` (Python 3.12+). Uses the polygon pours as last poured; shows the embedded 3D models |
+| FaradEye snapshot | `.faradeye.json.gz` | A board saved by FaradEye; opens anywhere without the design files |
 
 A board's setup is shared across formats when the files sit next to each other with the same
-name (`Board.kicad_pcb`, `Board.zip`, `Board.hyp`). The [user guide](https://mohamoudali12.github.io/KiPI-SI/reference/files.html) lists
+name (`Board.kicad_pcb`, `Board.zip`, `Board.hyp`). The [user guide](https://mohamoudali12.github.io/FaradEye/reference/files.html) lists
 what each format does and does not carry. Reading CCE files is on the way
-([#143](https://github.com/MohamoudAli12/KiPI-SI/issues/143)); if you have a board in another
+([#143](https://github.com/MohamoudAli12/FaradEye/issues/143)); if you have a board in another
 format you would like supported, please open an
-[issue](https://github.com/MohamoudAli12/KiPI-SI/issues) and attach it.
+[issue](https://github.com/MohamoudAli12/FaradEye/issues) and attach it.
 
-To change the setup later, use **About → Manage dependencies…** in KiPI-SI, or the launcher:
+To change the setup later, use **About → Manage dependencies…** in FaradEye, or the launcher:
 
 ```sh
-python kipi_si_launcher.py --setup              # the setup window again (add or remove PARDISO)
-python kipi_si_launcher.py --add-pardiso        # or --remove-pardiso, without questions
-python kipi_si_launcher.py --repair             # reinstall everything from scratch
-python kipi_si_launcher.py --reset              # delete KiPI-SI's environment
-python kipi_si_launcher.py --create-shortcut    # Start menu / applications menu / ~/Applications
+python faradeye_launcher.py --setup              # the setup window again (add or remove PARDISO)
+python faradeye_launcher.py --add-pardiso        # or --remove-pardiso, without questions
+python faradeye_launcher.py --repair             # reinstall everything from scratch
+python faradeye_launcher.py --reset              # delete FaradEye's environment
+python faradeye_launcher.py --create-shortcut    # Start menu / applications menu / ~/Applications
 ```
 
 If setup fails, the launcher says why, and everything the installer printed is in the `logs`
@@ -216,7 +216,7 @@ folder next to the environment.
 
 ### Optional: faster solves with PARDISO
 
-With the optional [`pypardiso`](https://pypi.org/project/pypardiso/) package, KiPI-SI solves
+With the optional [`pypardiso`](https://pypi.org/project/pypardiso/) package, FaradEye solves
 with Intel MKL's multithreaded PARDISO solver in place of SciPy's single-threaded one. On a
 645k-unknown rail one solve drops from about 8 s to 1.2 s. Small boards gain little. It
 costs about 210 MB of download on Windows (320 MB on Linux). There are no MKL packages for
@@ -225,7 +225,7 @@ macOS or ARM.
 The plugin gets it with its other requirements. Standalone, the launcher's first setup
 installs it by default, with an opt-out, and *About → Manage dependencies…* adds or removes
 it later. *About → Copy version info* shows which solver is in use. If PARDISO cannot load,
-KiPI-SI falls back to SciPy and says so in the log.
+FaradEye falls back to SciPy and says so in the log.
 
 ## A tour of the window
 
@@ -236,7 +236,7 @@ The window has the same shape in every mode.
 - **Toolbar** (top): the mode switch (**DC / AC / Noise / SI**), **Load from KiCad** or
   **Open…** and **Reload**, **Save snapshot… / Open snapshot…**, **Power tree**, **Stackup**,
   **Report** and **Help** (or **F1**). When the board comes from a running KiCad, **Refill
-  zones** (on by default) refills every zone before reading, so what KiPI-SI sees matches
+  zones** (on by default) refills every zone before reading, so what FaradEye sees matches
   your current routing.
 - **Board panel** (left): the **Nets** list, where you tick the nets to analyze. **Power &
   ground only**, **All power** and **None** help choose. In SI mode the list switches to
@@ -249,7 +249,7 @@ The window has the same shape in every mode.
   PCB editor. Selected nets are drawn in full colour over a dimmed board.
 - **Setup panel** (right): the analysis you are modelling, in tabs. Every list has **Add**,
   **Duplicate** and **Remove**. Pins are chosen with a picker (net, then part, then pins), and
-  KiPI-SI pre-fills what follows from them: a VRM's voltage from the net name, ground pins, a
+  FaradEye pre-fills what follows from them: a VRM's voltage from the net name, ground pins, a
   series link's other side, a resistor's value. Problems are shown in red.
 - **Results** (bottom centre): the field shown in 3D, the result tables, plots and
   **Export ▾**.
@@ -262,7 +262,7 @@ Two toolbar windows help you understand the board before solving:
 | ![The power tree of the multiphase buck example](docs/source/images/power_tree.png) | ![The Stackup window](docs/source/images/stackup.png) |
 | A block diagram of the modelled power network, left to right in the direction power flows. Saves as PNG. | Every copper and dielectric layer with thickness, material, εr, thermal conductivity and resistivity, drawn to scale. Untick **Lock to imported values** to try other thicknesses and materials: every analysis uses the edited stackup. |
 
-Every control has a tooltip, and the [user guide](https://mohamoudali12.github.io/KiPI-SI/interface/keyboard-shortcuts.html)
+Every control has a tooltip, and the [user guide](https://mohamoudali12.github.io/FaradEye/interface/keyboard-shortcuts.html)
 lists every keyboard shortcut.
 
 ## The four analysis modes
@@ -280,7 +280,7 @@ build it by hand:
   **LDO**, **Switcher** or **Isolated** converter, with its output pins and target voltage,
   its input pins (which link it to the rail upstream), efficiency or quiescent current, and
   optional remote sense, ground pins, load line, dropout, input range, DC accuracy, current
-  limit and multiple **Phases**. KiPI-SI works out each VRM's input current from everything it
+  limit and multiple **Phases**. FaradEye works out each VRM's input current from everything it
   feeds, so a whole chain (input → switcher → LDO) solves at once. Untick a VRM to leave its
   rail out of a solve.
 - **Loads tab**: one entry per consumer: its **Supply pins**, **Current** (split evenly or by
@@ -358,7 +358,7 @@ Pick the **Rail** and **Ground** and click **Solve rail**. The rail's copper and
 are field-solved, so plane resistance, spreading inductance, plane capacitance, cavity
 resonances and via inductance all come from the layout. The capacitors and series links are
 attached at every frequency. The VRM is not modelled as an impedance (the open-loop PDN).
-AC is the heaviest computation in KiPI-SI: many probes and a fine mesh take much longer.
+AC is the heaviest computation in FaradEye: many probes and a fine mesh take much longer.
 
 The **Impedance** tab plots |Z| against frequency for every probe with its target and a
 cursor to read values (linear or log axis). The **Board map** shows the mesh, probes and
@@ -379,7 +379,7 @@ signal nets you name are the *victims*.
 
 - **Aggressors tab**: **Add** makes an aggressor from a switcher VRM and fills it in from the
   board: the switching device, inductor, switch node and capacitors. Give the switching
-  frequency and edge times; datasheet values such as Coss and Qrr are optional. KiPI-SI traces
+  frequency and edge times; datasheet values such as Coss and Qrr are optional. FaradEye traces
   each capacitor's hot loop through the copper for its inductance and coupling.
 - **Victims tab**: each victim is a net with its driver and receiver pins, a **Type** (CMOS,
   open drain, terminated, LVDS, analog input or undriven) and a **Logic level**, which set
@@ -486,8 +486,8 @@ and check in plain terms, with a good and a bad channel side by side.
 
 ## Use cases and recipes
 
-Short recipes for the things people most often open KiPI-SI for. The
-[user guide](https://mohamoudali12.github.io/KiPI-SI/workflows.html) has the long form of each.
+Short recipes for the things people most often open FaradEye for. The
+[user guide](https://mohamoudali12.github.io/FaradEye/workflows.html) has the long form of each.
 
 <details>
 <summary><b>A first IR-drop check of one rail</b></summary>
@@ -568,7 +568,7 @@ Short recipes for the things people most often open KiPI-SI for. The
 2. Switch to **Noise**. **Add** an aggressor from the switcher, enter the switching frequency
    and edge times.
 3. Add the sensitive nets as victims with their type and logic level, or tick **Scan nearby
-   nets** to let KiPI-SI find them.
+   nets** to let FaradEye find them.
 4. **Solve**. For a FAIL, open **Coupling in 3D** to see which trace segment picks up the
    noise and which mechanism dominates, then move that segment or shrink the hot loop.
 </details>
@@ -596,7 +596,7 @@ Short recipes for the things people most often open KiPI-SI for. The
 <details>
 <summary><b>Analysing a board from Altium, Allegro, PADS or another tool</b></summary>
 
-Export the board as ODB++ or HyperLynx, start KiPI-SI standalone and **Open…** the file. Set
+Export the board as ODB++ or HyperLynx, start FaradEye standalone and **Open…** the file. Set
 up and solve as for a KiCad board. Put the exported file next to the KiCad board with the
 same name to share one setup across formats.
 </details>
@@ -604,9 +604,9 @@ same name to share one setup across formats.
 <details>
 <summary><b>Sharing a board and its results, or working offline</b></summary>
 
-- **Save snapshot…** stores the board as a `.kipi_si.json.gz`. Anyone with KiPI-SI can open
+- **Save snapshot…** stores the board as a `.faradeye.json.gz`. Anyone with FaradEye can open
   it, without KiCad or your design files.
-- Keep `<board>.kipi_si-setup.yml` in version control next to the board. It is saved on every
+- Keep `<board>.faradeye-setup.yml` in version control next to the board. It is saved on every
   solve.
 - **Report** with **HTML** gives a single file that needs nothing but a browser.
 - **Save results…** keeps a long solve for **Open results…** later.
@@ -627,12 +627,12 @@ same name to share one setup across formats.
 <summary><b>Scripting and headless extraction</b></summary>
 
 ```sh
-python -m kipi_si --dump board.kipi_si.json.gz   # extract the board open in KiCad to a snapshot, no window
-python -m kipi_si board.kipi_si.json.gz          # open a board file standalone
-KIPI_SI_HOST=plugin python -m kipi_si            # run the plugin workflow from a terminal
+python -m faradeye --dump board.faradeye.json.gz   # extract the board open in KiCad to a snapshot, no window
+python -m faradeye board.faradeye.json.gz          # open a board file standalone
+FARADEYE_HOST=plugin python -m faradeye            # run the plugin workflow from a terminal
 ```
 
-These need KiPI-SI's packages on the Python you run them with (a `uv sync` checkout, or the
+These need FaradEye's packages on the Python you run them with (a `uv sync` checkout, or the
 launcher's environment).
 </details>
 
@@ -649,20 +649,20 @@ command line as in the quick start.
 | [`examples/si_demo`](examples/si_demo) | A full KiCad project (schematic and 6-layer PCB) with good and bad versions of PCIe, USB 3, USB 2 over a plane slot, DDR byte lanes and a clock, each as a channel | SI |
 | [`examples/validation`](examples/validation) | Small boards with hand-calculable answers, used by the accuracy tests | DC, AC |
 
-## Files KiPI-SI reads and writes
+## Files FaradEye reads and writes
 
 | File | What it is |
 |---|---|
-| `<board>.kipi_si-setup.yml` | The setup: ticked nets, VRMs, loads, series links, capacitor models, probes, aggressors, victims, channels and settings. Saved next to the board on **Save** and on every solve. Put it in version control. |
-| `*.kipi_si.json.gz` | A board snapshot: copper, stackup, pads, vias and parts, openable anywhere. |
+| `<board>.faradeye-setup.yml` | The setup: ticked nets, VRMs, loads, series links, capacitor models, probes, aggressors, victims, channels and settings. Saved next to the board on **Save** and on every solve. Put it in version control. |
+| `*.faradeye.json.gz` | A board snapshot: copper, stackup, pads, vias and parts, openable anywhere. |
 | `pi_parts.yml` | The parts library for **Auto-fill**: currents, resistances, ratings and roles by part number. |
-| `*.kipi_si-load.yml` | A load model: one part's supplies with their currents, tolerances and AC targets. |
+| `*.faradeye-load.yml` | A load model: one part's supplies with their currents, tolerances and AC targets. |
 | `<design>.pdn.json` | A Tomachie power tree, read by **Import…**. |
-| `*.kipi_si-dc-results`, `-dc-thermal-results`, `-ac-results`, `-noise-results`, `-si-results` | Saved solves, reopened with **Open results…**. |
-| `kipi_si_reports/*.html`, `*.pdf` | Reports from the **Report** button. |
+| `*.faradeye-dc-results`, `-dc-thermal-results`, `-ac-results`, `-noise-results`, `-si-results` | Saved solves, reopened with **Open results…**. |
+| `faradeye_reports/*.html`, `*.pdf` | Reports from the **Report** button. |
 | `*.s2p`, `*.s4p` | A channel's S-parameters (Touchstone). |
 | `*.csv`, `*.vtm` | Tables, impedance curves, and DC 3D results for ParaView. |
-| `kipi_si-<date>-<time>-<pid>.log` | The session log, in `kipi_si/` under the temporary folder, with a matching `.crash.log`. |
+| `faradeye-<date>-<time>-<pid>.log` | The session log, in `faradeye/` under the temporary folder, with a matching `.crash.log`. |
 
 ## Tips and troubleshooting
 
@@ -672,35 +672,35 @@ command line as in the quick start.
   planes dominate DC drop. The Current density view with **Arrows** shows the bottleneck.
 - **Slow solves.** Raise **Max edge**, analyze fewer nets at a time, or install
   [PARDISO](#optional-faster-solves-with-pardiso) on Intel x86.
-- **Nothing happens on a `.kicad_pcb` opened standalone.** KiPI-SI reads the zone fills saved
+- **Nothing happens on a `.kicad_pcb` opened standalone.** FaradEye reads the zone fills saved
   in the file. Fill the zones in KiCad (B) and save first.
-- **"KiPI-SI works with one KiCad at a time"** although only one is open: a KiCad that did not
+- **"FaradEye works with one KiCad at a time"** although only one is open: a KiCad that did not
   exit cleanly may still be running. End it in the task manager.
 - **Bug reports.** Attach the session log and its `.crash.log` from the temporary folder,
   and **About → Copy version info**, to an
-  [issue](https://github.com/MohamoudAli12/KiPI-SI/issues).
+  [issue](https://github.com/MohamoudAli12/FaradEye/issues).
 - **Have fun.** See what happens when you pump 10 A into a 5 mil trace with the Temperature
   view. Please share what you have simulated and what you found.
 
 ## Documentation
 
-The full documentation is online at **<https://mohamoudali12.github.io/KiPI-SI/>**.
+The full documentation is online at **<https://mohamoudali12.github.io/FaradEye/>**.
 
 | Where | What |
 |---|---|
-| **Help** button or **F1** in KiPI-SI, or [the documentation site](https://mohamoudali12.github.io/KiPI-SI/) | The user guide: getting started, every panel and button, each analysis mode, workflows and a reference. Built from [`docs/`](docs/README.md) and published on every push to main. |
-| [Theory](https://mohamoudali12.github.io/KiPI-SI/theory/index.html) | The Solver Guide: what power integrity is, why it matters, and how the mesh and the DC, thermal, AC, noise and SI solvers work. Linked from **About** too. |
+| **Help** button or **F1** in FaradEye, or [the documentation site](https://mohamoudali12.github.io/FaradEye/) | The user guide: getting started, every panel and button, each analysis mode, workflows and a reference. Built from [`docs/`](docs/README.md) and published on every push to main. |
+| [Theory](https://mohamoudali12.github.io/FaradEye/theory/index.html) | The Solver Guide: what power integrity is, why it matters, and how the mesh and the DC, thermal, AC, noise and SI solvers work. Linked from **About** too. |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | What changed in each version. |
 | [`docs/research.md`](docs/research.md) | Background notes and references for the methods. |
-| Tooltips | Every control in KiPI-SI explains itself on hover. |
+| Tooltips | Every control in FaradEye explains itself on hover. |
 
 ## Packaging
 
 `pcm/` holds the Plugin and Content Manager metadata (`metadata.json`), the 64×64 icon and
 the list of shipped files (`files.txt`). `python3 pcm/build.py` checks them against KiCad's
-rules (and that the version equals `kipi_si.__version__`) and writes
-`dist/com.github.mohamoudali12.kipi-si-<version>-pcm.zip` plus
-`dist/packages/com.github.mohamoudali12.kipi-si/` for a merge request to
+rules (and that the version equals `faradeye.__version__`) and writes
+`dist/com.github.mohamoudali12.faradeye-<version>-pcm.zip` plus
+`dist/packages/com.github.mohamoudali12.faradeye/` for a merge request to
 [kicad/addons/metadata](https://gitlab.com/kicad/addons/metadata). Pass
 `--download-url <public URL of the zip>` for the submission copy. After
 `bump-my-version`, add the new version as the first entry of `versions` in
@@ -708,20 +708,20 @@ rules (and that the version equals `kipi_si.__version__`) and writes
 
 ## Development
 
-The project is managed with [uv](https://docs.astral.sh/uv/). From a checkout, KiPI-SI runs
+The project is managed with [uv](https://docs.astral.sh/uv/). From a checkout, FaradEye runs
 standalone, or as the plugin against the running PCB editor:
 
 ```sh
 uv sync                                        # .venv from uv.lock: the plugin's packages and the dev tools
-uv run python -m kipi_si tests/data/synthetic.kipi_si.json   # standalone, opening a board
-KIPI_SI_HOST=plugin uv run python -m kipi_si   # the plugin: connect to KiCad
-uv run python -m kipi_si --dump board.kipi_si.json.gz        # extract from KiCad only, no window
+uv run python -m faradeye tests/data/synthetic.faradeye.json   # standalone, opening a board
+FARADEYE_HOST=plugin uv run python -m faradeye   # the plugin: connect to KiCad
+uv run python -m faradeye --dump board.faradeye.json.gz        # extract from KiCad only, no window
 uv run pytest tests
 uv run ruff check .                            # lint, as CI does (ruff check . --fix fixes most)
 uv run prek install                            # git hooks: ruff on commit (once per clone)
 ```
 
-On Windows PowerShell, set the variable first: `$env:KIPI_SI_HOST = "plugin"; uv run python -m kipi_si`.
+On Windows PowerShell, set the variable first: `$env:FARADEYE_HOST = "plugin"; uv run python -m faradeye`.
 `uv sync -p 3.11` builds the environment on another Python, such as the one your KiCad runs.
 
 **Dependencies** live in `pyproject.toml`: `dependencies` for standalone, the `kicad` extra for
@@ -759,41 +759,41 @@ Releases are versioned with `uv run bump-my-version bump patch|minor|major`.
 
 | Path | Purpose |
 |---|---|
-| `kipi_si_entry.py`, `plugin.json` | KiCad IPC plugin action (runs KiPI-SI as the plugin) |
-| `kipi_si/__main__.py` | `python -m kipi_si`: standalone, or the plugin with `KIPI_SI_HOST=plugin` |
-| `kipi_si_launcher.py`, `.pyw` | Standalone launcher: sets up KiPI-SI's environment on the first start, then starts KiPI-SI in it |
-| `kipi_si/launcher/` | The launcher itself, standard library only: environment, Python discovery, package list, installer and setup screens |
-| `kipi_si/host.py` | Plugin or standalone: how KiPI-SI was started |
-| `kipi_si/core/` | Shared by every analysis: board model, copper geometry, meshing, sparse solvers, 3D meshes, progress reporting |
-| `kipi_si/sources/` | Where boards come from: the running KiCad (IPC), `.kicad_pcb` files, ODB++, HyperLynx, Altium and snapshots |
-| `kipi_si/dc/` | DC analysis: conduction FEM, power-tree setup, auto-fill and solve, thermal, reports, results views and panel |
-| `kipi_si/ac/` | AC analysis: PDN impedance over frequency, field solver and sweep, targets, transient, report and panel |
-| `kipi_si/noise/` | Coupled Noise: waveforms, hot-loop parasitics, coupling extraction, victim solves, fields, report and panel |
-| `kipi_si/si/` | Signal Integrity: 2D cross-section field solver, via models, channel circuit, S-parameters, IBIS, transient, eyes and equalisers, Quick Scan, report and panel |
-| `kipi_si/gui/` | PySide6 application shell shared by every mode: main window, mode switch, 3D viewer, worker threads, About and Help |
-| `kipi_si/compat.py` | Opens results files saved by earlier versions |
+| `faradeye_entry.py`, `plugin.json` | KiCad IPC plugin action (runs FaradEye as the plugin) |
+| `faradeye/__main__.py` | `python -m faradeye`: standalone, or the plugin with `FARADEYE_HOST=plugin` |
+| `faradeye_launcher.py`, `.pyw` | Standalone launcher: sets up FaradEye's environment on the first start, then starts FaradEye in it |
+| `faradeye/launcher/` | The launcher itself, standard library only: environment, Python discovery, package list, installer and setup screens |
+| `faradeye/host.py` | Plugin or standalone: how FaradEye was started |
+| `faradeye/core/` | Shared by every analysis: board model, copper geometry, meshing, sparse solvers, 3D meshes, progress reporting |
+| `faradeye/sources/` | Where boards come from: the running KiCad (IPC), `.kicad_pcb` files, ODB++, HyperLynx, Altium and snapshots |
+| `faradeye/dc/` | DC analysis: conduction FEM, power-tree setup, auto-fill and solve, thermal, reports, results views and panel |
+| `faradeye/ac/` | AC analysis: PDN impedance over frequency, field solver and sweep, targets, transient, report and panel |
+| `faradeye/noise/` | Coupled Noise: waveforms, hot-loop parasitics, coupling extraction, victim solves, fields, report and panel |
+| `faradeye/si/` | Signal Integrity: 2D cross-section field solver, via models, channel circuit, S-parameters, IBIS, transient, eyes and equalisers, Quick Scan, report and panel |
+| `faradeye/gui/` | PySide6 application shell shared by every mode: main window, mode switch, 3D viewer, worker threads, About and Help |
+| `faradeye/compat.py` | Opens results files saved by earlier versions |
 | `docs/` | The documentation: the Sphinx site in `source/` (with the screenshots), the changelog and research notes |
 | `examples/` | Example boards with their setups, and the scripts that generate them |
 | `tests/` | The test suite, with fakes for each KiCad version |
 
 ## License
 
-KiPI-SI is free software: you can redistribute it and/or modify it under the terms of the
+FaradEye is free software: you can redistribute it and/or modify it under the terms of the
 [GNU General Public License](LICENSE) as published by the Free Software Foundation, either
 version 3 of the License, or (at your option) any later version. It is distributed WITHOUT
 ANY WARRANTY; see the license for details. Copyright © 2026 Drew Maatman (KiPI) and
-the KiPI-SI contributors.
+the FaradEye contributors.
 
-**Note on the mesher.** KiPI-SI meshes copper with Jonathan Shewchuk's
+**Note on the mesher.** FaradEye meshes copper with Jonathan Shewchuk's
 [Triangle](https://www.cs.cmu.edu/~quake/triangle.html), through the
 [`triangle`](https://pypi.org/project/triangle/) Python package. Triangle is not open source
 in the OSI sense. Its author's terms allow free use and redistribution, but it **may not be
-sold or included in commercial products without a license from its author**. Using KiPI-SI
-for your own design work is fine. The meshing code is isolated in `kipi_si/core/mesh/` for
+sold or included in commercial products without a license from its author**. Using FaradEye
+for your own design work is fine. The meshing code is isolated in `faradeye/core/mesh/` for
 this reason.
 
 The other dependencies are under permissive licenses, apart from PySide6 (LGPL-3.0). All of
 them are compatible with the GPL.
 
-The author of KiPI-SI prohibits the package from inclusion in commercial software. Use it,
+The author of FaradEye prohibits the package from inclusion in commercial software. Use it,
 fork it, and modify it to your heart's content.

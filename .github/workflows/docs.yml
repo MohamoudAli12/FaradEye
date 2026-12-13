@@ -10,7 +10,7 @@ on:
     paths:
       - "docs/**"
       - "resources/**"             # logo and favicon
-      - "kipi_si/__init__.py"      # the version in the title
+      - "faradeye/__init__.py"      # the version in the title
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/docs.yml"
@@ -18,7 +18,7 @@ on:
     paths:
       - "docs/**"
       - "resources/**"
-      - "kipi_si/__init__.py"
+      - "faradeye/__init__.py"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/docs.yml"
@@ -46,7 +46,7 @@ jobs:
           python-version: "3.11"
           enable-cache: true
 
-      # Only the docs group, at uv.lock's versions: conf.py imports nothing from kipi_si.
+      # Only the docs group, at uv.lock's versions: conf.py imports nothing from faradeye.
       # -W: a warning (broken reference, missing image, ...) fails the build.
       - name: Build HTML
         run: >-

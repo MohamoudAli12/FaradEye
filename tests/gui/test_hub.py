@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from qtpy.QtCore import Qt  # noqa: E402
 from qtpy.QtWidgets import QApplication, QLabel, QToolBar  # noqa: E402
 
-from kipi_si.gui import hub, recent  # noqa: E402
+from faradeye.gui import hub, recent  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -39,7 +39,7 @@ def fresh(monkeypatch, tmp_path):
 
 
 def _schematic(tmp_path) -> Path:
-    from kipi_si.schematic import model as M
+    from faradeye.schematic import model as M
     path = tmp_path / f"link{M.EXTENSION}"
     M.example().save(str(path))
     return path
@@ -56,7 +56,7 @@ def test_start_screen_offers_schematic_and_board(app):
 
 
 def test_schematic_button_opens_a_new_window_each_time(app):
-    from kipi_si.schematic.gui import SchematicWindow
+    from faradeye.schematic.gui import SchematicWindow
     h = hub.show_hub()
     h.btn_schematic.click()
     h.btn_schematic.click()
@@ -79,7 +79,7 @@ def test_open_board_asks_for_a_file_and_opens_it(app, monkeypatch):
 
 
 def test_open_schematic_asks_for_a_file_and_opens_it(app, tmp_path, monkeypatch):
-    from kipi_si.schematic import gui as sgui
+    from faradeye.schematic import gui as sgui
     path = _schematic(tmp_path)
     monkeypatch.setattr(sgui, "ask_schematic", lambda parent=None: str(path))
     h = hub.show_hub()
@@ -125,12 +125,12 @@ def test_clear_empties_a_recent_list(app, tmp_path):
 def test_recent_rows_name_the_board_format_and_folder():
     assert hub.file_kind("/a/b.PcbDoc", "board") == "Altium Designer"
     assert hub.file_kind("/a/b.hyp", "board") == "HyperLynx"
-    assert hub.file_kind("/a/b.kipi-sch.json", "schematic") == "Schematic"
+    assert hub.file_kind("/a/b.faradeye-sch.json", "schematic") == "Schematic"
     assert hub.short_dir(str(Path.home() / "x" / "y.hyp")) == str(Path("~") / "x")
 
 
 def test_the_schematic_example_opens_in_one_click(app):
-    from kipi_si.schematic.gui import SchematicWindow
+    from faradeye.schematic.gui import SchematicWindow
     h = hub.show_hub()
     first = h.example_buttons[0]
     assert first.title.text() == "PCIe Gen 3 AC-coupled link"
@@ -140,7 +140,7 @@ def test_the_schematic_example_opens_in_one_click(app):
 
 
 def test_saving_a_schematic_lists_it(app, tmp_path):
-    path = tmp_path / "saved.kipi-sch.json"
+    path = tmp_path / "saved.faradeye-sch.json"
     win = hub.open_schematic()
     win.path = str(path)
     assert win.save()
@@ -151,15 +151,15 @@ def test_a_schematic_that_cannot_be_read_is_said_and_opens_nothing(app, tmp_path
     from qtpy.QtWidgets import QMessageBox
     said = []
     monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: said.append(a[2]))
-    bad = tmp_path / "bad.kipi-sch.json"
+    bad = tmp_path / "bad.faradeye-sch.json"
     bad.write_text("not json")
     assert hub.open_schematic(str(bad)) is None
-    assert said and "bad.kipi-sch.json" in said[0] and hub.windows() == []
+    assert said and "bad.faradeye-sch.json" in said[0] and hub.windows() == []
 
 
 def test_recent_board_opens_in_a_new_window(app, no_3d, tmp_path, monkeypatch):
     import time
-    from kipi_si.gui.main_window import MainWindow
+    from faradeye.gui.main_window import MainWindow
     data = Path(__file__).parents[1] / "data" / "kicad_pcb"
     for name in ("features.kicad_pcb", "features.kicad_pro"):
         shutil.copy(data / name, tmp_path / name)
@@ -180,7 +180,7 @@ def test_recent_board_opens_in_a_new_window(app, no_3d, tmp_path, monkeypatch):
 
 
 def test_start_screen_button_in_both_windows(app, no_3d):
-    from kipi_si.gui.main_window import MainWindow
+    from faradeye.gui.main_window import MainWindow
     w = MainWindow()
     names = [a.text() for a in w.findChild(QToolBar).actions()]
     assert "Start screen" in names
@@ -193,14 +193,14 @@ def test_start_screen_button_in_both_windows(app, no_3d):
 
 
 def test_the_plugin_has_no_start_screen_button(app, no_3d, plugin_host):
-    from kipi_si.gui.main_window import MainWindow
+    from faradeye.gui.main_window import MainWindow
     w = MainWindow()
     assert "Start screen" not in [a.text() for a in w.findChild(QToolBar).actions()]
     w.close()
 
 
-def test_manage_dependencies_only_when_the_launcher_started_kipi_si(app, monkeypatch):
-    from kipi_si.gui import about
+def test_manage_dependencies_only_when_the_launcher_started_faradeye(app, monkeypatch):
+    from faradeye.gui import about
     monkeypatch.setattr(about, "launcher_command", lambda: None)
     assert hub.Hub().btn_deps is None
     monkeypatch.setattr(about, "launcher_command", lambda: [sys.executable, "launcher.py"])
@@ -209,8 +209,8 @@ def test_manage_dependencies_only_when_the_launcher_started_kipi_si(app, monkeyp
 
 def test_a_schematic_file_on_the_command_line_skips_the_start_screen(app, tmp_path,
                                                                       monkeypatch):
-    from kipi_si import __main__ as entry
-    from kipi_si.gui import app as gui_app
+    from faradeye import __main__ as entry
+    from faradeye.gui import app as gui_app
     got = {}
     monkeypatch.setattr(gui_app, "run_standalone", lambda **k: got.update(k) or 0)
     monkeypatch.setattr(entry, "missing_packages", lambda: [])
@@ -219,7 +219,7 @@ def test_a_schematic_file_on_the_command_line_skips_the_start_screen(app, tmp_pa
     class Guard:
         def release(self):
             pass
-    from kipi_si.gui import single_instance
+    from faradeye.gui import single_instance
     monkeypatch.setattr(single_instance, "claim", lambda: Guard())
     path = _schematic(tmp_path)
     assert entry.main([str(path)]) == 0

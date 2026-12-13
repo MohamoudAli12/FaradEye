@@ -12,7 +12,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from matplotlib.colors import to_hex  # noqa: E402
 from qtpy.QtWidgets import QApplication  # noqa: E402
 
-from kipi_si.gui import plot_theme, theme  # noqa: E402
+from faradeye.gui import plot_theme, theme  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -29,12 +29,12 @@ def dark_after(app):
 
 
 def _plots():
-    from kipi_si.ac.gui.board_map import BoardMap
-    from kipi_si.ac.gui.plot import ImpedancePlot
-    from kipi_si.ac.gui.transient_plot import TransientPlot
-    from kipi_si.dc.gui.pi_plot import PIPlot
-    from kipi_si.noise.gui.plot import NoisePlot
-    from kipi_si.si.gui.plot import SIPlot
+    from faradeye.ac.gui.board_map import BoardMap
+    from faradeye.ac.gui.plot import ImpedancePlot
+    from faradeye.ac.gui.transient_plot import TransientPlot
+    from faradeye.dc.gui.pi_plot import PIPlot
+    from faradeye.noise.gui.plot import NoisePlot
+    from faradeye.si.gui.plot import SIPlot
     return [PIPlot(), SIPlot(), ImpedancePlot(), TransientPlot(), BoardMap(), NoisePlot()]
 
 
@@ -67,8 +67,8 @@ def test_every_plot_redraws_in_the_theme_switched_to(dark_after):
 def test_a_shown_result_is_drawn_again_in_the_new_theme(dark_after):
     from phase_boards import board, two_phase
 
-    from kipi_si.dc.gui.pi_plot import PIPlot
-    from kipi_si.dc.pi.tree import solve_tree
+    from faradeye.dc.gui.pi_plot import PIPlot
+    from faradeye.dc.pi.tree import solve_tree
     app = dark_after
     theme.apply(theme.DARK, app)
     p = PIPlot()
@@ -82,7 +82,7 @@ def test_a_shown_result_is_drawn_again_in_the_new_theme(dark_after):
 
 
 def test_plots_made_while_light_start_light(dark_after):
-    from kipi_si.ac.gui.plot import ImpedancePlot
+    from faradeye.ac.gui.plot import ImpedancePlot
     app = dark_after
     theme.apply(theme.LIGHT, app)
     p = ImpedancePlot()

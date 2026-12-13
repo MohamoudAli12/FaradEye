@@ -7,12 +7,12 @@ import math
 import numpy as np
 import pytest
 
-from kipi_si.schematic import model as M
-from kipi_si.schematic.build import build
-from kipi_si.schematic.run import solve
-from kipi_si.si import eye as eyes
-from kipi_si.si.model import Channel, channel_from_dict
-from kipi_si.si.protocols import PROTOCOLS
+from faradeye.schematic import model as M
+from faradeye.schematic.build import build
+from faradeye.schematic.run import solve
+from faradeye.si import eye as eyes
+from faradeye.si.model import Channel, channel_from_dict
+from faradeye.si.protocols import PROTOCOLS
 
 UI = 1 / 32e9
 
@@ -111,7 +111,7 @@ def test_a_pcie_gen6_link_solves_as_pam4():
 def test_the_eye_plot_draws_every_pam_eye():
     pytest.importorskip("matplotlib")
     from matplotlib.figure import Figure
-    from kipi_si.si.eyeplot import draw_eye
+    from faradeye.si.eyeplot import draw_eye
     e = eyes.statistical_eye(_pulse(0.3), 1e-12, 0.01, 0.05, 0.002, n_levels=4)
     fig = Figure()
     draw_eye(fig, e, (0.05, 0.2))

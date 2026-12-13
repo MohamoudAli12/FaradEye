@@ -17,10 +17,10 @@ def app():
 
 
 def _panels():
-    from kipi_si.ac.gui.panel import ACPanel
-    from kipi_si.dc.gui.pi_panel import PIPanel
-    from kipi_si.noise.gui.panel import NoisePanel
-    from kipi_si.si.gui.panel import SIPanel
+    from faradeye.ac.gui.panel import ACPanel
+    from faradeye.dc.gui.pi_panel import PIPanel
+    from faradeye.noise.gui.panel import NoisePanel
+    from faradeye.si.gui.panel import SIPanel
     return [PIPanel(), ACPanel(), NoisePanel(), SIPanel()]
 
 
@@ -36,7 +36,7 @@ def test_solve_is_the_last_tab_and_holds_the_button_and_results(app):
 
 
 def test_dc_tab_order(app):
-    from kipi_si.dc.gui.pi_panel import PIPanel
+    from faradeye.dc.gui.pi_panel import PIPanel
     p = PIPanel()
     assert [p.tabs.tabText(i) for i in range(p.tabs.count())] == [
         "VRMs", "Loads", "Series links", "Mesh", "Thermal", "Solve"]
@@ -44,7 +44,7 @@ def test_dc_tab_order(app):
 
 
 def test_si_tab_order(app):
-    from kipi_si.si.gui.panel import SIPanel
+    from faradeye.si.gui.panel import SIPanel
     p = SIPanel()
     assert [p.tabs.tabText(i) for i in range(p.tabs.count())] == [
         "Quick Scan", "Channels", "Settings", "Solve"]
@@ -52,7 +52,7 @@ def test_si_tab_order(app):
 
 
 def test_the_solve_tab_is_flagged_while_the_solve_cannot_run(app):
-    from kipi_si.dc.gui.pi_panel import PIPanel
+    from faradeye.dc.gui.pi_panel import PIPanel
     p = PIPanel()
     i = p.tabs.indexOf(p.solve_page)
     p.flag_solve_tab(["Add a VRM"])
@@ -72,7 +72,7 @@ def test_an_error_or_results_bring_the_solve_tab_forward(app):
 
 
 def test_add_notice_is_seen_from_the_setup_tabs_and_clears_on_a_tab_switch(app):
-    from kipi_si.dc.gui.pi_panel import PIPanel
+    from faradeye.dc.gui.pi_panel import PIPanel
     p = PIPanel()
     p.show()
     p.tabs.setCurrentWidget(p.vrm_list)

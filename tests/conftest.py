@@ -5,7 +5,7 @@ import os
 
 import pytest
 
-# KiPI-SI always draws with Fusion (gui/app.py start_app); the tests build their own
+# FaradEye always draws with Fusion (gui/app.py start_app); the tests build their own
 # QApplication, which would otherwise take the platform's style. Windows' windows11 style
 # draws spin boxes and combo boxes far wider, so sizes measured there are not the app's.
 os.environ["QT_STYLE_OVERRIDE"] = "Fusion"
@@ -22,15 +22,15 @@ if os.name == "nt":
 @pytest.fixture(autouse=True)
 def no_kicad_settings(monkeypatch):
     """Tests never read this machine's KiCad color theme."""
-    from kipi_si.sources.kicad_ipc import colors
+    from faradeye.sources.kicad_ipc import colors
     monkeypatch.setattr(colors, "_config_roots", lambda: [])
 
 
 @pytest.fixture(autouse=True)
 def standalone_host(monkeypatch):
-    """Tests run standalone unless they say otherwise (``kipi_si.host.set_current``), whatever
+    """Tests run standalone unless they say otherwise (``faradeye.host.set_current``), whatever
     this machine's environment, and a host one test sets never leaks into the next."""
-    from kipi_si import host
+    from faradeye import host
     monkeypatch.delenv(host.HOST_ENV, raising=False)
     monkeypatch.delenv(host.KICAD_SOCKET_ENV, raising=False)
     monkeypatch.setattr(host, "_current", None)
@@ -39,7 +39,7 @@ def standalone_host(monkeypatch):
 @pytest.fixture
 def plugin_host(monkeypatch):
     """Run the test as the KiCad plugin."""
-    from kipi_si import host
+    from faradeye import host
     monkeypatch.setattr(host, "_current", host.Host.PLUGIN)
 
 
@@ -51,7 +51,7 @@ def opened_in_browser(monkeypatch):
     monkeypatch.setattr(webbrowser, "open", lambda uri, *a, **k: opened.append(uri) or True)
     try:
         from qtpy.QtGui import QDesktopServices
-        from kipi_si.gui import browser
+        from faradeye.gui import browser
     except Exception:                       # no Qt binding: nothing else can open one
         return opened
     monkeypatch.setattr(browser, "_xdg_open", lambda path: False)   # on to Qt's, below
@@ -69,7 +69,7 @@ def no_3d(monkeypatch):
     """
     from qtpy.QtCore import Signal
     from qtpy.QtWidgets import QMessageBox, QWidget
-    from kipi_si.gui import main_window
+    from faradeye.gui import main_window
 
     # A window closed with setup edits not saved asks whether to save them; no one is
     # there to answer, so they are dropped (a test of the question patches it itself).
@@ -144,8 +144,8 @@ def no_3d(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def own_settings(tmp_path_factory):
-    """Tests keep their Qt settings (QSettings("KiPI-SI", "KiPI-SI"): folded Nets sections, the
-    list's height, ...) in a folder of their own, never the user's: a KiPI-SI open on this
+    """Tests keep their Qt settings (QSettings("FaradEye", "FaradEye"): folded Nets sections, the
+    list's height, ...) in a folder of their own, never the user's: a FaradEye open on this
     machine and a test run must not read each other's."""
     try:
         from qtpy.QtCore import QSettings
@@ -179,7 +179,7 @@ def windows_deleted():
     if app is None:
         return
     from qtpy.QtCore import QCoreApplication, QEvent
-    theme = sys.modules.get("kipi_si.gui.theme")
+    theme = sys.modules.get("faradeye.gui.theme")
     for w in app.topLevelWidgets():
         if id(w) not in kept and w.parent() is None:
             if theme is not None:

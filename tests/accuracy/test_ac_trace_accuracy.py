@@ -14,12 +14,12 @@ import pytest
 from shapely.geometry import box
 
 from validation_boards import boards as vb
-from kipi_si.ac.model import CapModel
-from kipi_si.ac.solver import fem, solve_ac
-from kipi_si.ac.solver.physics import MU0_H_PER_MM
-from kipi_si.dc.pi.model import PinRef, Vrm
-from kipi_si.si.materials import Dielectric
-from kipi_si.si.xsection import Band, Conductor, solve
+from faradeye.ac.model import CapModel
+from faradeye.ac.solver import fem, solve_ac
+from faradeye.ac.solver.physics import MU0_H_PER_MM
+from faradeye.dc.pi.model import PinRef, Vrm
+from faradeye.si.materials import Dielectric
+from faradeye.si.xsection import Band, Conductor, solve
 
 F_HZ = 1e8                     # the skin effect has the current on the faces: the 2D solve's L
 

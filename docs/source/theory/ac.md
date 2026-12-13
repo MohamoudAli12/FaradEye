@@ -10,10 +10,10 @@ Chips draw current in bursts: a processor that wakes up, an FPGA's clock that st
 ΔV(f) = Z(f) · ΔI(f)
 ```
 
-**PDN impedance** *Z(f)* is the impedance a chip sees looking out of its power pins into the power supply network. It is the ratio of voltage change to current change, and it depends on every capacitor, plane and via between them and ground. It is a complex number at each frequency: KiPI-SI shows its magnitude |Z| and its resistive and reactive parts.
+**PDN impedance** *Z(f)* is the impedance a chip sees looking out of its power pins into the power supply network. It is the ratio of voltage change to current change, and it depends on every capacitor, plane and via between them and ground. It is a complex number at each frequency: FaradEye shows its magnitude |Z| and its resistive and reactive parts.
 
 ```{raw} html
-<figure class="kipi-svg">
+<figure class="faradeye-svg">
 <svg aria-label="Sketch of PDN impedance against frequency: a target line, and a curve that dips at each capacitor's resonance with peaks between" role="img" viewbox="0 0 640 250" width="100%">
 <line class="svg-axis" x1="60" x2="60" y1="20" y2="210"></line>
 <line class="svg-axis" x1="60" x2="620" y1="210" y2="210"></line>
@@ -46,12 +46,12 @@ If the voltage may move by *ΔV* while the load steps by *ΔI*, the PDN must sta
 Z{sub}`target` = ΔV / ΔI
 ```
 
-up to the highest frequency in the step. A 1.0 V rail allowed 3% (30 mV) of transient for a 10 A step needs Z{sub}`target` = 3 mΩ. A step that rises in time *t{sub}`r`* has most of its energy below *f ≈ 1 / (π·t{sub}`r`)*, which is how far the target applies. KiPI-SI's target calculator works both out from the load's transient spec (after Smith et al., 1999). Some chip vendors publish a frequency-dependent target mask instead, which KiPI-SI takes as corner points.
+up to the highest frequency in the step. A 1.0 V rail allowed 3% (30 mV) of transient for a 10 A step needs Z{sub}`target` = 3 mΩ. A step that rises in time *t{sub}`r`* has most of its energy below *f ≈ 1 / (π·t{sub}`r`)*, which is how far the target applies. FaradEye's target calculator works both out from the load's transient spec (after Smith et al., 1999). Some chip vendors publish a frequency-dependent target mask instead, which FaradEye takes as corner points.
 
-KiPI-SI leaves the regulator out of the AC model and computes the **open-loop** PDN impedance. Below the regulator's control-loop bandwidth, the loop is assumed to hold the voltage. Above it, the loop is too slow, which is the range a target applies to, so you give each VRM's bandwidth and the targets are judged from there up. Other analysis methods can model the interaction with the control loop and the capacitive portion of hte PDN, this is called **closed-loop** analysis and is outside the scope of KiPI-SI.
+FaradEye leaves the regulator out of the AC model and computes the **open-loop** PDN impedance. Below the regulator's control-loop bandwidth, the loop is assumed to hold the voltage. Above it, the loop is too slow, which is the range a target applies to, so you give each VRM's bandwidth and the targets are judged from there up. Other analysis methods can model the interaction with the control loop and the capacitive portion of hte PDN, this is called **closed-loop** analysis and is outside the scope of FaradEye.
 
 (sg-ac-model)=
-## How KiPI-SI models it
+## How FaradEye models it
 
 The AC solver uses the same triangle mesh, extended for the fields between rail and ground copper:
 
@@ -66,11 +66,11 @@ For two facing planes this is the classic plane-pair (cavity) model, so plane re
 (sg-ac-capacitance)=
 ## Effective vs nominal capacitance
 
-The capacitance printed on a ceramic capacitor (MLCC) is measured at 1 kHz, 25 °C, with no DC voltage, when the part is new. On a board it is often much less. KiPI-SI uses the capacitance you enter for each model, so enter the **effective** value at your rail's conditions. Four effects stack up:
+The capacitance printed on a ceramic capacitor (MLCC) is measured at 1 kHz, 25 °C, with no DC voltage, when the part is new. On a board it is often much less. FaradEye uses the capacitance you enter for each model, so enter the **effective** value at your rail's conditions. Four effects stack up:
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Effect
   - What happens
@@ -95,4 +95,4 @@ The effects multiply. A worst case for that 10 µF X5R part on a 3.3 V rail at 8
 10 µF × 0.45 (DC bias) × 0.85 (temperature) × 0.92 (aging) × 0.80 (tolerance) ≈ 2.8 µF
 ```
 
-More than two thirds of the capacitance is gone. Lower capacitance raises the impedance below the part's resonance and moves the resonance up, by the square root of the ratio, while the inductance above resonance does not change. Capacitor makers publish DC-bias and temperature curves per part, and their online tools (Murata SimSurfing, TDK SEAT, KEMET K-SIM, Samsung's tool) give the capacitance, ESR and ESL at a chosen bias and temperature. Enter the manufacturer's delectric, tolerance, aging and DC bias factors. KiPI-SI can work out how each impacts the PDN impedance.
+More than two thirds of the capacitance is gone. Lower capacitance raises the impedance below the part's resonance and moves the resonance up, by the square root of the ratio, while the inductance above resonance does not change. Capacitor makers publish DC-bias and temperature curves per part, and their online tools (Murata SimSurfing, TDK SEAT, KEMET K-SIM, Samsung's tool) give the capacitance, ESR and ESL at a chosen bias and temperature. Enter the manufacturer's delectric, tolerance, aging and DC bias factors. FaradEye can work out how each impacts the PDN impedance.

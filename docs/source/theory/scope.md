@@ -3,11 +3,11 @@
 (sg-uses)=
 ## What PI simulation finds
 
-Design problems KiPI-SI typically exposes, and where to look for each:
+Design problems FaradEye typically exposes, and where to look for each:
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Problem
   - How it shows
@@ -51,9 +51,9 @@ Design problems KiPI-SI typically exposes, and where to look for each:
 ```
 
 (sg-limits)=
-## What KiPI-SI does not model
+## What FaradEye does not model
 
-- **DC**: copper is solid and its thickness uniform. Plating variation and etch undercut are not modeled; KiPI-SI uses the stackup's thicknesses.
+- **DC**: copper is solid and its thickness uniform. Plating variation and etch undercut are not modeled; FaradEye uses the stackup's thicknesses.
 - **Thermal**: steady state only, with one temperature through the board's thickness and no heat carried away by the parts, enclosure or conduction into the mountin. No heatsinks; this tool is meant to model copper losses and expose weak points, not simulate the thermal scenario of an entire system.
 - **AC**: the regulator is left out (open-loop impedance). The package and die are not in the model; probes sit on the board's pads. Capacitors are fixed RLC models, so DC bias and aging are for you to apply to the value you enter. Radiation and coupling to signal nets are not modeled.
 - **Coupled Noise**: the converter is ideal switches with set edges, not a transistor-level model, and its hot loop is drawn straight between pads. Coupling is quasi-static (no radiation; long lines are transmission lines, but each cut is 2D). The capacitor loops' current is their capacitor's; the inductor's own field (a shielded inductor's leakage) is not modeled. Shared-ground coupling is through the converter's ground net only, between the victim's two ends.
@@ -63,7 +63,7 @@ Like any simulation, the results are only as good as the setup. Check that the l
 (sg-more)=
 ## Further reading
 
-- {doc}`KiPI-SI user guide </getting-started/overview>`: setting up and running each analysis, and what every result means.
+- {doc}`FaradEye user guide </getting-started/overview>`: setting up and running each analysis, and what every result means.
 - L. D. Smith, R. E. Anderson, D. W. Forehand, T. J. Pelc and T. Roy, "Power distribution system design methodology and capacitor selection for modern CMOS technology," *IEEE Transactions on Advanced Packaging*, vol. 22, no. 3, pp. 284–291, Aug. 1999.
 - J. R. Shewchuk, "Triangle: Engineering a 2D quality mesh generator and Delaunay triangulator," in *Applied Computational Geometry*, Springer, 1996.
 - M. Swaminathan and A. E. Engin, *Power Integrity Modeling and Design for Semiconductors and Systems*, Prentice Hall, 2007.

@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import kipi_si_entry as entry
+import faradeye_entry as entry
 
 ROOT = Path(__file__).resolve().parents[2]
 OTHER = f"python{sys.version_info[0]}.{sys.version_info[1] + 1}"
@@ -48,7 +48,7 @@ def test_a_package_on_kicads_pythonpath_does_not_shadow_the_venvs(tmp_path):
     site = tmp_path / "lib" / OTHER / "site-packages"
     (site / "yaml").mkdir(parents=True)
     (site / "yaml" / "__init__.py").write_text("raise ImportError('built for another Python')")
-    code = ("import sys; sys.path.insert(0, sys.argv[1]); import kipi_si_entry as e; "
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); import faradeye_entry as e; "
             "e.drop_foreign_python_paths(); import yaml, os; "
             "print(yaml.__file__); print(os.environ.get('PYTHONPATH', ''))")
     env = dict(os.environ, PYTHONPATH=str(site))

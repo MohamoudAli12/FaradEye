@@ -1,7 +1,7 @@
 (si-primer)=
 # Reading SI results: what good and bad look like
 
-A plain-language guide to every Signal Integrity result KiPI-SI shows: what it means, how to read it, and what a good and a bad channel look like. The plots are KiPI-SI's own, from the example board `examples/si_demo`, which has a deliberately good and a deliberately bad version of each kind of channel.
+A plain-language guide to every Signal Integrity result FaradEye shows: what it means, how to read it, and what a good and a bad channel look like. The plots are FaradEye's own, from the example board `examples/si_demo`, which has a deliberately good and a deliberately bad version of each kind of channel.
 
 :::{tip}
 **The short version.** A signal is good when it reaches the receiver tall enough (eye height), at the right time (eye width), and without ringing. It loses height to **loss** (the trace soaks up energy), to **reflections** (impedance changes bounce part of it back) and to **crosstalk** (neighbours leak into it). Every plot below shows one of these three, from a different angle.
@@ -19,7 +19,7 @@ A plain-language guide to every Signal Integrity result KiPI-SI shows: what it m
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Term
   - What it means
@@ -69,7 +69,7 @@ Illustration: the shapes to look for.
 ```{figure} /images/si_tdr_bad.png
 :alt: A TDR that runs at 110 to 140 ohms, far above the target band
 
-{bdg-danger}`Bad`: PCIe TX1 runs at 110–120 Ω the whole way, above the band, with a 140 Ω spike at the start and dips at its discontinuities. KiPI-SI flags it: *Zdiff 110–167 Ω, off over 49.8 of 60.6 mm*.
+{bdg-danger}`Bad`: PCIe TX1 runs at 110–120 Ω the whole way, above the band, with a 140 Ω spike at the start and dips at its discontinuities. FaradEye flags it: *Zdiff 110–167 Ω, off over 49.8 of 60.6 mm*.
 ```
 :::
 
@@ -77,7 +77,7 @@ Illustration: the shapes to look for.
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * -  
   - Good
@@ -89,7 +89,7 @@ Illustration: the shapes to look for.
   - Off target over 10 % of the route or more
 ```
 
-**Usual fixes.** Off over the whole route: the trace width or pair spacing is wrong for the stackup (KiPI-SI's Quick Scan suggests a width). A bump in one place: look there for a gap in the plane, a layer change with no return via, or a neck-down. A dip: a large pad, a via or a connector; shrink the pad or add an anti-pad.
+**Usual fixes.** Off over the whole route: the trace width or pair spacing is wrong for the stackup (FaradEye's Quick Scan suggests a width). A bump in one place: look there for a gap in the plane, a layer change with no return via, or a neck-down. A dip: a large pad, a via or a connector; shrink the pad or add an anti-pad.
 
 (si-sparams-primer)=
 ## S-parameters: insertion loss, return loss, mode conversion
@@ -123,7 +123,7 @@ Illustration: the shapes to look for.
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Check
   - Good (PASS)
@@ -173,7 +173,7 @@ Illustration: the shapes to look for.
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Check
   - Good (PASS)
@@ -222,7 +222,7 @@ Illustration: the shapes to look for.
 
 - **Eye height** (the vertical arrow): how far apart a one and a zero stay at the best sampling time. Noise smaller than this cannot flip a bit.
 - **Eye width** (the horizontal arrow): for how much of the UI the eye stays open. Jitter smaller than this cannot make the receiver sample the wrong bit.
-- **Contours**: KiPI-SI's eye is *statistical*. The colours are how likely the signal is to be at each point (yellow often, dark rarely). The solid line is where the chance of an error reaches the target BER (usually 10{sup}`−12`); the dashed ones are 10{sup}`−3`, 10{sup}`−6` and 10{sup}`−9`. Height and width are measured on the solid line.
+- **Contours**: FaradEye's eye is *statistical*. The colours are how likely the signal is to be at each point (yellow often, dark rarely). The solid line is where the chance of an error reaches the target BER (usually 10{sup}`−12`); the dashed ones are 10{sup}`−3`, 10{sup}`−6` and 10{sup}`−9`. Height and width are measured on the solid line.
 - **The mask** (the green shape): the smallest eye the receiver's datasheet accepts. The eye must contain it.
 
 ::::{grid} 1 1 2 2
@@ -256,7 +256,7 @@ Illustration: the shapes to look for.
 ```{figure} /images/si_eye_equalised.png
 :alt: The marginal eye reopened by equalisation to 366 mV by 0.88 UI
 
-{bdg-success}`Rescued by equalisation`: the marginal eye above, after the best equaliser KiPI-SI found (here using 3 DFE taps): 366 mV × 0.88 UI.
+{bdg-success}`Rescued by equalisation`: the marginal eye above, after the best equaliser FaradEye found (here using 3 DFE taps): 366 mV × 0.88 UI.
 ```
 :::
 
@@ -264,7 +264,7 @@ Illustration: the shapes to look for.
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Check
   - Good (PASS)
@@ -293,7 +293,7 @@ Illustration: the shapes to look for.
 (si-eq-primer)=
 ## Equalisation
 
-Fast receivers and transmitters undo part of the channel's loss themselves. KiPI-SI searches the interface's equalisers for the setting that opens the eye most:
+Fast receivers and transmitters undo part of the channel's loss themselves. FaradEye searches the interface's equalisers for the setting that opens the eye most:
 
 - **FFE** (feed-forward equalisation, at the transmitter): pre-shoot and de-emphasis. It boosts each edge relative to long runs of the same bit, pre-compensating the loss.
 - **CTLE** (continuous-time linear equaliser, at the receiver): a filter that boosts high frequencies back up. It also boosts noise.
@@ -304,11 +304,11 @@ Fast receivers and transmitters undo part of the channel's loss themselves. KiPI
 (si-com-primer)=
 ## COM (channel operating margin)
 
-One number for the whole link: the main cursor's signal over all the noise and interference at the target BER, in dB. It folds loss, ISI, crosstalk, jitter and noise together. The idea comes from the IEEE 802.3 Ethernet standards; KiPI-SI's is a simplified form of it.
+One number for the whole link: the main cursor's signal over all the noise and interference at the target BER, in dB. It folds loss, ISI, crosstalk, jitter and noise together. The idea comes from the IEEE 802.3 Ethernet standards; FaradEye's is a simplified form of it.
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - COM
   - Meaning
@@ -323,11 +323,11 @@ One number for the whole link: the main cursor's signal over all the noise and i
 (si-skew-primer)=
 ## Pair skew
 
-The difference in arrival time between P and N. Skew turns part of the differential signal into common-mode noise (see mode conversion) and slows the differential edge. KiPI-SI gives it as a share of the UI, since what matters is how it compares to one bit.
+The difference in arrival time between P and N. Skew turns part of the differential signal into common-mode noise (see mode conversion) and slows the differential edge. FaradEye gives it as a share of the UI, since what matters is how it compares to one bit.
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Check
   - Good (PASS)
@@ -374,7 +374,7 @@ The difference in arrival time between P and N. Skew turns part of the different
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Check
   - Good (PASS)
@@ -401,7 +401,7 @@ The difference in arrival time between P and N. Skew turns part of the different
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Check
   - Shown in

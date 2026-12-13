@@ -16,7 +16,7 @@ Impedance curves and targets, with the cursor's values in the Info box.
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Action
   - Input
@@ -43,7 +43,7 @@ The map fills in while the rail solves: the parts as soon as the solve starts, t
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Control
   - Does
@@ -55,7 +55,7 @@ The map fills in while the rail solves: the parts as soon as the solve starts, t
   - Its reference, value, side and capacitor model (C, ESL, ESR).
 ```
 
-The map belongs to each rail's result, so switching **Rail** shows that rail's map, and saved results keep it. Results saved by KiPI-SI before 0.7.2 have no map.
+The map belongs to each rail's result, so switching **Rail** shows that rail's map, and saved results keep it. Results saved by FaradEye before 0.7.2 have no map.
 
 ```{figure} /images/ac_board_map.png
 :alt: Board map of the core rail's mesh with the probe and capacitors
@@ -74,7 +74,7 @@ How it is worked out: the AC solve gives the **open-loop** impedance, with the V
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Control
   - Does
@@ -93,7 +93,7 @@ A probe with a load step but no VRM bandwidth gets no estimate, and a note says 
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Column
   - Meaning
@@ -109,12 +109,12 @@ A probe with a load step but no VRM bandwidth gets no estimate, and a note says 
   - {bdg-success}`PASS` if |Z| is at or below the target everywhere it applies.
 ```
 
-Below the table, the notes give the rail's nets and ground, the number of capacitors and series links included, the total plane capacitance, the solve size and time, capacitors left out for having no model, and any warnings. **Export CSV…** writes |Z|, R and X of every probe at every frequency. **Export model** writes the selected probe as either sampled Touchstone Z1P or a fitted-pole HyperLynx PLS one-port file. Each probe is exported separately because the solve stores driving-point curves, not mutual impedances between probes. **Save results…** writes every rail solved so far to a `.kipi_si-ac-results` file (named with the board and the time by default); **Open results…** in AC mode brings them back, each under its VRM in **Rail**. Rails whose VRM is no longer in the setup are left out.
+Below the table, the notes give the rail's nets and ground, the number of capacitors and series links included, the total plane capacitance, the solve size and time, capacitors left out for having no model, and any warnings. **Export CSV…** writes |Z|, R and X of every probe at every frequency. **Export model** writes the selected probe as either sampled Touchstone Z1P or a fitted-pole HyperLynx PLS one-port file. Each probe is exported separately because the solve stores driving-point curves, not mutual impedances between probes. **Save results…** writes every rail solved so far to a `.faradeye-ac-results` file (named with the board and the time by default); **Open results…** in AC mode brings them back, each under its VRM in **Rail**. Rails whose VRM is no longer in the setup are left out.
 
 (ac-report)=
 ## AC report
 
-**Report** writes `<board>_<rail>_ac_report_<date>_<time>.html` of the shown rail's results in the `kipi_si_reports` folder next to the board; the time stamp keeps every report. Like the DC report, it is a single offline file you can email. It holds:
+**Report** writes `<board>_<rail>_ac_report_<date>_<time>.html` of the shown rail's results in the `faradeye_reports` folder next to the board; the time stamp keeps every report. Like the DC report, it is a single offline file you can email. It holds:
 
 - a summary and the probe table: pins, minimum and worst |Z|, the target, the margin in dB at the worst point (positive passes), PASS/FAIL, and an overall verdict;
 - an interactive impedance plot of |Z| at every probe, with the targets dashed. Drag to zoom, double-click to reset, hover for f, |Z|, R and X. Click a legend entry to hide or show a curve. The grey dotted curves, hidden at first, are each capacitor model on its own (one part, without mounting), useful for matching dips to capacitor banks;
@@ -123,7 +123,7 @@ Below the table, the notes give the rail's nets and ground, the number of capaci
 - the capacitor models (C, ESL, ESR, self-resonance, how many parts and which), the series links, the sweep, mesh and copper settings, and the solver's size, backend and time;
 - notes: capacitors left out and any warnings.
 
-With **PDF** chosen, the report is a `.pdf` with the same sections, the impedance plot and board map as images (probes and targets; no hover or per-model curves), and the User notes box as a form field to type in and save. If a PDF can't be made, KiPI-SI writes the HTML report instead and the log says why.
+With **PDF** chosen, the report is a `.pdf` with the same sections, the impedance plot and board map as images (probes and targets; no hover or per-model curves), and the User notes box as a form field to type in and save. If a PDF can't be made, FaradEye writes the HTML report instead and the log says why.
 
 If the report can't be written, the log says why; the solve's results are kept either way.
 

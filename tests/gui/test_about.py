@@ -12,8 +12,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from qtpy.QtWidgets import QApplication, QLabel  # noqa: E402
 
-from kipi_si import __version__  # noqa: E402
-from kipi_si.gui import about  # noqa: E402
+from faradeye import __version__  # noqa: E402
+from faradeye.gui import about  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -40,7 +40,7 @@ def test_dialog_shows_the_icon(app):
 
 def test_toolbar_ends_with_stackup_then_start_screen_help_about_and_theme(app, no_3d):
     from qtpy.QtWidgets import QToolBar
-    from kipi_si.gui.main_window import MainWindow
+    from faradeye.gui.main_window import MainWindow
     w = MainWindow()
     names = [a.text() for a in w.findChild(QToolBar).actions() if a.text()]
     assert names[-5:] == ["Stackup", "Start screen", "Help", "About", "Dark mode"]
@@ -63,7 +63,7 @@ _real_fetch_stats = about.fetch_stats
 @pytest.fixture(autouse=True)
 def offline(monkeypatch, tmp_path):
     from qtpy.QtCore import QSettings
-    ini = str(tmp_path / "kipi_si.ini")
+    ini = str(tmp_path / "faradeye.ini")
     monkeypatch.setattr(about, "_settings", lambda: QSettings(ini, QSettings.IniFormat))
     monkeypatch.setattr(about, "fetch_stats", lambda *a, **k: None)
     monkeypatch.setattr(about, "_fetched_this_session", False)
@@ -130,17 +130,17 @@ def test_stats_are_fetched_once_per_session(app, monkeypatch):
     assert d2.stats_label.isVisibleTo(d2)    # from the cache the first fetch filled
 
 
-def test_manage_dependencies_only_when_the_launcher_started_kipi_si(monkeypatch, tmp_path):
-    from kipi_si import host
-    launcher = tmp_path / "kipi_si_launcher.py"
+def test_manage_dependencies_only_when_the_launcher_started_faradeye(monkeypatch, tmp_path):
+    from faradeye import host
+    launcher = tmp_path / "faradeye_launcher.py"
     launcher.write_text("")
-    (tmp_path / "kipi_si_launcher.pyw").write_text("")
-    monkeypatch.delenv("KIPI_SI_LAUNCHER", raising=False)
-    assert about.launcher_command() is None                 # python -m kipi_si
-    monkeypatch.setenv("KIPI_SI_LAUNCHER", str(launcher))
-    monkeypatch.setenv("KIPI_SI_LAUNCHER_PYTHON", sys.executable)
+    (tmp_path / "faradeye_launcher.pyw").write_text("")
+    monkeypatch.delenv("FARADEYE_LAUNCHER", raising=False)
+    assert about.launcher_command() is None                 # python -m faradeye
+    monkeypatch.setenv("FARADEYE_LAUNCHER", str(launcher))
+    monkeypatch.setenv("FARADEYE_LAUNCHER_PYTHON", sys.executable)
     cmd = about.launcher_command()
-    assert cmd[1] == str(tmp_path / "kipi_si_launcher.pyw") and cmd[2] == "--setup"
+    assert cmd[1] == str(tmp_path / "faradeye_launcher.pyw") and cmd[2] == "--setup"
     assert cmd[cmd.index("--after-pid") + 1] == str(os.getpid())
     host.set_current(host.Host.PLUGIN)
     assert about.launcher_command() is None                 # the plugin's packages are KiCad's
@@ -155,10 +155,10 @@ def test_versions_compare_as_numbers():
 
 
 @pytest.mark.parametrize("latest,current,says", [
-    (("v0.8.1", "https://x/r"), "0.8.0", "KiPI-SI v0.8.1 is available"),
-    (("v0.7.2", "https://x/r"), "0.8.0", "KiPI-SI 0.8.0 is up to date"),     # ahead of releases
-    (("v0.8.0", "https://x/r"), "0.8.0", "KiPI-SI 0.8.0 is up to date"),
-    (("nightly", "https://x/r"), "0.8.0", "KiPI-SI 0.8.0 is up to date"),
+    (("v0.8.1", "https://x/r"), "0.8.0", "FaradEye v0.8.1 is available"),
+    (("v0.7.2", "https://x/r"), "0.8.0", "FaradEye 0.8.0 is up to date"),     # ahead of releases
+    (("v0.8.0", "https://x/r"), "0.8.0", "FaradEye 0.8.0 is up to date"),
+    (("nightly", "https://x/r"), "0.8.0", "FaradEye 0.8.0 is up to date"),
     (None, "0.8.0", "Could not reach GitHub"),
 ])
 def test_update_text(latest, current, says):
@@ -186,7 +186,7 @@ def test_check_for_updates_shows_the_answer(app, monkeypatch):
     while "available" not in d.update_label.text() and time.time() - t0 < 10:
         app.processEvents()
         time.sleep(0.01)
-    assert "KiPI-SI v99.0.0 is available" in d.update_label.text()
+    assert "FaradEye v99.0.0 is available" in d.update_label.text()
     assert "https://example.org/r" in d.update_label.text() and d.btn_update.isEnabled()
 
 
@@ -196,3 +196,18 @@ def test_dialog_links_the_solver_guide(app):
     text = " ".join(lb.text() for lb in d.findChildren(QLabel))
     assert "Solver Guide" in text and about.solver_guide_url() in text
     d.close()
+
+
+class _Screen2x:
+    """A widget on a 2x screen."""
+
+    def devicePixelRatioF(self):
+        return 2.0
+
+
+def test_logo_is_drawn_at_the_screens_real_pixels(app):
+    # A 44-pixel image stretched to a 2x screen's 88 pixels looks pixelated: the logo is
+    # drawn at 88 real pixels and marked 2x, so it still lays out 44 pixels wide.
+    pm = about.logo_pixmap(44, _Screen2x())
+    assert pm.width() == 88 and pm.devicePixelRatio() == 2.0
+    assert pm.width() / pm.devicePixelRatio() == 44

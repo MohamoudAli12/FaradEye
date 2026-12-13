@@ -1,18 +1,18 @@
 # Development
 
-The project is managed with [uv](https://docs.astral.sh/uv/). From a checkout, KiPI-SI runs
+The project is managed with [uv](https://docs.astral.sh/uv/). From a checkout, FaradEye runs
 standalone, or as the plugin against the running PCB editor:
 
 ```sh
 uv sync                                        # .venv from uv.lock: the plugin's packages and the dev tools
-uv run python -m kipi_si tests/data/synthetic.kipi_si.json   # standalone, opening a board
-KIPI_SI_HOST=plugin uv run python -m kipi_si   # the plugin: connect to KiCad
-uv run python -m kipi_si --dump board.kipi_si.json.gz        # extract from KiCad only, no window
+uv run python -m faradeye tests/data/synthetic.faradeye.json   # standalone, opening a board
+FARADEYE_HOST=plugin uv run python -m faradeye   # the plugin: connect to KiCad
+uv run python -m faradeye --dump board.faradeye.json.gz        # extract from KiCad only, no window
 uv run pytest tests
 uv run ruff check .                            # lint, as CI does (ruff check . --fix fixes most)
 ```
 
-On Windows PowerShell, set the variable first: `$env:KIPI_SI_HOST = "plugin"; uv run python -m kipi_si`.
+On Windows PowerShell, set the variable first: `$env:FARADEYE_HOST = "plugin"; uv run python -m faradeye`.
 `uv sync -p 3.11` builds the environment on another Python, such as the one your KiCad runs.
 
 Dependencies live in `pyproject.toml`: `dependencies` for standalone, the `kicad` extra for the
@@ -23,11 +23,11 @@ KiCad installs into the plugin's venv and `requirements-standalone.txt` what the
 installs, so update them by hand. `tests/core/test_requirements.py` keeps them in step with
 `pyproject.toml`. After changing them, run `uv run python .github/scripts/dep_sizes.py`.
 CI installs `requirements.txt` as KiCad does, with the newest versions it allows rather than
-the lock's, so a dependency's new release that breaks KiPI-SI shows up there first.
+the lock's, so a dependency's new release that breaks FaradEye shows up there first.
 
 The tests follow the package (`tests/core`, `tests/dc`, `tests/ac`, `tests/noise`,
 `tests/sources`, `tests/gui`, `tests/scripts`). `tests/accuracy` solves the boards in
-[`examples/validation`](https://github.com/MohamoudAli12/KiPI-SI/blob/main/examples/validation) and compares the results with hand
+[`examples/validation`](https://github.com/MohamoudAli12/FaradEye/blob/main/examples/validation) and compares the results with hand
 calculations, to help gain confidence that an open-source tool can compare to professional
 tools:
 

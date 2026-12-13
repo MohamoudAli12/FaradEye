@@ -8,7 +8,7 @@ The **Results** box under the Solve button. Pick a **net group** and a **field**
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Field
   - Shows
@@ -81,7 +81,7 @@ The **Voltages** list beside the tabs picks how the Loads and VRMs tables show t
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Tab
   - Columns and use
@@ -105,7 +105,7 @@ The **Voltages** list beside the tabs picks how the Loads and VRMs tables show t
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Verdict
   - Meaning
@@ -137,7 +137,7 @@ The **Voltages** list beside the tabs picks how the Loads and VRMs tables show t
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Export ▾ item
   - Writes
@@ -146,7 +146,7 @@ The **Voltages** list beside the tabs picks how the Loads and VRMs tables show t
 * - 3D results for ParaView (.vtm)…
   - The result meshes, for ParaView or other VTK tools.
 * - Save results…
-  - A `.kipi_si-dc-results` file, or `.kipi_si-dc-thermal-results` after an electro-thermal solve, that **Open results…** reloads without solving, named with the board and the time by default. It holds JSON and NumPy arrays in a zip, which open on any computer and cannot run code, so it is safe to share; the 3D views are rebuilt when it opens.
+  - A `.faradeye-dc-results` file, or `.faradeye-dc-thermal-results` after an electro-thermal solve, that **Open results…** reloads without solving, named with the board and the time by default. It holds JSON and NumPy arrays in a zip, which open on any computer and cannot run code, so it is safe to share; the 3D views are rebuilt when it opens.
 ```
 
 ::::{grid} 1 1 2 2

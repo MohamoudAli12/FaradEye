@@ -4,7 +4,7 @@
 A buck or boost converter switches amps in nanoseconds. Its switch node swings the full input (buck) or output (boost) voltage on every edge, and its hot loop carries a pulsed current. Both reach nearby signal nets: the switch node's electric field through mutual capacitance (a current C{sub}`m`·dV/dt), its loop's magnetic field through mutual inductance (a voltage M·di/dt), and the shared ground through common impedance. The victim is far weaker than the aggressor, so the problem is solved one way (weak coupling): the converter's waveforms are built first, and each coupling path then acts on the victim as a source, harmonic by harmonic. The noise from each path is kept apart, so the dominant one shows.
 
 ```{raw} html
-<figure class="kipi-svg">
+<figure class="faradeye-svg">
 <svg aria-label="Sketch of a buck converter beside a victim net: the switch node couples through mutual capacitance, the hot loop through its magnetic flux, and the switching current's return through the shared ground" role="img" viewbox="0 0 680 280" width="100%">
 <ellipse class="svg-target" cx="220" cy="150" fill="none" rx="78" ry="104"></ellipse>
 <rect class="svg-cu" height="10" width="410" x="150" y="40"></rect>
@@ -42,7 +42,7 @@ A buck or boost converter switches amps in nanoseconds. Its switch node swings t
 ```
 
 ```{container} figcaption
-The three paths KiPI-SI models. The switch node's swing pushes charge onto the victim through their mutual capacitance (1); the hot loop's changing current links flux through the loop the victim makes with its return (2); and the switching current's return through the ground copper moves the driver's ground against the receiver's (3).
+The three paths FaradEye models. The switch node's swing pushes charge onto the victim through their mutual capacitance (1); the hot loop's changing current links flux through the loop the victim makes with its return (2); and the switching current's return through the ground copper moves the driver's ground against the receiver's (3).
 ```
 
 (sg-noise-flow)=

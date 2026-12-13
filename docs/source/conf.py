@@ -11,16 +11,16 @@ REPO = DOCS_DIR.parent.parent  # repository root
 
 
 def _version():
-    text = (REPO / "kipi_si" / "__init__.py").read_text(encoding="utf-8")
+    text = (REPO / "faradeye" / "__init__.py").read_text(encoding="utf-8")
     m = re.search(r'__version__\s*=\s*["\']([^"\']+)["\']', text)
     return m.group(1) if m else "unknown"
 
 
 # -- Project information -----------------------------------------------------
 
-project = "KiPI-SI"
-copyright = "%Y, Drew Maatman (KiPI) and the KiPI-SI contributors"
-author = "KiPI-SI contributors"
+project = "FaradEye"
+copyright = "%Y, Drew Maatman (KiPI) and the FaradEye contributors"
+author = "FaradEye contributors"
 release = _version()
 version = release
 
@@ -54,14 +54,14 @@ copybutton_prompt_is_regexp = True
 # -- HTML output -------------------------------------------------------------
 
 html_theme = "pydata_sphinx_theme"
-html_title = f"KiPI-SI {release}"
-html_logo = "../../resources/kipi_si_logo.svg"
-html_favicon = "../../resources/kipi_si_48.png"
+html_title = f"FaradEye {release}"
+html_logo = "../../resources/faradeye_logo.svg"
+html_favicon = "../../resources/faradeye_48.png"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 
 html_theme_options = {
-    "logo": {"text": "KiPI-SI"},
+    "logo": {"text": "FaradEye"},
     "navigation_depth": 3,
     "show_toc_level": 2,
     "show_nav_level": 1,
@@ -71,7 +71,7 @@ html_theme_options = {
     "icon_links": [
         {
             "name": "GitHub",
-            "url": "https://github.com/MohamoudAli12/KiPI-SI",
+            "url": "https://github.com/MohamoudAli12/FaradEye",
             "icon": "fa-brands fa-github",
         }
     ],
@@ -80,7 +80,7 @@ html_theme_options = {
 }
 html_context = {
     "github_user": "MohamoudAli12",
-    "github_repo": "KiPI-SI",
+    "github_repo": "FaradEye",
     "github_version": "main",
     "doc_path": "docs/source",
 }

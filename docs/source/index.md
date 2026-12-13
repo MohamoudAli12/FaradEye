@@ -2,15 +2,15 @@
 html_theme.sidebar_secondary.remove: true
 ---
 
-# KiPI-SI documentation
+# FaradEye documentation
 
-```{image} ../../resources/kipi_si_logo_name.svg
-:alt: KiPI-SI — Power & Signal Integrity
+```{image} ../../resources/faradeye_logo_name.svg
+:alt: FaradEye — Power & Signal Integrity
 :height: 110px
 :align: center
 ```
 
-**KiPI-SI** is a power and signal integrity analyzer for printed circuit boards. It runs as a
+**FaradEye** is a power and signal integrity analyzer for printed circuit boards. It runs as a
 KiCad 9/10 plugin or standalone on board files (KiCad, ODB++, HyperLynx, Altium Designer), and has four
 analysis modes: **DC voltage drop**, **AC PDN impedance**, **Coupled Noise** from switching
 regulators, and **Signal Integrity** for nets and high-speed channels.
@@ -30,7 +30,7 @@ engineering estimate and sanity-check anything surprising.
 :link: getting-started/installation
 :link-type: doc
 
-Set KiPI-SI up as a KiCad plugin or as a standalone app.
+Set FaradEye up as a KiCad plugin or as a standalone app.
 :::
 
 :::{grid-item-card} {octicon}`rocket` Quick start
@@ -65,7 +65,7 @@ Step-by-step recipes for common analyses.
 :link: theory/index
 :link-type: doc
 
-What power integrity is and how KiPI-SI's solvers work.
+What power integrity is and how FaradEye's solvers work.
 :::
 ::::
 
@@ -110,11 +110,11 @@ Quick Scan of every signal net; S-parameters, TDR, eyes, COM and waveforms for a
 
 ## Getting help
 
-- Every control in KiPI-SI has a tooltip; press {kbd}`F1` in the app to open this guide.
+- Every control in FaradEye has a tooltip; press {kbd}`F1` in the app to open this guide.
 - Something not working? See {doc}`reference/troubleshooting`.
 - Unfamiliar term? See the {doc}`reference/glossary`.
 - Found a bug or have a board to share? Open an
-  [issue on GitHub](https://github.com/MohamoudAli12/KiPI-SI/issues).
+  [issue on GitHub](https://github.com/MohamoudAli12/FaradEye/issues).
 
 ```{toctree}
 :hidden:

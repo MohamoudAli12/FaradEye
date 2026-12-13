@@ -12,11 +12,11 @@ import pytest
 from shapely.geometry import box
 
 from validation_boards import boards as vb
-from kipi_si.si import closed_form as cf
-from kipi_si.si import eye as eyes
-from kipi_si.si import sparams
-from kipi_si.si.board import SIBoard
-from kipi_si.si.model import SISettings
+from faradeye.si import closed_form as cf
+from faradeye.si import eye as eyes
+from faradeye.si import sparams
+from faradeye.si.board import SIBoard
+from faradeye.si.model import SISettings
 
 
 # ---------------------------------------------------------------- the cut's window
@@ -118,7 +118,7 @@ def test_the_step_rises_in_its_20_to_80_percent_time(rise_s):
 def test_the_eye_and_the_buffers_use_one_edge():
     """The generic buffer's 0–100 % edge is the interface's 20–80 % over 0.6; the linear
     eye's Gaussian edge has that same 20–80 %."""
-    from kipi_si.si.solver import per_ui
+    from faradeye.si.solver import per_ui
     rise = 100e-12
     assert _edge(rise)[1] == pytest.approx(rise, rel=0.03)
     assert per_ui(1e-9, rise, 8, 1, 10 ** 6) == 48     # 8 samples across rise / 0.6

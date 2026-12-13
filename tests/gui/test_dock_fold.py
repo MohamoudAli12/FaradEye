@@ -11,7 +11,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from qtpy.QtWidgets import QApplication, QDockWidget, QScrollArea  # noqa: E402
 
-from kipi_si.gui.cards import FoldedBar, Rail  # noqa: E402
+from faradeye.gui.cards import FoldedBar, Rail  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -21,7 +21,7 @@ def app():
 
 @pytest.fixture
 def window(app, no_3d):
-    from kipi_si.gui.main_window import MainWindow
+    from faradeye.gui.main_window import MainWindow
     w = MainWindow()
     w.resize(1500, 900)
     w.show()
@@ -105,7 +105,7 @@ def test_showing_the_log_opens_it(window):
 def test_folded_panels_stay_folded_in_the_next_window(app, no_3d, window):
     window.board_fold.fold(True)
     window.solve_fold.fold(True)
-    from kipi_si.gui.main_window import MainWindow
+    from faradeye.gui.main_window import MainWindow
     other = MainWindow()
     try:
         assert other.board_fold.folded and other.solve_fold.folded

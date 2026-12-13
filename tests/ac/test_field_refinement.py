@@ -1,10 +1,10 @@
-"""The sweep's adaptive field solves (:func:`kipi_si.ac.solver.sweep.refine_field`): more
+"""The sweep's adaptive field solves (:func:`faradeye.ac.solver.sweep.refine_field`): more
 frequencies where the interpolation between the solved ones does not hold."""
 
 import numpy as np
 import pytest
 
-from kipi_si.ac.solver.sweep import (FIELD_TOL, _interpolate, interpolation_error,
+from faradeye.ac.solver.sweep import (FIELD_TOL, _interpolate, interpolation_error,
                                      refine_field)
 
 C, L, R, C2 = 1e-9, 1e-9, 0.3, 5e-11   # a plane's capacitance, and one resonance beside it

@@ -25,7 +25,7 @@ def app():
 
 @pytest.fixture
 def window(app, no_3d):
-    from kipi_si.gui.main_window import MainWindow
+    from faradeye.gui.main_window import MainWindow
     w = MainWindow()
     w.show()
     app.processEvents()
@@ -65,7 +65,7 @@ def test_the_board_dock_runs_the_full_height(window):
 def test_every_board_section_has_one_grip_and_no_divider(window):
     # One way to resize, as the net list has: a grip under each section, no splitter.
     from qtpy.QtWidgets import QDockWidget, QSplitter
-    from kipi_si.gui.height_grip import HeightGrip
+    from faradeye.gui.height_grip import HeightGrip
     panel = window.findChild(QDockWidget, "board_dock").widget().widget()
     assert panel.findChild(QSplitter) is None
     views = [g.view for g in panel.findChildren(HeightGrip)]

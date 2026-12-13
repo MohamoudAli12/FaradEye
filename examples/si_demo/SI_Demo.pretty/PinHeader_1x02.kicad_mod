@@ -1,6 +1,6 @@
 (footprint "PinHeader_1x02"
 	(version 20241229)
-	(generator "kipi_si_demo")
+	(generator "faradeye_demo")
 	(layer "F.Cu")
 	(descr "Power input, 1x02 2.54 mm")
 	(property "Reference" "REF**" (at 0 -3.54 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))

@@ -1,6 +1,6 @@
 (footprint "Conn_USB"
 	(version 20241229)
-	(generator "kipi_si_demo")
+	(generator "faradeye_demo")
 	(layer "F.Cu")
 	(descr "Demo USB connector, 1.6 x 0.3 mm pads")
 	(property "Reference" "REF**" (at 0 -4.7 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))

@@ -5,9 +5,9 @@ import math
 
 import pytest
 
-from kipi_si.schematic import model as M
-from kipi_si.schematic.build import SchematicError, build, line_impedance
-from kipi_si.schematic.run import solve
+from faradeye.schematic import model as M
+from faradeye.schematic.build import SchematicError, build, line_impedance
+from faradeye.schematic.run import solve
 
 
 def wire(s, a, ai, b, bi):
@@ -46,7 +46,7 @@ def single_ended(layer_hop=True, l1=10.0, l2=20.0):
 
 def test_round_trip(tmp_path):
     s = M.example()
-    p = tmp_path / "x.kipi-sch.json"
+    p = tmp_path / "x.faradeye-sch.json"
     s.save(p)
     assert M.Schematic.load(p).to_dict() == s.to_dict()
 
@@ -297,7 +297,7 @@ def test_editor_draws_places_and_undoes():
     pytest.importorskip("qtpy")
     from qtpy.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
-    from kipi_si.schematic.gui import SchematicWindow
+    from faradeye.schematic.gui import SchematicWindow
 
     win = SchematicWindow(M.example())
     c = win.canvas
@@ -331,7 +331,7 @@ def test_editor_copies_pastes_and_adds_channels():
     pytest.importorskip("qtpy")
     from qtpy.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
-    from kipi_si.schematic.gui import SchematicWindow
+    from faradeye.schematic.gui import SchematicWindow
 
     win = SchematicWindow(M.example())
     c = win.canvas
@@ -364,7 +364,7 @@ def test_editing_a_field_keeps_that_field():
     from qtpy.QtTest import QTest
     from qtpy.QtWidgets import QApplication, QLineEdit
     app = QApplication.instance() or QApplication([])
-    from kipi_si.schematic.gui import SchematicWindow
+    from faradeye.schematic.gui import SchematicWindow
 
     win = SchematicWindow(M.example())
     win.canvas.select_key(("part", "TX1"))
@@ -496,7 +496,7 @@ def test_receiver_open_box_and_shunt_tools_in_the_editor():
     pytest.importorskip("qtpy")
     from qtpy.QtWidgets import QApplication, QCheckBox
     QApplication.instance() or QApplication([])
-    from kipi_si.schematic.gui import SchematicWindow
+    from faradeye.schematic.gui import SchematicWindow
     win = SchematicWindow(_loaded_line())
     assert {"rsh", "csh", "lsh"} <= set(win._mode_actions)
     win.canvas.select_key(("part", "RX1"))
@@ -538,13 +538,13 @@ def test_die_waveforms_have_the_interfaces_edge_and_the_pairs_delay():
 # ------------------------------------------------------------------------ layout editing
 
 def _p_leg_track(c, channels):
-    from kipi_si.schematic import layout as L
+    from faradeye.schematic import layout as L
     nets = set(L.legs(c, channels)[0].nets)
     return max((t for t in c.tracks if t.net in nets), key=L.track_length)
 
 
 def test_dragging_a_track_lengthens_its_leg_and_is_saved(tmp_path):
-    from kipi_si.schematic import layout as L
+    from faradeye.schematic import layout as L
     sch = M.example()
     b = build(sch)
     c = L.from_snapshot(b.snap)
@@ -565,7 +565,7 @@ def test_dragging_a_track_lengthens_its_leg_and_is_saved(tmp_path):
 
 
 def test_a_moved_via_takes_its_antipad_and_an_open_is_caught():
-    from kipi_si.schematic import layout as L
+    from faradeye.schematic import layout as L
     b = build(M.example())
     c = L.from_snapshot(b.snap)
     v = c.vias[0]
@@ -591,7 +591,7 @@ def test_settings_in_the_schematic_reach_the_solver():
 
 def test_an_edited_layout_is_what_is_solved():
     """The P leg made 1.5 mm longer in the layout shows as skew when solved."""
-    from kipi_si.schematic import layout as L
+    from faradeye.schematic import layout as L
     b = build(M.example())
     c = L.from_snapshot(b.snap)
     t = _p_leg_track(c, b.setup.si_channels)
@@ -611,7 +611,7 @@ def _window():
     pytest.importorskip("qtpy")
     from qtpy.QtWidgets import QApplication
     app = QApplication.instance() or QApplication([])
-    from kipi_si.schematic.gui import SchematicWindow
+    from faradeye.schematic.gui import SchematicWindow
     win = SchematicWindow(M.example())
     win.show()
     app.processEvents()
@@ -621,7 +621,7 @@ def _window():
 def test_window_tabs_and_the_layout_drag():
     from qtpy.QtCore import Qt
     from qtpy.QtTest import QTest
-    from kipi_si.schematic import layout as L
+    from faradeye.schematic import layout as L
     app, win = _window()
     tabs = [win.views.tabText(i) for i in range(win.views.count())]
     assert tabs == ["Schematic", "Layout", "Results"]
@@ -649,7 +649,7 @@ def test_window_tabs_and_the_layout_drag():
 
 
 def test_a_schematic_edit_after_a_layout_edit_asks():
-    from kipi_si.schematic import layout as L
+    from faradeye.schematic import layout as L
     app, win = _window()
     win.check()
     cv = win.layout_ed.canvas
@@ -682,7 +682,7 @@ def test_part_text_clears_other_parts_and_their_text(make):
     pytest.importorskip("qtpy")
     from qtpy.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
-    from kipi_si.schematic.gui import PartItem, SchematicWindow
+    from faradeye.schematic.gui import PartItem, SchematicWindow
     win = SchematicWindow(make())
     items = [it for it in win.canvas.scene_.items() if isinstance(it, PartItem)]
     # The text itself, inside its box's 0.1 margin.
@@ -704,7 +704,7 @@ def test_tdr_span_setting_and_zoom_toolbar():
     pytest.importorskip("qtpy")
     from qtpy.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
-    from kipi_si.schematic.gui import SchematicWindow
+    from faradeye.schematic.gui import SchematicWindow
     s = _loaded_line({"r_term_ohm": 50.0})
     r = solve(build(s))["SE"]
     win = SchematicWindow(s)
@@ -728,7 +728,7 @@ def test_tdr_span_setting_and_zoom_toolbar():
 
 
 def test_a_through_via_has_a_stub_unless_back_drilled():
-    from kipi_si.schematic.symbols import via_stub_mm
+    from faradeye.schematic.symbols import via_stub_mm
     s = M.example()                       # its vias leave on In2.Cu: through to B.Cu
     v1 = s.part("V1")
     assert len(build(s).snap.vias[0].layers) == 4
@@ -759,8 +759,8 @@ L1 n2 2 0.9n
 def test_lumped_parts_take_their_esr_esl_and_spice_model(tmp_path):
     import dataclasses
 
-    from kipi_si.core.model.spice import Library, capacitor_ref
-    from kipi_si.dc.pi.model import PISetup
+    from faradeye.core.model.spice import Library, capacitor_ref
+    from faradeye.dc.pi.model import PISetup
     lib = tmp_path / "c.lib"
     lib.write_text(SUBCKT)
     ref, vals = capacitor_ref(Library.read(lib), "C220N")

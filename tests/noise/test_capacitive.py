@@ -6,15 +6,15 @@ import math
 import numpy as np
 import pytest
 
-from kipi_si.ac.model import CapModel
-from kipi_si.core import yaml_io
-from kipi_si.dc.pi.model import PinRef, PISetup
-from kipi_si.noise.checks import guess_ends, seed_phases
-from kipi_si.noise.extract.capacitive import BoardCuts, Segment, _bands, extract
-from kipi_si.noise.model import VICTIM_PRESETS, Aggressor, Victim, logic_margin
-from kipi_si.noise.network import Termination, VictimNetwork
-from kipi_si.noise.report import load_results, save_results
-from kipi_si.noise.solver import solve_noise
+from faradeye.ac.model import CapModel
+from faradeye.core import yaml_io
+from faradeye.dc.pi.model import PinRef, PISetup
+from faradeye.noise.checks import guess_ends, seed_phases
+from faradeye.noise.extract.capacitive import BoardCuts, Segment, _bands, extract
+from faradeye.noise.model import VICTIM_PRESETS, Aggressor, Victim, logic_margin
+from faradeye.noise.network import Termination, VictimNetwork
+from faradeye.noise.report import load_results, save_results
+from faradeye.noise.solver import solve_noise
 from noise_boards import buck_board, buck_setup
 from synthetic import F, IN1, IN2
 
@@ -133,7 +133,7 @@ def test_victims_save_and_reopen(tmp_path):
                                  receiver=PinRef("U4", "SIG", ["1"]))])
     r = solve_noise(snap, setup, "U1 buck")
     assert r.victims[0].warnings == []
-    back = load_results(save_results(tmp_path / "v.kipi_si-noise-results",
+    back = load_results(save_results(tmp_path / "v.faradeye-noise-results",
                                      {r.aggressor: r}, "b", setup))
     got = back["results"]["U1 buck"].victims[0]
     assert got.peak_v == pytest.approx(r.victims[0].peak_v)
@@ -213,7 +213,7 @@ def test_a_victim_high_over_its_plane_has_its_impedance_and_coupling():
     """On a 2-layer board the ±3 mm cut's grounded box stood in for the plane 1.5 mm
     below: the victim read 43 Ω for 49, and the box took the switch node's field, which
     left its coupling 45 % low."""
-    from kipi_si.si import closed_form as cf
+    from faradeye.si import closed_form as cf
     snap, vb, w = _thick_board(1.5, True, sw=False)
     seg = extract(snap, "SIG", [], 40.0, 3.0, vb.ER).segments[0]
     z0, _ = cf.microstrip(w, 1.5, vb.ER, vb.OZ1)

@@ -6,9 +6,9 @@ import pytest
 from shapely.affinity import rotate
 from shapely.geometry import Point, box
 
-from kipi_si.core.geometry.copper import drill_holes, iter_polygons, net_layer_copper, slot_axis
-from kipi_si.core.model.snapshot_io import from_dict, to_dict
-from kipi_si.core.model.board import Pad
+from faradeye.core.geometry.copper import drill_holes, iter_polygons, net_layer_copper, slot_axis
+from faradeye.core.model.snapshot_io import from_dict, to_dict
+from faradeye.core.model.board import Pad
 from synthetic import F, make_board
 from tree_boards import poly
 

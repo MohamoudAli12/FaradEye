@@ -10,8 +10,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from qtpy.QtWidgets import QApplication  # noqa: E402
 
-from kipi_si.gui import browser  # noqa: E402
-from kipi_si.gui import help as kipi_si_help  # noqa: E402
+from faradeye.gui import browser  # noqa: E402
+from faradeye.gui import help as faradeye_help  # noqa: E402
 
 _xdg_open = browser._xdg_open      # the real one: conftest stubs it out for every test
 
@@ -26,21 +26,21 @@ def no_dialogs(monkeypatch):
     """A real message box would wait for a click forever; tests that expect one patch it."""
     def fail(*args):
         raise AssertionError(f"unexpected message box: {args[1:]}")
-    monkeypatch.setattr(kipi_si_help.QMessageBox, "information", fail)
+    monkeypatch.setattr(faradeye_help.QMessageBox, "information", fail)
 
 
 def test_guide_is_the_published_site():
-    assert kipi_si_help.ONLINE.startswith("https://") and kipi_si_help.ONLINE.endswith("/")
-    assert kipi_si_help.solver_guide_url().startswith(kipi_si_help.ONLINE)
-    assert "theory" in kipi_si_help.solver_guide_url()
+    assert faradeye_help.ONLINE.startswith("https://") and faradeye_help.ONLINE.endswith("/")
+    assert faradeye_help.solver_guide_url().startswith(faradeye_help.ONLINE)
+    assert "theory" in faradeye_help.solver_guide_url()
 
 
 def test_open_help_uses_the_desktop_browser(app, monkeypatch):
     opened = []
     monkeypatch.setattr(browser.QDesktopServices, "openUrl",
                         lambda url: opened.append(url.toString()) or True)
-    assert kipi_si_help.open_help()
-    assert opened == [kipi_si_help.ONLINE]
+    assert faradeye_help.open_help()
+    assert opened == [faradeye_help.ONLINE]
 
 
 def test_open_help_falls_back_to_webbrowser(app, monkeypatch):
@@ -48,8 +48,8 @@ def test_open_help_falls_back_to_webbrowser(app, monkeypatch):
     opened = []
     monkeypatch.setattr(browser.QDesktopServices, "openUrl", lambda url: False)
     monkeypatch.setattr(webbrowser, "open", lambda uri: opened.append(uri) or True)
-    assert kipi_si_help.open_help()
-    assert opened == [kipi_si_help.ONLINE]
+    assert faradeye_help.open_help()
+    assert opened == [faradeye_help.ONLINE]
 
 
 def test_open_help_says_where_the_guide_is_when_no_browser_opens(app, monkeypatch):
@@ -57,17 +57,17 @@ def test_open_help_says_where_the_guide_is_when_no_browser_opens(app, monkeypatc
     shown = []
     monkeypatch.setattr(browser.QDesktopServices, "openUrl", lambda url: False)
     monkeypatch.setattr(webbrowser, "open", lambda uri: False)
-    monkeypatch.setattr(kipi_si_help.QMessageBox, "information",
+    monkeypatch.setattr(faradeye_help.QMessageBox, "information",
                         lambda parent, title, text: shown.append(text))
-    assert not kipi_si_help.open_help()
-    assert shown and kipi_si_help.ONLINE in shown[0]
+    assert not faradeye_help.open_help()
+    assert shown and faradeye_help.ONLINE in shown[0]
 
 
-def test_linux_opens_with_xdg_open_in_kipis_own_environment(app, monkeypatch, tmp_path):
+def test_linux_opens_with_xdg_open_in_faradeyes_own_environment(app, monkeypatch, tmp_path):
     # Qt's openUrl goes through the desktop portal, which says yes and then fails to
     # start the browser where it runs without the display: xdg-open is run directly.
     import subprocess
-    from kipi_si.gui.browser import open_in_browser
+    from faradeye.gui.browser import open_in_browser
     monkeypatch.setattr(browser, "_xdg_open", _xdg_open)
     runs = []
     monkeypatch.setattr(browser.sys, "platform", "linux")
@@ -76,7 +76,7 @@ def test_linux_opens_with_xdg_open_in_kipis_own_environment(app, monkeypatch, tm
     monkeypatch.setattr(browser.QDesktopServices, "openUrl",
                         lambda url: pytest.fail("Qt's openUrl used on Linux"))
     monkeypatch.setenv("DISPLAY", ":0")
-    monkeypatch.setenv("PYTHONPATH", "/kipi_si/venv")
+    monkeypatch.setenv("PYTHONPATH", "/faradeye/venv")
     report = tmp_path / "report.html"
     assert open_in_browser(report)
     (args, kw), = runs
@@ -94,8 +94,8 @@ def test_linux_opens_a_url_with_xdg_open_too(app, monkeypatch):
     monkeypatch.setattr(subprocess, "Popen", lambda args, **kw: runs.append(args))
     monkeypatch.setattr(browser.QDesktopServices, "openUrl",
                         lambda url: pytest.fail("Qt's openUrl used on Linux"))
-    assert kipi_si_help.open_help()
-    assert runs == [["/usr/bin/xdg-open", kipi_si_help.ONLINE]]
+    assert faradeye_help.open_help()
+    assert runs == [["/usr/bin/xdg-open", faradeye_help.ONLINE]]
 
 
 def test_without_xdg_open_linux_falls_back_to_qt(app, monkeypatch, tmp_path):
@@ -116,7 +116,7 @@ def test_every_control_has_a_tooltip(app, no_3d):
         QAbstractSpinBox, QCheckBox, QComboBox, QLineEdit, QPushButton, QRadioButton,
         QToolBar,
     )
-    from kipi_si.gui.main_window import MainWindow
+    from faradeye.gui.main_window import MainWindow
     w = MainWindow()
     missing = []
     for cls in (QPushButton, QCheckBox, QRadioButton, QComboBox, QAbstractSpinBox):
@@ -140,11 +140,11 @@ def test_every_control_has_a_tooltip(app, no_3d):
 
 def test_a_new_report_opens_in_the_browser(app, no_3d, opened_in_browser, tmp_path):
     """A report a solve just wrote opens by itself; a solve without one opens nothing."""
-    from kipi_si.gui.main_window import MainWindow
+    from faradeye.gui.main_window import MainWindow
     w = MainWindow()
     w._open_new_report(None)
     assert opened_in_browser == []
-    report = tmp_path / "board_kipi_si_report.html"
+    report = tmp_path / "board_faradeye_report.html"
     report.write_text("<html></html>", encoding="utf-8")
     w._open_new_report(report)
     assert [Path(p) for p in opened_in_browser] == [report]

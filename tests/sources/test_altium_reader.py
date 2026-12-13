@@ -6,7 +6,7 @@ expected values are worked out by hand (1 mil = 0.0254 mm; the file is y up abou
 origin, the board y down). The tests that read it need altium-monkey (Python 3.12+); the
 rest do not.
 
-Set ``KIPI_SI_ALTIUM_BOARD`` to a real ``.PcbDoc`` to also read a full board and its
+Set ``FARADEYE_ALTIUM_BOARD`` to a real ``.PcbDoc`` to also read a full board and its
 embedded 3D models (checked on the Pi.MX8 boards: 10 layers, blind and buried vias).
 """
 
@@ -18,13 +18,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from kipi_si.core.geometry.copper import poly_to_shapely
-from kipi_si.core.model.layers import B_CU, F_CU
-from kipi_si.sources import registry
-from kipi_si.sources.altium import AltiumUnavailable, require
-from kipi_si.sources.altium.models3d import body_transform
-from kipi_si.sources.altium.project import project_boards
-from kipi_si.sources.altium.reader import (
+from faradeye.core.geometry.copper import poly_to_shapely
+from faradeye.core.model.layers import B_CU, F_CU
+from faradeye.sources import registry
+from faradeye.sources.altium import AltiumUnavailable, require
+from faradeye.sources.altium.models3d import body_transform
+from faradeye.sources.altium.project import project_boards
+from faradeye.sources.altium.reader import (
     BOTTOM, PLANE_1, TOP, legacy_layer, pad_shape, vertex_ring,
 )
 
@@ -98,7 +98,7 @@ def test_open_dialog_offers_altium():
 
 
 def test_without_the_reader_it_says_how_to_get_it(monkeypatch):
-    import kipi_si.sources.altium as altium
+    import faradeye.sources.altium as altium
     monkeypatch.setitem(sys.modules, "altium_monkey", None)       # import fails
     # Too old a Python is said first, whatever this one is ...
     monkeypatch.setattr(altium, "MIN_PYTHON", (99, 0))
@@ -118,7 +118,7 @@ def test_without_the_reader_it_says_how_to_get_it(monkeypatch):
 
 @pytest.fixture(scope="module")
 def snap():
-    from kipi_si.sources.altium.reader import read_board
+    from faradeye.sources.altium.reader import read_board
     return read_board(FEATURES)
 
 
@@ -210,22 +210,22 @@ def test_source_reads_a_project(tmp_path):
 
 @needs_reader
 def test_parts_without_embedded_models_have_none(snap):
-    from kipi_si.sources.altium.models3d import EmbeddedModels
+    from faradeye.sources.altium.models3d import EmbeddedModels
     assert EmbeddedModels(FEATURES, 1.6).load(["U1", "NOPE"]) == {"U1": None, "NOPE": None}
 
 
 # --- a real board, when one is given ------------------------------------------------
 
-REAL = os.environ.get("KIPI_SI_ALTIUM_BOARD", "")
+REAL = os.environ.get("FARADEYE_ALTIUM_BOARD", "")
 
 
 @needs_reader
 @pytest.mark.skipif(not REAL or not Path(REAL).is_file(),
-                    reason="set KIPI_SI_ALTIUM_BOARD to a .PcbDoc to read a real board")
+                    reason="set FARADEYE_ALTIUM_BOARD to a .PcbDoc to read a real board")
 @pytest.mark.timeout(600)
 def test_real_board_and_its_models():
-    from kipi_si.sources.altium.models3d import EmbeddedModels
-    from kipi_si.sources.altium.reader import read_board
+    from faradeye.sources.altium.models3d import EmbeddedModels
+    from faradeye.sources.altium.reader import read_board
     snap = read_board(REAL)
     assert snap.stackup.from_board and len(snap.stackup.copper) >= 2
     assert snap.outline and snap.pads and snap.footprints and snap.tracks

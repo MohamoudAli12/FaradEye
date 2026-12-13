@@ -3,9 +3,9 @@ requires = ["uv_build>=0.13.6,<0.14"]
 build-backend = "uv_build"
 
 [project]
-name = "kipi_si"
+name = "faradeye"
 # uv_build reads no version from the code, so it is written here too; KiCad runs the plugin
-# from its folder, uninstalled, so kipi_si.__version__ stays. tests/core/test_requirements.py
+# from its folder, uninstalled, so faradeye.__version__ stays. tests/core/test_requirements.py
 # keeps the two equal.
 version = "0.9.3"
 description = "DC power-integrity analysis for KiCad: IR drop, current density, via currents and electro-thermal co-simulation in 3D"
@@ -35,7 +35,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Physics",
     "Environment :: X11 Applications :: Qt",
 ]
-# What KiPI-SI needs standalone. requirements.txt, which KiCad installs into the plugin's
+# What FaradEye needs standalone. requirements.txt, which KiCad installs into the plugin's
 # venv, is these plus the "kicad" extra; tests/test_requirements.py keeps them in step.
 dependencies = [
     "PySide6-Essentials>=6.6",
@@ -53,12 +53,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Talking to a running KiCad: the plugin, `python -m kipi_si --dump`, and KIPI_SI_HOST=plugin.
+# Talking to a running KiCad: the plugin, `python -m faradeye --dump`, and FARADEYE_HOST=plugin.
 # The plugin also gets PARDISO where Intel MKL is published; the launcher asks first.
 kicad = ["kicad-python>=0.7.1",
          'pypardiso>=0.4.6; (sys_platform == "win32" or sys_platform == "linux") and (platform_machine == "AMD64" or platform_machine == "x86_64")']
 # Opening Altium boards (.PcbDoc, .PrjPcb): altium-monkey (AGPL-3.0), Python 3.12 or newer.
-# The launcher adds it with --add-altium; kipi_si/launcher/deps.py names the same version.
+# The launcher adds it with --add-altium; faradeye/launcher/deps.py names the same version.
 altium = ['altium-monkey>=2026.9.22; python_version >= "3.12"']
 
 [dependency-groups]
@@ -70,8 +70,8 @@ test = [
     "pytest-timeout>=2.3",   # ends a test that hangs instead of holding a CI runner (#115)
 ]
 dev = [
-    "kipi_si[kicad]",
-    "kipi_si[altium]",           # the Altium reader's tests (skipped below Python 3.12)
+    "faradeye[kicad]",
+    "faradeye[altium]",           # the Altium reader's tests (skipped below Python 3.12)
     "prek>=0.5.10",              # git hooks (prek.toml): `uv run prek install` once per clone
     "bump-my-version>=1.8.1",    # `uv run bump-my-version bump patch|minor|major`
     { include-group = "lint" },
@@ -91,19 +91,19 @@ docs = [
 required-version = ">=0.9"
 
 [project.urls]
-Homepage = "https://github.com/MohamoudAli12/KiPI-SI"
-Repository = "https://github.com/MohamoudAli12/KiPI-SI"
-Issues = "https://github.com/MohamoudAli12/KiPI-SI/issues"
-Documentation = "https://mohamoudali12.github.io/KiPI-SI/"
+Homepage = "https://github.com/MohamoudAli12/FaradEye"
+Repository = "https://github.com/MohamoudAli12/FaradEye"
+Issues = "https://github.com/MohamoudAli12/FaradEye/issues"
+Documentation = "https://mohamoudali12.github.io/FaradEye/"
 
 [project.scripts]
-# Standalone app: `kipi_si [board file]` (see kipi_si/__main__.py).
-kipi_si = "kipi_si.__main__:main"
+# Standalone app: `faradeye [board file]` (see faradeye/__main__.py).
+faradeye = "faradeye.__main__:main"
 
 [tool.uv.build-backend]
 # The package is at the top of the repo, where KiCad runs it from, not under src/. Every file
-# in it is packaged, the tooltip drawings in kipi_si/gui/graphics included.
-module-name = "kipi_si"
+# in it is packaged, the tooltip drawings in faradeye/gui/graphics included.
+module-name = "faradeye"
 module-root = ""
 
 [tool.bumpversion]
@@ -119,7 +119,7 @@ search = 'version = "{current_version}"'
 replace = 'version = "{new_version}"'
 
 [[tool.bumpversion.files]]
-filename = "kipi_si/__init__.py"
+filename = "faradeye/__init__.py"
 search = '__version__ = "{current_version}"'
 replace = '__version__ = "{new_version}"'
 
@@ -131,11 +131,11 @@ replace = "**Status: {new_version} "
 [[tool.bumpversion.files]]
 filename = "uv.lock"
 search = """
-name = "kipi-si"
+name = "faradeye"
 version = "{current_version}"
 """
 replace = """
-name = "kipi-si"
+name = "faradeye"
 version = "{new_version}"
 """
 
@@ -155,7 +155,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["E402"]                     # imports follow pytest.importorskip
-"kipi_si/dc/pi/tree.py" = ["B023"]              # regulated() is only called in the iteration defining it
+"faradeye/dc/pi/tree.py" = ["B023"]              # regulated() is only called in the iteration defining it
 "tests/data/kicad_pcb/make_fixtures.py" = ["E501"]   # board text, kept as KiCad writes it
 
 [tool.pytest.ini_options]

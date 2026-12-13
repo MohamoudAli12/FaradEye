@@ -22,7 +22,7 @@ A **model** is a capacitance, ESL and ESR shared by a group of identical parts. 
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Control
   - What it does
@@ -69,7 +69,7 @@ A capacitor model and the parts that use it.
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Field
   - Meaning
@@ -155,7 +155,7 @@ The calculator: 27 mV over a 10 A step at 10 A/µs gives 2.7 mΩ up to about 318
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Field
   - Meaning
@@ -186,7 +186,7 @@ The calculator: 27 mV over a 10 A step at 10 A/µs gives 2.7 mΩ up to about 318
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Field
   - Meaning

@@ -20,11 +20,11 @@ Supply voltages have fallen while currents have risen. A processor core at 0.8 V
 The layout decides most of the PDN, through plane shapes, neck-downs, via counts and where the capacitors go. PI simulation looks at it before fabrication, while fixing a problem means moving copper rather than adding bodge wires.
 
 (sg-analyses)=
-## What KiPI-SI simulates
+## What FaradEye simulates
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Analysis
   - Answers

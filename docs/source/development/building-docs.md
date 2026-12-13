@@ -3,8 +3,8 @@
 The documentation is a [Sphinx](https://www.sphinx-doc.org) site written in Markdown
 ([MyST](https://myst-parser.readthedocs.io)) with the
 [PyData theme](https://pydata-sphinx-theme.readthedocs.io). Its source is in `docs/source/`,
-and every push to `main` publishes it to <https://mohamoudali12.github.io/KiPI-SI/>
-(`.github/workflows/docs.yml`), which is what KiPI-SI's **Help** button opens.
+and every push to `main` publishes it to <https://mohamoudali12.github.io/FaradEye/>
+(`.github/workflows/docs.yml`), which is what FaradEye's **Help** button opens.
 
 ## Build
 
@@ -52,7 +52,7 @@ Some content is read from the rest of the repository, so there is one copy to ma
   `/images/<name>.png`.
 - **Changelog** and **research notes**: included from `docs/CHANGELOG.md` and
   `docs/research.md`.
-- **Version**: read from `kipi_si/__init__.py`.
+- **Version**: read from `faradeye/__init__.py`.
 
 When you change a feature, update the matching page here.
 

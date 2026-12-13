@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from kipi_si.launcher import appid
+from faradeye.launcher import appid
 
 ROOT = Path(__file__).resolve().parents[2]
 

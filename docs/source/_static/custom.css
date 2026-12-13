@@ -1,9 +1,9 @@
-/* KiPI-SI docs: small additions to the PyData theme. */
+/* FaradEye docs: small additions to the PyData theme. */
 
 /* Wide tables from the user guide: let them breathe and wrap. */
-table.kipi-table { width: 100%; }
-table.kipi-table td, table.kipi-table th { vertical-align: top; }
-table.kipi-table td p { margin-bottom: 0.4em; }
+table.faradeye-table { width: 100%; }
+table.faradeye-table td, table.faradeye-table th { vertical-align: top; }
+table.faradeye-table td p { margin-bottom: 0.4em; }
 
 /* Equations written as text in the Solver Guide. */
 div.eq {
@@ -15,7 +15,7 @@ div.eq {
 div.figcaption { color: var(--pst-color-text-muted); font-size: 0.9em; margin-top: -0.6em; }
 
 /* Inline SVG diagrams in the Solver Guide. */
-figure.kipi-svg svg {
+figure.faradeye-svg svg {
   display: block; max-width: 760px; margin: 1em 0;
   background: var(--pst-color-surface);
   border: 1px solid var(--pst-color-border); border-radius: 6px;

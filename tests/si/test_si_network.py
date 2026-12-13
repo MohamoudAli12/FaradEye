@@ -6,9 +6,9 @@ import math
 import numpy as np
 import pytest
 
-from kipi_si.core.model import touchstone
-from kipi_si.si import sparams
-from kipi_si.si.network import Circuit, line_blocks
+from faradeye.core.model import touchstone
+from faradeye.si import sparams
+from faradeye.si.network import Circuit, line_blocks
 
 C0_MM_S = 299792458e3
 
@@ -153,7 +153,7 @@ def test_terminate_closes_ports_with_their_loads():
     """An ideal thru closed by Γ reflects Γ; a matched 2-port's far end closed by Γ shows
     Γ at the near end through the line's delay, there and back."""
     import numpy as np
-    from kipi_si.si import sparams
+    from faradeye.si import sparams
     f = np.array([1e9, 2e9])
     thru = np.zeros((2, 2, 2), complex)
     thru[:, 0, 1] = thru[:, 1, 0] = 1

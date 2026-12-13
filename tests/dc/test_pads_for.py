@@ -4,7 +4,7 @@ import dataclasses
 
 import pytest
 
-from kipi_si.dc.solver import SolveError, pads_for
+from faradeye.dc.solver import SolveError, pads_for
 from tree_boards import board
 
 

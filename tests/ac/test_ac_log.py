@@ -4,9 +4,9 @@ import logging
 import re
 
 from ac_boards import plane_pair, plane_setup
-from kipi_si.ac.solver import solve_ac
-from kipi_si.ac.solver.sweep import fmt_hz
-from kipi_si.core.progress import ProgressReporter
+from faradeye.ac.solver import solve_ac
+from faradeye.ac.solver.sweep import fmt_hz
+from faradeye.core.progress import ProgressReporter
 
 
 class Recorder(ProgressReporter):

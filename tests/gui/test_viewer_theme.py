@@ -8,8 +8,8 @@ import pytest
 pv = pytest.importorskip("pyvista")
 pytest.importorskip("pyvistaqt")
 
-from kipi_si.gui import viewer3d  # noqa: E402
-from kipi_si.gui.viewer3d import SCHEMES, Viewer3D, _bar_args, _bar_title_actor  # noqa: E402
+from faradeye.gui import viewer3d  # noqa: E402
+from faradeye.gui.viewer3d import SCHEMES, Viewer3D, _bar_args, _bar_title_actor  # noqa: E402
 
 
 def _view():

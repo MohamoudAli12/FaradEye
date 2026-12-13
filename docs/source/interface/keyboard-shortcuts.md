@@ -7,7 +7,7 @@ The view keys work once you have clicked in the 3D view, so that Home and letter
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Key
   - What it does

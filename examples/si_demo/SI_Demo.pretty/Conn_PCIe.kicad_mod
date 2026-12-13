@@ -1,6 +1,6 @@
 (footprint "Conn_PCIe"
 	(version 20241229)
-	(generator "kipi_si_demo")
+	(generator "faradeye_demo")
 	(layer "F.Cu")
 	(descr "Demo PCIe x2 TX connector, 1.6 x 0.3 mm pads")
 	(property "Reference" "REF**" (at 0 -3.8 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))

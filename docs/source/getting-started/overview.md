@@ -1,7 +1,7 @@
 (overview)=
-# What KiPI-SI does
+# What FaradEye does
 
-KiPI-SI is a power integrity (PI) analyzer that runs as a KiCad 9/10 plugin. It reads the copper of your board straight from the PCB editor and simulates how power gets from your regulators to the parts that use it. It also runs {ref}`standalone <window>`, without KiCad, on board files. It has four analysis modes, chosen at the right end of the toolbar: DC, AC, Coupled Noise and {ref}`Signal Integrity <si-concepts>`.
+FaradEye is a power integrity (PI) analyzer that runs as a KiCad 9/10 plugin. It reads the copper of your board straight from the PCB editor and simulates how power gets from your regulators to the parts that use it. It also runs {ref}`standalone <window>`, without KiCad, on board files. It has four analysis modes, chosen at the right end of the toolbar: DC, AC, Coupled Noise and {ref}`Signal Integrity <si-concepts>`.
 
 :::{note}
 **New to power integrity?** The {doc}`Solver Guide </theory/index>` explains what PI analysis is, why it matters, and how the mesh and the DC, thermal and AC solvers work.
@@ -9,7 +9,7 @@ KiPI-SI is a power integrity (PI) analyzer that runs as a KiCad 9/10 plugin. It 
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Mode
   - Question it answers
@@ -28,10 +28,10 @@ KiPI-SI is a power integrity (PI) analyzer that runs as a KiCad 9/10 plugin. It 
   - A Quick Scan of every signal net; for a channel, S-parameters, TDR, eyes with equalisation, COM, waveforms with IBIS or generic buffers, PASS/FAIL, Touchstone and SPICE export.
 ```
 
-KiPI-SI infers nothing about your power system from the schematic. You tell it where the regulators are, what each load draws, which parts sit in series between nets, and (for AC) which capacitor model each decoupling capacitor uses. The board's copper, layer stackup, vias and pads come from KiCad.
+FaradEye infers nothing about your power system from the schematic. You tell it where the regulators are, what each load draws, which parts sit in series between nets, and (for AC) which capacitor model each decoupling capacitor uses. The board's copper, layer stackup, vias and pads come from KiCad.
 
 :::{admonition} Accuracy
 :class: warning
 
-KiPI-SI's solvers are a 2.5D finite element model of the copper, checked against closed-form results. Solving the field is the well-understood part; the modelling of vias, regulators and parts is where the approximations are. Treat the results as an engineering estimate and sanity-check anything surprising.
+FaradEye's solvers are a 2.5D finite element model of the copper, checked against closed-form results. Solving the field is the well-understood part; the modelling of vias, regulators and parts is where the approximations are. Treat the results as an engineering estimate and sanity-check anything surprising.
 :::

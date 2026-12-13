@@ -36,7 +36,7 @@ def test_the_uv_dev_environment_is_the_plugins_plus_the_tools():
     """`uv sync` gives what KiCad installs (the kicad extra) and the lint and test tools."""
     groups = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
         "dependency-groups"]
-    assert "kipi_si[kicad]" in groups["dev"]
+    assert "faradeye[kicad]" in groups["dev"]
     assert {"include-group": "lint"} in groups["dev"]
     assert {"include-group": "test"} in groups["dev"]
     assert any(d.startswith("ruff==") for d in groups["lint"])          # pinned, as CI runs it
@@ -48,9 +48,9 @@ def test_the_launcher_installs_what_standalone_needs():
     assert _requirements(ROOT / "requirements-standalone.txt") == standalone
 
 
-def test_python_m_kipi_si_checks_every_standalone_package():
-    """kipi_si/__main__.py names the module each requirement is imported under."""
-    from kipi_si.__main__ import _MODULES
+def test_python_m_faradeye_checks_every_standalone_package():
+    """faradeye/__main__.py names the module each requirement is imported under."""
+    from faradeye.__main__ import _MODULES
     import_names = {"pyside6-essentials": "pyside6", "pyyaml": "yaml"}
     wanted = set()
     for line in _requirements(ROOT / "requirements-standalone.txt"):
@@ -62,14 +62,14 @@ def test_python_m_kipi_si_checks_every_standalone_package():
 
 
 def test_the_package_version_is_the_codes():
-    """uv_build takes the version from pyproject.toml, the app from kipi_si.__version__."""
-    from kipi_si import __version__
+    """uv_build takes the version from pyproject.toml, the app from faradeye.__version__."""
+    from faradeye import __version__
     assert _pyproject()["version"] == __version__
 
 
 def test_the_launcher_adds_the_altium_extra():
     """--add-altium installs what pyproject.toml's "altium" extra names."""
-    from kipi_si.launcher import deps
+    from faradeye.launcher import deps
     (extra,) = _pyproject()["optional-dependencies"]["altium"]
     assert extra.split(";")[0].replace(" ", "") == deps.ALTIUM.replace(" ", "")
     assert "altium-monkey" not in " ".join(_pyproject()["dependencies"])

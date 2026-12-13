@@ -2,14 +2,14 @@
 
 ## 1. Open your board in KiCad
 
-Open your board in the PCB editor and click the **KiPI-SI** toolbar button. KiPI-SI opens in its
+Open your board in the PCB editor and click the **FaradEye** toolbar button. FaradEye opens in its
 own window and reads the board through the KiCad API; the log at the bottom streams each
 stage as it runs.
 
 * **Load from KiCad** re-reads the board after you edit it in KiCad, and reloads the saved PI setup.
 * **Refill zones** (on by default) refills every zone in KiCad before reading, so the zone
-  fills KiPI-SI sees match your current routing. KiPI-SI analyzes filled copper only.
-* **Save snapshot… / Open snapshot…** store the extracted board as a file that KiPI-SI can open
+  fills FaradEye sees match your current routing. FaradEye analyzes filled copper only.
+* **Save snapshot… / Open snapshot…** store the extracted board as a file that FaradEye can open
   later without KiCad. See example snapshots in the repo to experiment!
 * **Power Integrity: DC / AC / Noise** and **Signal Integrity: SI** (the start of the
   toolbar, or **Ctrl+1** to **Ctrl+4**) pick the analysis mode. Sections 2 to 5 are DC, the default;
@@ -53,7 +53,7 @@ Drag to rotate, scroll to zoom and shift-drag (or middle-drag) to pan; the
 
 The **PI setup** panel on the right holds the power tree. Each list has **Add**,
 **Duplicate** and **Remove** buttons, and every field has a tooltip. Pins are chosen with a
-picker: the net, then the part, then optionally the pin numbers. As you pick pins, KiPI-SI
+picker: the net, then the part, then optionally the pin numbers. As you pick pins, FaradEye
 pre-fills what usually follows from them (a VRM's target voltage from the net name, ground
 pins, a series link's other side and a resistor's value), and problems are shown in red.
 **Import…** fills the power tree from a Tomachie power-tree file (`<design>.pdn.json`).
@@ -62,11 +62,11 @@ pins, a series link's other side and a resistor's value), and problems are shown
 **LDO**, **Switcher** or **Isolated** converter, with its output pins and target voltage,
 its input pins (which link it to the rail upstream), efficiency or quiescent current, and
 optional remote sense, ground pins, load line, dropout, input range, DC accuracy, current
-limit and multiple **Phases**. KiPI-SI works out each VRM's input current from what it feeds.
+limit and multiple **Phases**. FaradEye works out each VRM's input current from what it feeds.
 
 To try it without a design of your own, open the example board in
-[`examples/multiphase_buck`](https://github.com/MohamoudAli12/KiPI-SI/blob/main/examples/multiphase_buck): a 4-phase 12 V → 0.9 V, 40 A core rail
-(`python -m kipi_si --snapshot examples/multiphase_buck/multiphase_buck.kipi_si.json.gz`).
+[`examples/multiphase_buck`](https://github.com/MohamoudAli12/FaradEye/blob/main/examples/multiphase_buck): a 4-phase 12 V → 0.9 V, 40 A core rail
+(`python -m faradeye --snapshot examples/multiphase_buck/multiphase_buck.faradeye.json.gz`).
 
 **Loads tab**: one entry per consumer: its **Supply pins**, **Current** (split evenly or by
 pin group), optional **Ground pins** and a **Tolerance** for PASS/FAIL. **Load models**
@@ -99,7 +99,7 @@ temperature, with heat crossing the laminate and running down vias. Inspired by
 
 ![Thermal settings](/images/setup_thermal.png)
 
-The setup is saved as `<board>.kipi_si-setup.yml` next to the board when you click **Save** and
+The setup is saved as `<board>.faradeye-setup.yml` next to the board when you click **Save** and
 every time you solve. It travels with the project and can go into version control. AI agents
 can make quick work of power tree modelling by editing this file directly.
 
@@ -186,7 +186,7 @@ screenshots below are the `examples/validation/coupled_noise` example: a 12 V to
 
 * **Aggressors tab**: **Add** makes an aggressor from a switcher VRM and fills it in from the
   board: the switching device, inductor, switch node and capacitors. Give the switching
-  frequency and edge times; datasheet values such as Coss and Qrr are optional. KiPI-SI traces
+  frequency and edge times; datasheet values such as Coss and Qrr are optional. FaradEye traces
   each capacitor's hot loop through the copper for its inductance and its coupling.
 * **Victims tab**: each victim is a net with its driver and receiver pins and a **Type**
   (CMOS, open drain, terminated, LVDS, analog input or undriven) and **Logic level**, which
@@ -227,7 +227,7 @@ current's return. **Report** and **Save results…** work as in the other modes.
 ## 8. Signal Integrity
 
 Switch **Mode** to **SI** (**Ctrl+4**). The **Signal Integrity setup** has four tabs. To
-try it, open `examples/signal_integrity/signal_integrity.kipi_si.json.gz`: a clock net through
+try it, open `examples/signal_integrity/signal_integrity.faradeye.json.gz`: a clock net through
 a series resistor and a USB pair changing layers through vias, with a channel set up for
 each.
 
@@ -266,9 +266,9 @@ for any circuit simulator; **Report** and **Save results…** work as in the oth
   planes dominate DC drop; the Current density view with Arrows shows the bottleneck.
 * **Slow solves:** raise **Max edge**, or analyze fewer nets at a time. On Intel x86, install
   the PARDISO solver (above).
-* **"KiPI-SI works with one KiCad at a time"** although only one is open: a KiCad that did not
+* **"FaradEye works with one KiCad at a time"** although only one is open: a KiCad that did not
   exit cleanly may still be running; end it in the task manager.
-* **Logs:** each session writes to `kipi_si/kipi_si-<date>-<time>-<pid>.log` in the temporary
+* **Logs:** each session writes to `faradeye/faradeye-<date>-<time>-<pid>.log` in the temporary
   folder, with a matching `.crash.log`. Attach both, and **About → Copy version info**, to
   bug reports. The {doc}`user guide </getting-started/overview>` has more troubleshooting.
 * **Have Fun:** The author asks that you share what projects this package has simulated, and what power integrity issues you have found with it. Conductor simulation gives incredible insight into how PCBs actually function in practice. See what happens when you pump 10 amps into a 5 mil trace with the temperature results view.

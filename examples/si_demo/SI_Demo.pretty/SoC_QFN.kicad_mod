@@ -1,6 +1,6 @@
 (footprint "SoC_QFN"
 	(version 20241229)
-	(generator "kipi_si_demo")
+	(generator "faradeye_demo")
 	(layer "F.Cu")
 	(descr "Demo SoC, 10 x 10 mm leadless")
 	(property "Reference" "REF**" (at 0 -6 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))

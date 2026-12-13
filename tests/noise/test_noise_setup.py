@@ -3,13 +3,13 @@ checks and the phases guessed from the board."""
 
 import pytest
 
-from kipi_si.core import yaml_io
-from kipi_si.core.model.parts import parse_inductance
-from kipi_si.dc.pi.model import PinRef, PISetup, Vrm
-from kipi_si.noise.checks import (
+from faradeye.core import yaml_io
+from faradeye.core.model.parts import parse_inductance
+from faradeye.dc.pi.model import PinRef, PISetup, Vrm
+from faradeye.noise.checks import (
     NoiseError, operating_point, seed_phases, validate_noise,
 )
-from kipi_si.noise.model import Aggressor, AggressorPhase
+from faradeye.noise.model import Aggressor, AggressorPhase
 from noise_boards import buck_board, buck_setup
 
 

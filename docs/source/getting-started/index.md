@@ -1,6 +1,6 @@
 # Getting started
 
-Install KiPI-SI, run your first analysis, and find your way around the main window.
+Install FaradEye, run your first analysis, and find your way around the main window.
 
 ```{toctree}
 :maxdepth: 2

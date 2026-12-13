@@ -1,11 +1,11 @@
 (glossary)=
 # Glossary
 
-## Terms used in KiPI-SI
+## Terms used in FaradEye
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Term
   - Meaning
@@ -35,4 +35,4 @@
   - Temperature coefficient of resistance.
 ```
 
-KiPI-SI is free software under the GNU GPL v3 or later. Source and issues: [github.com/MohamoudAli12/KiPI-SI](https://github.com/MohamoudAli12/KiPI-SI).
+FaradEye is free software under the GNU GPL v3 or later. Source and issues: [github.com/MohamoudAli12/FaradEye](https://github.com/MohamoudAli12/FaradEye).

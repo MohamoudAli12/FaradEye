@@ -1,6 +1,6 @@
 (footprint "DRAM"
 	(version 20241229)
-	(generator "kipi_si_demo")
+	(generator "faradeye_demo")
 	(layer "F.Cu")
 	(descr "Demo DRAM, DQ pads on its bottom edge")
 	(property "Reference" "REF**" (at 0 -3.5 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))

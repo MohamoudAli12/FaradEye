@@ -1,6 +1,6 @@
 (footprint "C_0402"
 	(version 20241229)
-	(generator "kipi_si_demo")
+	(generator "faradeye_demo")
 	(layer "F.Cu")
 	(descr "Capacitor 0402 (1005 Metric)")
 	(property "Reference" "REF**" (at 0 -1.25 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))

@@ -10,14 +10,14 @@ Every net on the board. **Tick the nets you want to analyze.** Ticked nets are d
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Control
   - What it does
 * - Filter box
   - Shows only nets whose name contains the text.
 * - **Power & ground only**
-  - Hides signal nets that are not ticked. Power nets are shown in orange with `[PWR]`, grounds in blue with `[GND]`. KiPI-SI recognizes them by name (`+3V3`, `VCC`, `GND`…), net class, or a zone with several pads.
+  - Hides signal nets that are not ticked. Power nets are shown in orange with `[PWR]`, grounds in blue with `[GND]`. FaradEye recognizes them by name (`+3V3`, `VCC`, `GND`…), net class, or a zone with several pads.
 * - **All power**
   - Ticks every power and ground net, keeping any others already ticked.
 * - **None**
@@ -39,7 +39,7 @@ Each copper layer with its thickness and height in the stackup. Untick a layer t
 (pi-models)=
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Control
   - What it does
@@ -56,7 +56,7 @@ Each copper layer with its thickness and height in the stackup. Untick a layer t
 * - **PI Models**
   - Marks the parts the current analysis uses on the copper: a dot on each of their pads, larger on the rail's pins and smaller on ground, with the part's name above. In DC mode those are the setup's **VRMs** (green), **loads** (cyan) and **series links** (magenta). In AC mode the **probes** (violet) take the loads' place — the impedance is looked into at a probe, and a load's current says nothing about it — beside the same VRMs and series links and the **capacitors** with a model (white), which only an impedance sweep uses. Only pads on a net shown are marked, and the marks follow setup edits. They are drawn over the plain copper only, not over results. Unticked to start with.  Clicking a VRM, load, series link, probe or capacitor model in the setup's lists marks it (every part of a capacitor model) in **amber**, and with {ref}`Snap to selected <pi-models>` ticked brings the view to it; PI Models is left as you set it. Clicking a part's name (or one of its dots) in 3D selects it in the current mode's setup, ready to edit. Either way, the newly selected part blinks red and amber for a few seconds. Clicking a capacitor in 3D selects its model in AC mode's Capacitors tab.
 * - **Snap to selected**
-  - Brings the view to a part when it is picked in the setup's lists (ticked to start with). Available only while PI Models is ticked, since it goes to the part's marks. Untick it to keep the view where it is; the part is still marked and blinks. KiPI-SI remembers the choice.
+  - Brings the view to a part when it is picked in the setup's lists (ticked to start with). Available only while PI Models is ticked, since it goes to the part's marks. Untick it to keep the view where it is; the part is still marked and blinks. FaradEye remembers the choice.
 * - **3D Models**
   - Shows the KiCad 3D models of every part on the board. They start hidden, so a board opens without waiting for them; tick **3D Models** to load and show them. The geometry and the result views each keep their own setting. See {ref}`Part 3D models <part-models>` below.
 * - **Guess models**
@@ -72,7 +72,7 @@ PI Models, snapped to the selected +3.3V switcher.
 (part-models)=
 ### Part 3D models
 
-- KiPI-SI asks KiCad's command-line tool, `kicad-cli`, to export just the parts it needs, so KiCad finds the model files the same way its own 3D viewer does (STEP and VRML). It runs in the background, the first time the models are shown; each part is read once per board.
+- FaradEye asks KiCad's command-line tool, `kicad-cli`, to export just the parts it needs, so KiCad finds the model files the same way its own 3D viewer does (STEP and VRML). It runs in the background, the first time the models are shown; each part is read once per board.
 - `kicad-cli` reads the **saved** `.kicad_pcb` file. A part moved since the last save is drawn where it was saved; save the board and click **Load from KiCad** to update it.
 - The **Z scale** stretches the board but not the parts: top-side parts sit on the stretched board at their true height, and on a board made thicker or thinner in the {ref}`Stackup window <stackup>`.
 - Clicks go through the models to the copper beneath, so probing works as without them.
@@ -85,6 +85,6 @@ PI Models, snapped to the selected +3.3V switcher.
 
 Shows a summary of the board when it loads, and afterwards whatever you last clicked in 3D: the layer and coordinates, the pad or via hit (net, drill, layer span), and, when results are shown, the voltage, drop, current density, power density and via current at that point. In AC mode it shows the impedance plot's cursor values.
 
-The summary says where the board came from (for example *From KiCad PCB editor 10.0.7*, and the snapshot file it was opened from). Under **Placeholders** it lists anything KiPI-SI had to fill in because the source did not give it, such as a default stackup when the board's own is incomplete. Results that depend on a placeholder are only as good as the placeholder.
+The summary says where the board came from (for example *From KiCad PCB editor 10.0.7*, and the snapshot file it was opened from). Under **Placeholders** it lists anything FaradEye had to fill in because the source did not give it, such as a default stackup when the board's own is incomplete. Results that depend on a placeholder are only as good as the placeholder.
 
-**Select in KiCad** selects the picked pad or via in the PCB editor, so you can find it in your layout. It needs a live KiCad connection (not a snapshot), so the plugin has it and standalone KiPI-SI does not.
+**Select in KiCad** selects the picked pad or via in the PCB editor, so you can find it in your layout. It needs a live KiCad connection (not a snapshot), so the plugin has it and standalone FaradEye does not.

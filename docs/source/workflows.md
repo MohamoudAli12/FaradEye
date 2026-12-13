@@ -66,7 +66,7 @@ Capacitors listed under "have no model and were left out" are not part of the re
 (wf-offline)=
 ## 8. Sharing a board and its results
 
-- **Save snapshot…** stores the board; anyone with KiPI-SI can open it with **Open snapshot…**, or with **Open…** in standalone KiPI-SI, without KiCad or your design files.
-- Keep `<board>.kipi_si-setup.yml` in version control next to the board.
+- **Save snapshot…** stores the board; anyone with FaradEye can open it with **Open snapshot…**, or with **Open…** in standalone FaradEye, without KiCad or your design files.
+- Keep `<board>.faradeye-setup.yml` in version control next to the board.
 - Click **Report** with **HTML** chosen for a single file you can email: it needs nothing but a browser.
 - **Export ▾ → Save results…** (DC) or **Save results…** (AC) lets you reopen a long solve later with **Open results…**.

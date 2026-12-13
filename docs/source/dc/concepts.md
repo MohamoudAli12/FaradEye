@@ -5,11 +5,11 @@
 
 ### Net groups
 
-KiPI-SI solves copper one **net group** at a time. A group is a net plus every net joined to it by a {ref}`series link <dc-links>`. For example, `+3V3` and `+3V3_FILT` joined by a ferrite bead are one group. Each group may be driven by at most one VRM. Ground nets used by VRM or load ground pins are their own groups.
+FaradEye solves copper one **net group** at a time. A group is a net plus every net joined to it by a {ref}`series link <dc-links>`. For example, `+3V3` and `+3V3_FILT` joined by a ferrite bead are one group. Each group may be driven by at most one VRM. Ground nets used by VRM or load ground pins are their own groups.
 
 ### The power tree
 
-A VRM's **input pins** make it a load on its upstream net. KiPI-SI solves the tree from the leaves back to the source: downstream rails first, then each VRM's input current (from its output current, efficiency or quiescent current) is applied as a load upstream. So the 12 V input rail carries the current of everything it feeds.
+A VRM's **input pins** make it a load on its upstream net. FaradEye solves the tree from the leaves back to the source: downstream rails first, then each VRM's input current (from its output current, efficiency or quiescent current) is applied as a load upstream. So the 12 V input rail carries the current of everything it feeds.
 
 ```{figure} /images/power_tree.png
 :alt: Power tree block diagram of the multiphase buck example
@@ -48,14 +48,14 @@ Optional pickers have `(none)` as their first net.
 
 *Guesses from the board, always yours to change*
 
-As you pick pins, KiPI-SI fills in the fields that usually follow from them. Each guess only fills a field you have not set yourself (an empty field, or one it filled in for the previous part), and when the board does not give an answer the field is left as it was. Change anything it fills in: your value is kept.
+As you pick pins, FaradEye fills in the fields that usually follow from them. Each guess only fills a field you have not set yourself (an empty field, or one it filled in for the previous part), and when the board does not give an answer the field is left as it was. Change anything it fills in: your value is kept.
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - When you…
-  - KiPI-SI fills in
+  - FaradEye fills in
 * - pick a VRM's output net
   - **Target voltage** from the net's name: `+3V3`, `3.3V`, `V1P8`, `VDD_0V75`, `+12V`, `-5V`, `VBUS` (5 V). A name with no voltage in it (`VCORE`, `VIN`) leaves the voltage alone.
 * - pick a VRM's output pins
@@ -77,7 +77,7 @@ As you pick pins, KiPI-SI fills in the fields that usually follow from them. Eac
   - The same guesses for its first part. A new series link starts on a two-terminal part between the first two ticked nets that are not grounds.
 ```
 
-**How the ground net is found.** Ground nets are not always called GND, so KiPI-SI tries, in order: ground nets the setup already uses (any VRM, load or probe ground pins), nets named like a ground (`GND`, `PGND`, `AGND`, `VSS`, `EARTH`…), then the board's biggest net (the one with the most pads) if it is not named like a rail. Only nets ticked in the Board panel are used, except grounds the setup already uses. Once one VRM or load has ground pins on an unusually named ground, every later guess uses it.
+**How the ground net is found.** Ground nets are not always called GND, so FaradEye tries, in order: ground nets the setup already uses (any VRM, load or probe ground pins), nets named like a ground (`GND`, `PGND`, `AGND`, `VSS`, `EARTH`…), then the board's biggest net (the one with the most pads) if it is not named like a rail. Only nets ticked in the Board panel are used, except grounds the setup already uses. Once one VRM or load has ground pins on an unusually named ground, every later guess uses it.
 
 (tree-autofill)=
 ## Auto-fill power tree
@@ -96,7 +96,7 @@ How each part is recognised, the first that applies:
 
 The preview lists them sources first, then down the tree. Untick a row to leave it out, change a **Type**, or, for a source, pick another **Part** from the list. Orange cells are guesses to check. The **Voltage** comes from the part's `PI_V` field, the library, or the rail's name; a rail like `VCC` gives none, so its cell is red and **OK** waits for a value. A switch has no voltage of its own.
 
-The rails filled replace their VRMs, loads and links (KiPI-SI asks first), so a wrong source from an earlier Auto-fill rail goes. A part that is a VRM's input is not a load on the rail feeding it: the VRM draws its input current from its own load. Parts not fitted (KiCad's DNP) are left out, so a 0 Ω strap option does not join two rails. Ground pins are set only with **Include the ground pins**, as in Auto-fill rail.
+The rails filled replace their VRMs, loads and links (FaradEye asks first), so a wrong source from an earlier Auto-fill rail goes. A part that is a VRM's input is not a load on the rail feeding it: the VRM draws its input current from its own load. Parts not fitted (KiCad's DNP) are left out, so a 0 Ω strap option does not join two rails. Ground pins are set only with **Include the ground pins**, as in Auto-fill rail.
 
 For {ref}`Coupled Noise <noise-aggressors>`: **Add** on the Aggressors tab lists the switchers found and fills their phases from the board: inductor, switch node, the device's input and ground pins (its own ground pins when the VRM has none) and the capacitors. The `PI_FSW` field (`600kHz`) or the library's `fsw_hz` gives the switching frequency; the edges and the datasheet values are still yours to enter.
 
@@ -105,7 +105,7 @@ For {ref}`Coupled Noise <noise-aggressors>`: **Add** on the Aggressors tab lists
 
 *PI\_I, PI\_R, PI\_IMAX, PI\_PMAX, PI\_TOL, PI\_ROLE, PI\_ESL, PI\_ESR and pi\_parts.yml*
 
-**Auto-fill rail…** on the setup bar fills one rail's power tree from the board. Pick the **Rail** and the part it is **Driven by** (the regulator or connector; the likeliest come first: a regulator {ref}`Auto-fill power tree <tree-autofill>` finds driving the rail, even a switcher not on it itself, then other regulators and connectors; a level translator and a regulator fed from the rail come last). KiPI-SI walks out from the rail's net and looks at every part with pads on it:
+**Auto-fill rail…** on the setup bar fills one rail's power tree from the board. Pick the **Rail** and the part it is **Driven by** (the regulator or connector; the likeliest come first: a regulator {ref}`Auto-fill power tree <tree-autofill>` finds driving the rail, even a switcher not on it itself, then other regulators and connectors; a level translator and a regulator fed from the rail come last). FaradEye walks out from the rail's net and looks at every part with pads on it:
 
 - the source part becomes a **Source** VRM on its pads on the rail, or, when it is a regulator Auto-fill power tree recognises, a **Switcher** or **LDO** with its input pins (a switcher's output pins on its inductor);
 - a part that is another VRM's input is skipped: that VRM draws its current;
@@ -114,7 +114,7 @@ For {ref}`Coupled Noise <noise-aggressors>`: **Add** on the Aggressors tab lists
 - test points, bigger resistors (pull-ups, dividers) and parts not fitted (KiCad's DNP, unless a `PI_ROLE` says otherwise) are skipped;
 - anything else becomes a load on its pads on the net.
 
-The rail's existing VRMs, loads and links are replaced (KiPI-SI asks first); other rails and every setting stay as they are. Capacitor models are only added: a capacitor already in a model keeps it. The result is not saved until you press **Save**. Probes are not added: place them on the AC Probes tab, where the load matters.
+The rail's existing VRMs, loads and links are replaced (FaradEye asks first); other rails and every setting stay as they are. Capacitor models are only added: a capacitor already in a model keeps it. The result is not saved until you press **Save**. Probes are not added: place them on the AC Probes tab, where the load matters.
 
 **Removing** a VRM on the VRMs tab offers to remove the loads, series links and capacitor models on its rail too (its output net and the nets beyond its series links): what Auto-fill rail added with it. **No** removes the VRM alone. A model shared with another rail keeps its parts there.
 
@@ -131,7 +131,7 @@ Nothing is guessed. A load with no current is added at 0 A and a series part wit
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Field
   - Sets
@@ -152,7 +152,7 @@ Nothing is guessed. A load with no current is added at 0 A and a series part wit
   - A load's supply tolerance
   - `±5%`, `+/-5%`, `-3/+5%`, `±0.1V`, `±100mV`
 * - `PI_ROLE`
-  - What the part is, when KiPI-SI would take it for something else
+  - What the part is, when FaradEye would take it for something else
   - `load`, `link`, `vrm`, `ignore`
 * - `PI_ESL`
   - A capacitor's ESL, from its datasheet
@@ -161,7 +161,7 @@ Nothing is guessed. A load with no current is added at 0 A and a series part wit
   - A capacitor's ESR, from its datasheet
   - `30m`, `5mΩ`
 * - `PI_VRM`
-  - A regulator's type, for {ref}`Auto-fill power tree <tree-autofill>`, when KiPI-SI can't tell from the board
+  - A regulator's type, for {ref}`Auto-fill power tree <tree-autofill>`, when FaradEye can't tell from the board
   - `switcher`, `ldo`, `source`
 * - `PI_V`
   - A source's or regulator's output voltage
@@ -212,12 +212,12 @@ A value still unknown is left at 0 (the model shows *values needed*), named in t
 (parts-library)=
 ### The parts library, pi\_parts.yml
 
-Numbers for a part kept once, for every copy of it on every board. KiPI-SI reads two files, when they exist: the user's, in `%APPDATA%\kipi_si\pi_parts.yml` (Windows) or `~/.config/kipi_si/pi_parts.yml` (Linux and macOS, or `$XDG_CONFIG_HOME/kipi_si`), then the project's, beside the board. For a part in both, the project's entry wins. The Auto-fill rail dialog shows which files it found.
+Numbers for a part kept once, for every copy of it on every board. FaradEye reads two files, when they exist: the user's, in `%APPDATA%\faradeye\pi_parts.yml` (Windows) or `~/.config/faradeye/pi_parts.yml` (Linux and macOS, or `$XDG_CONFIG_HOME/faradeye`), then the project's, beside the board. For a part in both, the project's entry wins. The Auto-fill rail dialog shows which files it found.
 
 A part is looked up by its manufacturer part number: the first of its `MANUFACTURER PART NUMBER`, `MPN`, `Manufacturer_Part_Number`, `Manufacturer Part Number`, `MFR PART NUMBER`, `MFN` or `PN` fields, else its value. A part's own PI\_ fields override its library entry.
 
 ```yaml
-kipi_si_parts: 1
+faradeye_parts: 1
 parts:
   LMH6518SQX/NOPB:                  # MPN, or the value field
     supplies:                       # as in a load model
@@ -244,4 +244,4 @@ parts:
 
 Unlike the fields, the library takes plain numbers in the base unit: `current_a: 0.23`, not `230mA`.
 
-After an auto-fill that found parts with no current, resistance or capacitor values, KiPI-SI offers to add them to the project's `pi_parts.yml` with empty values, one entry per part number, to fill in once for every copy. Run **Auto-fill rail…** again after filling them. When the file's last section is not `parts:`, they go to `pi_parts.missing.yml` beside it instead, to copy in by hand.
+After an auto-fill that found parts with no current, resistance or capacitor values, FaradEye offers to add them to the project's `pi_parts.yml` with empty values, one entry per part number, to fill in once for every copy. Run **Auto-fill rail…** again after filling them. When the file's last section is not `parts:`, they go to `pi_parts.missing.yml` beside it instead, to copy in by hand.

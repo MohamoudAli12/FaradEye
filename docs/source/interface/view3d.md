@@ -5,7 +5,7 @@
 
 ```{list-table}
 :header-rows: 1
-:class: kipi-table
+:class: faradeye-table
 
 * - Action
   - Mouse

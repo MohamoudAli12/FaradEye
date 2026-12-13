@@ -2,14 +2,14 @@
 
 import pytest
 
-from kipi_si.core.model.board import Footprint, Net, Pad
-from kipi_si.dc.pi.autofill import input_net
-from kipi_si.dc.pi.importers.rail_autofill import (
+from faradeye.core.model.board import Footprint, Net, Pad
+from faradeye.dc.pi.autofill import input_net
+from faradeye.dc.pi.importers.rail_autofill import (
     AutofillError, PartsLibrary, autofill_rail, source_candidates, vrm_kind,
 )
-from kipi_si.dc.pi.importers.tree_autofill import autofill_tree, find_tree
-from kipi_si.dc.pi.model import PISetup, validate
-from kipi_si.noise.checks import seed_phases, switching_frequency
+from faradeye.dc.pi.importers.tree_autofill import autofill_tree, find_tree
+from faradeye.dc.pi.model import PISetup, validate
+from faradeye.noise.checks import seed_phases, switching_frequency
 from synthetic import make_board
 
 PARTS = {  # ref: (value, fields)
@@ -183,11 +183,11 @@ def test_source_candidates_skip_translators_and_fed_regulators():
 
 def test_declared_kinds_and_voltage_fields():
     assert vrm_kind("Switcher") == "smps" and vrm_kind("LDO") == "ldo" and vrm_kind("x") == ""
-    lib = PartsLibrary.from_dict({"kipi_si_parts": 1, "parts": {
+    lib = PartsLibrary.from_dict({"faradeye_parts": 1, "parts": {
         "BUCK": {"vrm": {"kind": "smps", "fsw_hz": 1e6}}}})
     assert lib.parts["BUCK"].vrm.kind == "smps"
     with pytest.raises(AutofillError, match="kind"):
-        PartsLibrary.from_dict({"kipi_si_parts": 1, "parts": {"X": {"vrm": {"kind": "nope"}}}})
+        PartsLibrary.from_dict({"faradeye_parts": 1, "parts": {"X": {"vrm": {"kind": "nope"}}}})
     snap = board(parts={"J1": ("CONN", {"PI_V": "12V"})})
     src = by_ref(find_tree(snap, PartsLibrary()))["J1"]
     assert (src.voltage, src.voltage_from) == (12.0, "PI_V")
@@ -313,7 +313,7 @@ def test_one_input_behind_a_switch_is_the_source():
 def test_dialog_makes_the_user_pick_one_input():
     from qtpy.QtCore import Qt
     from qtpy.QtWidgets import QApplication, QDialogButtonBox
-    from kipi_si.dc.gui.tree_autofill_dialog import TreeAutofillDialog
+    from faradeye.dc.gui.tree_autofill_dialog import TreeAutofillDialog
     _app = QApplication.instance() or QApplication([])
     snap = ored()
     d = TreeAutofillDialog(snap, PartsLibrary(), find_tree(snap, PartsLibrary()))
