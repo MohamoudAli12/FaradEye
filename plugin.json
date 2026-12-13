@@ -15,8 +15,8 @@
             "show-button": true,
             "scopes": ["pcb"],
             "entrypoint": "faradeye_entry.py",
-            "icons-light": ["resources/faradeye_24.png", "resources/faradeye_48.png"],
-            "icons-dark": ["resources/faradeye_24.png", "resources/faradeye_48.png"]
+            "icons-light": ["faradeye/resources/faradeye_24.png", "faradeye/resources/faradeye_48.png"],
+            "icons-dark": ["faradeye/resources/faradeye_24.png", "faradeye/resources/faradeye_48.png"]
         }
     ]
 }

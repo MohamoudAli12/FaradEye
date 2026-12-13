@@ -32,13 +32,13 @@ from typing import List, Optional
 
 from faradeye.launcher.appid import APP_ID, set_process_app_id  # noqa: F401 - tests use APP_ID
 from faradeye.launcher.appid import tag_window as tag_windows_button
+from faradeye.launcher.paths import RESOURCES
 
 log = logging.getLogger(__name__)
 
 NAME = "FaradEye"
 DESKTOP_NAME = "faradeye"
 ROOT = Path(__file__).resolve().parents[2]
-RESOURCES = ROOT / "resources"
 
 
 def icon_files() -> List[Path]:
@@ -112,14 +112,18 @@ def _set_windows_app_id() -> None:
 
 def relaunch_command() -> Optional[str]:
     """What a pinned taskbar button runs: the standalone launcher, with no console, by
-    the Python that started it (else this one). None without the launcher."""
-    launcher = ROOT / "faradeye_launcher.pyw"
-    if not launcher.is_file():
+    the Python that started it (else this one); installed as a package, FaradEye itself.
+    None for a plugin with no launcher beside it."""
+    from faradeye.launcher.shortcut import command_line, installed, start_args, windowed_python
+    if installed(ROOT) and _in_kicad():
         return None
-    python = Path(os.environ.get("FARADEYE_LAUNCHER_PYTHON") or sys.executable)
-    if python.with_name("pythonw.exe").is_file():
-        python = python.with_name("pythonw.exe")
-    return f'"{python}" "{launcher}"'
+    python = windowed_python(Path(os.environ.get("FARADEYE_LAUNCHER_PYTHON") or sys.executable))
+    return command_line([str(python), *start_args(ROOT, windowed=True)])
+
+
+def _in_kicad() -> bool:
+    """Started by KiCad as its plugin, which only KiCad can start again."""
+    return bool(os.environ.get("KICAD_API_SOCKET"))
 
 
 def _set_windows_relaunch_properties(hwnd: int) -> None:
@@ -235,8 +239,8 @@ def _write_desktop_file() -> None:
     text = desktop_entry()
     if path.is_file():
         old = path.read_text(encoding="utf-8")
-        # The launcher's menu entry (--create-shortcut) serves the window just as well.
-        if old == text or "faradeye_launcher" in old:
+        # A menu entry (--create-shortcut) serves the window just as well.
+        if old == text or "NoDisplay=true" not in old:
             return
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")

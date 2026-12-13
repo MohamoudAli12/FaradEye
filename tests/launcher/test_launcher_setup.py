@@ -454,6 +454,7 @@ def test_the_shortcut_option(started, monkeypatch, tmp_path):
 
 def test_a_linux_menu_entry(tmp_path, monkeypatch):
     from faradeye.launcher import shortcut
+    monkeypatch.setattr(shortcut, "installed", lambda root: False)    # a FaradEye folder
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     path = shortcut.create("linux", root=Path("/opt/FaradEye"))
     assert path == tmp_path / "applications" / "faradeye.desktop"
@@ -477,16 +478,46 @@ def test_a_macos_app_that_runs_the_launcher(tmp_path):
     if sys.platform != "win32":
         assert os.access(contents / "MacOS" / "FaradEye", os.X_OK)
     icns = (contents / "Resources" / "faradeye.icns").read_bytes()
-    png = (paths.FARADEYE_ROOT / "resources" / "faradeye_256.png").read_bytes()
+    png = (paths.RESOURCES / "faradeye_256.png").read_bytes()
     assert icns[:4] == b"icns" and int.from_bytes(icns[4:8], "big") == len(icns)
     assert icns[8:12] == b"ic08" and icns[16:] == png
 
 
-def test_the_mac_script_quotes_paths_with_spaces_and_quotes():
+def test_the_mac_script_quotes_paths_with_spaces_and_quotes(monkeypatch):
     from faradeye.launcher import shortcut
+    monkeypatch.setattr(shortcut, "installed", lambda root: False)
     text = shortcut.mac_script("/opt/my python/bin/python3", PurePosixPath("/Users/a/it's FaradEye"))
     assert "exec '/opt/my python/bin/python3' '/Users/a/it'\\''s FaradEye/faradeye_launcher.pyw'" \
         in text
+
+
+def test_installed_as_a_package_the_shortcuts_run_faradeye_itself(tmp_path, monkeypatch):
+    """pip, pipx or uv tool: no launcher beside the package, so ``python -m faradeye``."""
+    from faradeye.launcher import shortcut
+    site = tmp_path / "site-packages"
+    site.mkdir()
+    assert shortcut.installed(site) and not shortcut.installed(paths.FARADEYE_ROOT)
+    assert f'Exec="{sys.executable}" "-m" "faradeye" %f' in shortcut.desktop_entry(sys.executable, site)
+    assert shortcut.mac_script("/usr/bin/python3", site).endswith("exec '/usr/bin/python3' '-m' 'faradeye'\n")
+    assert shortcut.windows_target(site)[1] == '"-m" "faradeye"'
+    assert "Icon=" in shortcut.desktop_entry(sys.executable, site)   # the icons are in the package
+
+
+def test_an_installed_faradeye_makes_its_shortcut_on_the_first_start_only(tmp_path, monkeypatch):
+    from faradeye.launcher import shortcut
+    made = []
+    monkeypatch.setattr(shortcut, "create", lambda root: made.append(root) or tmp_path / "menu")
+    done = tmp_path / "data" / "shortcut-made.txt"
+    assert shortcut.create_once(paths.FARADEYE_ROOT, done) is None and made == []   # a folder
+    site = tmp_path / "site-packages"
+    assert shortcut.create_once(site, done) == tmp_path / "menu" and done.is_file()
+    assert shortcut.create_once(site, done) is None and made == [site]   # deleted stays deleted
+
+    def fail(root):
+        raise shortcut.ShortcutError("no PowerShell")
+    monkeypatch.setattr(shortcut, "create", fail)
+    done.unlink()
+    assert shortcut.create_once(site, done) is None and done.is_file()   # never raises
 
 
 def test_other_platforms_say_how_to_start_faradeye_instead():
@@ -506,7 +537,7 @@ def test_a_faradeye_icon_in_the_faradeye_folder(tmp_path, monkeypatch):
     from faradeye.launcher import shortcut
     root, stamp = tmp_path / "FaradEye folder", tmp_path / "data" / "stamp.txt"
     root.mkdir()
-    (root / "desktop.ini").write_text("[.ShellClassInfo]\nIconResource=resources\\faradeye.ico,0\n")
+    (root / "desktop.ini").write_text("[.ShellClassInfo]\nIconResource=faradeye\\resources\\faradeye.ico,0\n")
     shortcut.keep_folder_icon(root, stamp)
     lnk = root / "FaradEye.lnk"
     assert lnk.is_file() and stamp.is_file()

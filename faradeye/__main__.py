@@ -4,8 +4,10 @@
     python -m faradeye board.faradeye.json.gz   # standalone, opening this board file
     python -m faradeye link.faradeye-sch.json   # standalone, opening this schematic
     python -m faradeye --dump out.json.gz   # extract from the running KiCad and save, no GUI
+    python -m faradeye --create-shortcut    # put FaradEye in the Start menu / applications menu
 
-Started from a terminal, FaradEye runs standalone and needs no KiCad. To run the plugin
+Started from a terminal, FaradEye runs standalone and needs no KiCad. Installed as a package
+(pip, pipx, uv tool), its first start puts it in the Start menu or applications menu. To run the plugin
 workflow from a terminal instead (connect to the running KiCad PCB editor), set
 ``FARADEYE_HOST=plugin``; ``--snapshot`` then opens a saved snapshot beside it.
 """
@@ -27,8 +29,19 @@ def main(argv=None) -> int:
                     help="standalone, with no file: a new schematic, not the start screen")
     ap.add_argument("--dump", metavar="PATH", help="extract from KiCad, save snapshot, exit")
     ap.add_argument("--refill", action="store_true", help="refill zones before extracting")
+    ap.add_argument("--create-shortcut", action="store_true",
+                    help="put FaradEye in the Start menu (Windows), the applications menu (Linux) "
+                         "or ~/Applications (macOS), then exit")
     ap.add_argument("--debug", action="store_true")
     args = ap.parse_args(argv)
+    if args.create_shortcut:
+        from faradeye.launcher.shortcut import ShortcutError, create
+        try:
+            print(f"FaradEye is in your applications now ({create()}).")
+            return 0
+        except ShortcutError as e:
+            print(f"No shortcut was made: {e}", file=sys.stderr)
+            return 2
     path = args.board or args.snapshot
     missing = missing_packages()
     if missing:
@@ -57,6 +70,11 @@ def main(argv=None) -> int:
     from faradeye.host import Host, detect, set_current
     host = detect()
     set_current(host)
+    if host is Host.STANDALONE:
+        from faradeye.launcher.shortcut import create_once
+        made = create_once()
+        if made:
+            print(f"FaradEye is in your applications now ({made}).")
     source = schematic = None
     if host is Host.STANDALONE and path:
         if _is_schematic(path):

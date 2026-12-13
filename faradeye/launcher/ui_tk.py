@@ -17,7 +17,7 @@ from typing import Optional
 
 from faradeye.launcher import appearance, deps
 from faradeye.launcher.install import Canceled
-from faradeye.launcher.paths import FARADEYE_ROOT
+from faradeye.launcher.paths import FARADEYE_ROOT, RESOURCES
 from faradeye.launcher.setup_env import PARDISO_CONS, PARDISO_PROS, PARDISO_TITLE, Summary
 from faradeye.launcher.state import State
 
@@ -141,7 +141,7 @@ class TkUI:
     def _set_icon(self) -> None:
         """The FaradEye icon in the title bar, taskbar, panel or Dock (macOS takes it from
         here too). Windows gets the .ico, with sizes made for it."""
-        res = FARADEYE_ROOT / "resources"
+        res = RESOURCES
         try:
             self._icons = [tk.PhotoImage(file=str(res / n))
                            for n in ("faradeye_256.png", "faradeye_48.png") if (res / n).is_file()]
@@ -165,7 +165,7 @@ class TkUI:
             from faradeye.launcher.shortcut import windows_target
             target, args = windows_target(FARADEYE_ROOT)
             tag_window(int(self.root.wm_frame(), 16), f'"{target}" {args}', "FaradEye",
-                       FARADEYE_ROOT / "resources" / "faradeye.ico")
+                       RESOURCES / "faradeye.ico")
         except Exception:  # noqa: BLE001 - cosmetic
             pass
 

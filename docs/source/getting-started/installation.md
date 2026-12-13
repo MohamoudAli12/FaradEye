@@ -60,6 +60,21 @@ FaradEye runs two ways, from the same folder:
 
 ## Standalone
 
+**From PyPI**, with [pipx](https://pipx.pypa.io) (or `uv tool install faradeye`):
+
+```sh
+pipx install faradeye
+faradeye
+```
+
+The first start adds FaradEye to the Start menu (Windows), the applications menu (Linux) or
+`~/Applications` (macOS), so after that it starts like any other app; `faradeye
+--create-shortcut` adds it again. `pipx upgrade faradeye` updates it. `pipx install
+"faradeye[kicad]"` adds what reading the board from a running KiCad needs. This installs the
+standalone app only: FaradEye's button in KiCad comes from the plugin.
+
+**From the release zip**, with a setup window that installs the packages:
+
 1. Install **Python 3.10 to 3.13** if you do not have one (from
    [python.org](https://www.python.org/downloads/), or your package manager). On Linux, add
    `python3-venv` (Debian, Ubuntu) and, for the setup window, `python3-tk`.

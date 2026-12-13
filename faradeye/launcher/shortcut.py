@@ -10,7 +10,9 @@
 * macOS: ``--create-shortcut`` makes a small ``FaradEye.app`` in ``~/Applications`` that runs
   the launcher.
 
-Each runs this folder's launcher with the Python that is running it now. Standard library
+Each runs this folder's launcher with the Python that is running it now. FaradEye installed
+as a package (pip, pipx, ``uv tool``) has no launcher: its shortcut runs ``python -m faradeye``
+instead, and ``faradeye`` makes it on the first start (:func:`create_once`). Standard library
 only."""
 
 from __future__ import annotations
@@ -21,12 +23,30 @@ import sys
 from pathlib import Path
 from typing import List, Mapping, Optional, Tuple
 
-from faradeye.launcher.paths import FARADEYE_ROOT
+from faradeye.launcher.paths import FARADEYE_ROOT, RESOURCES, data_dir
 from faradeye.launcher.system import child_kwargs
 
 
 class ShortcutError(RuntimeError):
     pass
+
+
+def installed(root: Path = FARADEYE_ROOT) -> bool:
+    """FaradEye installed as a package (pip, pipx, uv tool), with no launcher beside it."""
+    return not (root / "faradeye_launcher.py").is_file()
+
+
+def start_args(root: Path = FARADEYE_ROOT, windowed: bool = False) -> List[str]:
+    """What a shortcut gives Python: this folder's launcher (``.pyw`` with no console), or
+    the installed package."""
+    if installed(root):
+        return ["-m", "faradeye"]
+    return [str(root / ("faradeye_launcher.pyw" if windowed else "faradeye_launcher.py"))]
+
+
+def command_line(args: List[str]) -> str:
+    """``args`` as one command line, each quoted (Windows and .desktop Exec read it so)."""
+    return " ".join(f'"{a}"' for a in args)
 
 
 def windows_path(environ: Optional[Mapping[str, str]] = None) -> Path:
@@ -65,8 +85,8 @@ def desktop_entry(python: str, root: Path = FARADEYE_ROOT) -> str:
         "Type=Application",
         "Name=FaradEye",
         "Comment=Power integrity analysis of PCBs (standalone)",
-        f'Exec="{python}" "{root / "faradeye_launcher.py"}" %f',
-        *([f"Icon={icon}"] if (icon := root / "resources" / "faradeye_256.png").is_file() else []),
+        f"Exec={command_line([python, *start_args(root)])} %f",
+        *([f"Icon={icon}"] if (icon := RESOURCES / "faradeye_256.png").is_file() else []),
         "Terminal=false",
         "StartupWMClass=FaradEye",            # the launcher's and FaradEye's windows
         "Categories=Science;Engineering;Electronics;",
@@ -75,15 +95,19 @@ def desktop_entry(python: str, root: Path = FARADEYE_ROOT) -> str:
 
 
 def windows_target(root: Path) -> Tuple[Path, str]:
-    """(program, arguments): the launcher with no console, by this Python."""
-    pythonw = Path(sys.executable).with_name("pythonw.exe")
-    target = pythonw if pythonw.is_file() else Path(sys.executable)
-    return target, f'"{root / "faradeye_launcher.pyw"}"'
+    """(program, arguments): FaradEye with no console, by this Python."""
+    return windowed_python(Path(sys.executable)), command_line(start_args(root, windowed=True))
 
 
-def _ico(root: Path) -> str:
+def windowed_python(python: Path) -> Path:
+    """Windows: the ``pythonw.exe`` beside ``python``, which opens no console, if there is one."""
+    pythonw = python.with_name("pythonw.exe")
+    return pythonw if pythonw.is_file() else python
+
+
+def _ico() -> str:
     """The shortcut's icon, or "" for Windows' default when there is none."""
-    ico = root / "resources" / "faradeye.ico"
+    ico = RESOURCES / "faradeye.ico"
     return str(ico) if ico.is_file() else ""
 
 
@@ -91,7 +115,7 @@ def _write_lnk(path: Path, root: Path) -> None:
     target, args = windows_target(root)
     path.parent.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, FARADEYE_LNK=str(path), FARADEYE_TARGET=str(target), FARADEYE_ARGS=args,
-               FARADEYE_DIR=str(root), FARADEYE_ICON=_ico(root))
+               FARADEYE_DIR=str(root), FARADEYE_ICON=_ico())
     try:
         out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _PS],
                              env=env, capture_output=True, text=True, timeout=60,
@@ -132,7 +156,7 @@ def mac_script(python: str, root: Path = FARADEYE_ROOT) -> str:
     """What the app runs. No arguments are passed on: old macOS adds a ``-psn_...`` one."""
     def quote(text: str) -> str:
         return "'" + text.replace("'", "'\\''") + "'"
-    return f"#!/bin/sh\nexec {quote(python)} {quote(str(root / 'faradeye_launcher.pyw'))}\n"
+    return f"#!/bin/sh\nexec {' '.join(quote(a) for a in [python, *start_args(root, windowed=True)])}\n"
 
 
 def _write_app(app: Path, root: Path) -> None:
@@ -143,7 +167,7 @@ def _write_app(app: Path, root: Path) -> None:
     exe = contents / "MacOS" / "FaradEye"
     exe.write_text(mac_script(sys.executable, root), encoding="utf-8")
     exe.chmod(0o755)
-    png = root / "resources" / "faradeye_256.png"
+    png = RESOURCES / "faradeye_256.png"
     if png.is_file():
         (contents / "Resources" / "faradeye.icns").write_bytes(icns([("ic08", png.read_bytes())]))
     os.utime(app)                       # Finder looks at a changed bundle's icon again
@@ -170,7 +194,24 @@ def create(platform: Optional[str] = None, root: Path = FARADEYE_ROOT,
     except OSError as e:
         raise ShortcutError(str(e)) from e
     raise ShortcutError(f"making a shortcut is not supported on {platform}; start FaradEye with "
-                        f"python3 \"{root / 'faradeye_launcher.py'}\"")
+                        f"python3 {command_line(start_args(root))}")
+
+
+def create_once(root: Path = FARADEYE_ROOT, done: Optional[Path] = None) -> Optional[Path]:
+    """The first start of an installed FaradEye puts it in the applications menu, once:
+    ``done`` remembers it was tried, so a shortcut the user deleted stays deleted. Returns
+    where it is, or None if nothing was made. Never raises."""
+    if not installed(root):
+        return None                 # run from its folder: the launcher's shortcuts serve
+    done = done or data_dir() / "shortcut-made.txt"
+    if done.is_file():
+        return None
+    try:
+        done.parent.mkdir(parents=True, exist_ok=True)
+        done.write_text(sys.executable, encoding="utf-8")
+        return create(root=root)
+    except (ShortcutError, OSError):
+        return None
 
 
 def keep_folder_icon(root: Path = FARADEYE_ROOT, stamp: Optional[Path] = None) -> None:

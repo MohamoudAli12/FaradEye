@@ -57,6 +57,12 @@ milestones rather than versions that were ever set.
   folder (`faradeye_reports`). Files, settings and environment variables from KiPI or
   KiPI-SI are not read: rename them to the new names to keep using them. In KiCad, FaradEye
   installs as a new package; remove the KiPI-SI one.
+- **Installable from PyPI.** `pipx install faradeye` (or `uv tool install faradeye`) installs
+  standalone FaradEye with a `faradeye` command, and `faradeye-gui`, which opens no console
+  on Windows. Its first start adds FaradEye to the Start menu, the applications menu or
+  `~/Applications`, once; `faradeye --create-shortcut` adds it again. The icons moved into
+  the package (`faradeye/resources/`) so an installed FaradEye has them, and the README's
+  images and links are full addresses, so they show on PyPI too.
 - **Managed with uv.** `uv sync` makes the development environment from the committed
   `uv.lock`, with the plugin's packages and the tools. The dev tools moved from the `dev`
   extra and `requirements-dev.txt` to `pyproject.toml`'s `lint`, `test` and `dev` dependency

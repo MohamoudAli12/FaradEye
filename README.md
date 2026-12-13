@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="resources/faradeye_logo_name.svg" alt="FaradEye: Power &amp; Signal Integrity" height="128">
+  <img src="https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/faradeye/resources/faradeye_logo_name.svg" alt="FaradEye: Power &amp; Signal Integrity" height="128">
 </p>
 
 <h1 align="center">FaradEye</h1>
@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/MohamoudAli12/FaradEye/actions/workflows/ci.yml"><img src="https://github.com/MohamoudAli12/FaradEye/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3"></a>
+  <a href="https://github.com/MohamoudAli12/FaradEye/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3"></a>
   <a href="#install"><img src="https://img.shields.io/badge/KiCad-9.0%2B-314cb0.svg?logo=kicad&logoColor=white" alt="KiCad 9.0+"></a>
   <a href="#install"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg" alt="Platform: Windows | Linux | macOS"></a>
   <a href="#install"><img src="https://img.shields.io/badge/python-3.10%E2%80%933.13-3776ab.svg?logo=python&logoColor=white" alt="Python 3.10–3.13"></a>
@@ -24,11 +24,11 @@ and written to a report you can send to anyone.
 It runs as a **KiCad 9 / 10 plugin** (one toolbar button) or **standalone**, opening KiCad,
 ODB++, HyperLynx and Altium Designer board files without KiCad installed.
 
-**Status: 0.9.3 (alpha, in development)** ([changelog](docs/CHANGELOG.md)). Treat results as an
+**Status: 0.9.3 (alpha, in development)** ([changelog](https://github.com/MohamoudAli12/FaradEye/blob/main/docs/CHANGELOG.md)). Treat results as an
 engineering estimate and sanity-check anything surprising. FaradEye is a fork of
 [KiPI](https://github.com/drewsum/KiPI) by Drew Maatman, extended with signal integrity.
 
-![Current density with flow arrows through the +12V input path and the U201 eFuse, with the Series links table](docs/source/images/current_density.png)
+![Current density with flow arrows through the +12V input path and the U201 eFuse, with the Series links table](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/current_density.png)
 
 ## Contents
 
@@ -156,6 +156,21 @@ setup files, so you can switch freely.
 
 ### Standalone
 
+**From PyPI**, with [pipx](https://pipx.pypa.io) (or `uv tool install faradeye`):
+
+```sh
+pipx install faradeye
+faradeye
+```
+
+The first start adds FaradEye to the Start menu (Windows), the applications menu (Linux) or
+`~/Applications` (macOS), so after that it starts like any other app; `faradeye
+--create-shortcut` adds it again. `pipx upgrade faradeye` updates it. `pipx install
+"faradeye[kicad]"` adds what reading the board from a running KiCad needs. This installs the
+standalone app only: FaradEye's button in KiCad comes from the plugin.
+
+**From the release zip**, with a setup window that installs the packages:
+
 1. Install **Python 3.10 to 3.13** from [python.org](https://www.python.org/downloads/) or
    your package manager. On Linux, also install `python3-venv` (Debian, Ubuntu) and, for the
    setup window, `python3-tk`.
@@ -178,7 +193,7 @@ an environment of FaradEye's own, outside the FaradEye folder (`FARADEYE_HOME` p
 | macOS | `~/Library/Application Support/FaradEye` |
 | Linux | `~/.local/share/faradeye` |
 
-![The launcher's setup window on a first start: every package with its size, and the optional PARDISO solver](docs/source/images/launcher_setup.png)
+![The launcher's setup window on a first start: every package with its size, and the optional PARDISO solver](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/launcher_setup.png)
 
 On Windows the first start leaves a **FaradEye** shortcut next to the launcher. On Linux and
 macOS, `python3 faradeye_launcher.py --create-shortcut` adds FaradEye to the applications menu
@@ -229,7 +244,7 @@ FaradEye falls back to SciPy and says so in the log.
 
 ## A tour of the window
 
-![PI Models marking the parts of the analysis, snapped to the selected +3.3V switcher](docs/source/images/pi_models.png)
+![PI Models marking the parts of the analysis, snapped to the selected +3.3V switcher](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/pi_models.png)
 
 The window has the same shape in every mode.
 
@@ -259,7 +274,7 @@ Two toolbar windows help you understand the board before solving:
 
 | Power tree | Stackup |
 |---|---|
-| ![The power tree of the multiphase buck example](docs/source/images/power_tree.png) | ![The Stackup window](docs/source/images/stackup.png) |
+| ![The power tree of the multiphase buck example](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/power_tree.png) | ![The Stackup window](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/stackup.png) |
 | A block diagram of the modelled power network, left to right in the direction power flows. Saves as PNG. | Every copper and dielectric layer with thickness, material, εr, thermal conductivity and resistivity, drawn to scale. Untick **Lock to imported values** to try other thicknesses and materials: every analysis uses the edited stackup. |
 
 Every control has a tooltip, and the [user guide](https://mohamoudali12.github.io/FaradEye/interface/keyboard-shortcuts.html)
@@ -302,7 +317,7 @@ build it by hand:
 
 | Loads | Mesh and via plating | Thermal |
 |---|---|---|
-| ![Load editor](docs/source/images/setup_loads.png) | ![The Mesh tab](docs/source/images/setup_mesh.png) | ![Thermal settings](docs/source/images/setup_thermal.png) |
+| ![Load editor](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/setup_loads.png) | ![The Mesh tab](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/setup_mesh.png) | ![Thermal settings](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/setup_thermal.png) |
 
 **Solve** with **Solve all**. Every rail is meshed and solved, downstream loads first.
 Progress streams into the log.
@@ -311,11 +326,11 @@ Progress streams into the log.
 density** (tick **Arrows** to see the flow), **Power density**, **Via current** or
 **Temperature**. Click any point to probe it, and narrow the **Color scale** to look closer.
 
-![Voltage drop along the +12V input plane, from the input connector to the two loads, with the Loads results table](docs/source/images/voltage.png)
+![Voltage drop along the +12V input plane, from the input connector to the two loads, with the Loads results table](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/voltage.png)
 
 | Via current | Temperature |
 |---|---|
-| ![Via current, with the Vias table ranked by current](docs/source/images/via_current.png) | ![Board temperature from the electro-thermal solve](docs/source/images/temperature.png) |
+| ![Via current, with the Vias table ranked by current](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/via_current.png) | ![Board temperature from the electro-thermal solve](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/temperature.png) |
 
 The result tabs give **Loads** (effective voltage, drop and PASS/FAIL), **VRMs** (input
 current, conversion loss, regulation), **Series links** (I²R losses), **Vias** ranked by
@@ -328,7 +343,7 @@ and a user-notes box. Or choose **PDF**. **Export ▾** writes CSV or ParaView f
 
 | Summary tables | Interactive 3D per net group |
 |---|---|
-| ![Report summary tables](docs/source/images/report_tables.png) | ![Report 3D voltage view](docs/source/images/report_3d.png) |
+| ![Report summary tables](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/report_tables.png) | ![Report 3D voltage view](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/report_3d.png) |
 
 ### 2. AC: PDN impedance
 
@@ -352,7 +367,7 @@ Switch to **AC**. VRMs and series links are shared with DC mode. The **AC setup*
 
 | Capacitor models | Target calculator |
 |---|---|
-| ![Capacitors tab](docs/source/images/ac_capacitors.png) | ![Target impedance calculator](docs/source/images/ac_target_calc.png) |
+| ![Capacitors tab](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/ac_capacitors.png) | ![Target impedance calculator](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/ac_target_calc.png) |
 
 Pick the **Rail** and **Ground** and click **Solve rail**. The rail's copper and its ground
 are field-solved, so plane resistance, spreading inductance, plane capacitance, cavity
@@ -365,9 +380,9 @@ cursor to read values (linear or log axis). The **Board map** shows the mesh, pr
 capacitors, and the **Transient** tab estimates each probe's undershoot and overshoot for its
 load step. **Report**, **Export CSV…** and **Save results…** work as in DC mode.
 
-![The impedance plot of the example's 0.9 V core rail against its custom target, with the cursor on the anti-resonance](docs/source/images/ac_impedance.png)
+![The impedance plot of the example's 0.9 V core rail against its custom target, with the cursor on the anti-resonance](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/ac_impedance.png)
 
-![The Board map of the core rail's solve: the VCORE and GND mesh, the probe and the capacitors by model](docs/source/images/ac_board_map.png)
+![The Board map of the core rail's solve: the VCORE and GND mesh, the probe and the capacitors by model](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/ac_board_map.png)
 
 ### 3. Coupled Noise: switcher noise on signal nets
 
@@ -394,7 +409,7 @@ signal net near the aggressor.
 The **Waveforms** tab plots the switch node with its ringing, the inductor and capacitor
 currents and the rail ripple, in time or as a spectrum.
 
-![The Waveforms tab: the buck's switch node over two periods, ringing on each hard rising edge](docs/source/images/noise_waveforms.png)
+![The Waveforms tab: the buck's switch node over two periods, ringing on each hard rising edge](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/noise_waveforms.png)
 
 The **Results** table lists each victim's peak noise at its receiver, its margin, the
 dominant mechanism and PASS or FAIL. **Victim noise** plots the noise as a whole or by
@@ -403,7 +418,7 @@ levels against its thresholds.
 
 | Victim noise by mechanism | Held high and low |
 |---|---|
-| ![Victim noise for SIG_SW with its capacitive and inductive parts](docs/source/images/noise_victim.png) | ![SIG_SW held high and low](docs/source/images/noise_states.png) |
+| ![Victim noise for SIG_SW with its capacitive and inductive parts](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/noise_victim.png) | ![SIG_SW held high and low](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/noise_states.png) |
 
 **Coupling in 3D** colours the victim's traces by their share of the peak noise, so the
 pieces to move stand out. **Hot loops in 3D** draws the capacitor loops' current, and
@@ -411,7 +426,7 @@ pieces to move stand out. **Hot loops in 3D** draws the capacitor loops' current
 radiated estimate against CISPR 32 class B. Victims crossing a split in their reference plane
 are flagged.
 
-![Coupling in 3D for SIG_LOOP: the victim colored by its share of the peak, beside the capacitor loops](docs/source/images/noise_coupling_3d.png)
+![Coupling in 3D for SIG_LOOP: the victim colored by its share of the peak, beside the capacitor loops](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/noise_coupling_3d.png)
 
 Each mechanism points to a different fix: capacitive noise comes from the switch node's
 dV/dt, inductive noise from the hot loop's dI/dt, and common noise from the switching
@@ -471,9 +486,9 @@ every channel side by side.
 
 | A good channel | A bad channel |
 |---|---|
-| ![An open eye](docs/source/images/si_eye_good.png) | ![A closed eye](docs/source/images/si_eye_closed.png) |
-| ![TDR of a well matched trace](docs/source/images/si_tdr_good.png) | ![TDR showing an impedance discontinuity](docs/source/images/si_tdr_bad.png) |
-| ![Low crosstalk](docs/source/images/si_xtalk_good.png) | ![High crosstalk](docs/source/images/si_xtalk_bad.png) |
+| ![An open eye](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/si_eye_good.png) | ![A closed eye](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/si_eye_closed.png) |
+| ![TDR of a well matched trace](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/si_tdr_good.png) | ![TDR showing an impedance discontinuity](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/si_tdr_bad.png) |
+| ![Low crosstalk](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/si_xtalk_good.png) | ![High crosstalk](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/si_xtalk_bad.png) |
 
 **Export Touchstone…** writes the channel's `.s2p` or `.s4p`, and **Export SPICE…** a passive
 rational model of it as a SPICE subcircuit for any circuit simulator. **Report** writes one
@@ -643,11 +658,11 @@ command line as in the quick start.
 
 | Example | What it shows | Modes |
 |---|---|---|
-| [`examples/multiphase_buck`](examples/multiphase_buck) | A 4-phase 12 V → 0.9 V, 40 A core rail with its power tree, loads, capacitor models and probes | DC, AC |
-| [`examples/validation/coupled_noise`](examples/validation/coupled_noise) | A 12 V to 1.8 V, 1 MHz buck over a ground plane with three victim nets | Noise |
-| [`examples/signal_integrity`](examples/signal_integrity) | A clock net through a series resistor and a USB pair changing layers through vias, with a channel for each | SI |
-| [`examples/si_demo`](examples/si_demo) | A full KiCad project (schematic and 6-layer PCB) with good and bad versions of PCIe, USB 3, USB 2 over a plane slot, DDR byte lanes and a clock, each as a channel | SI |
-| [`examples/validation`](examples/validation) | Small boards with hand-calculable answers, used by the accuracy tests | DC, AC |
+| [`examples/multiphase_buck`](https://github.com/MohamoudAli12/FaradEye/tree/main/examples/multiphase_buck) | A 4-phase 12 V → 0.9 V, 40 A core rail with its power tree, loads, capacitor models and probes | DC, AC |
+| [`examples/validation/coupled_noise`](https://github.com/MohamoudAli12/FaradEye/tree/main/examples/validation/coupled_noise) | A 12 V to 1.8 V, 1 MHz buck over a ground plane with three victim nets | Noise |
+| [`examples/signal_integrity`](https://github.com/MohamoudAli12/FaradEye/tree/main/examples/signal_integrity) | A clock net through a series resistor and a USB pair changing layers through vias, with a channel for each | SI |
+| [`examples/si_demo`](https://github.com/MohamoudAli12/FaradEye/tree/main/examples/si_demo) | A full KiCad project (schematic and 6-layer PCB) with good and bad versions of PCIe, USB 3, USB 2 over a plane slot, DDR byte lanes and a clock, each as a channel | SI |
+| [`examples/validation`](https://github.com/MohamoudAli12/FaradEye/tree/main/examples/validation) | Small boards with hand-calculable answers, used by the accuracy tests | DC, AC |
 
 ## Files FaradEye reads and writes
 
@@ -688,10 +703,10 @@ The full documentation is online at **<https://mohamoudali12.github.io/FaradEye/
 
 | Where | What |
 |---|---|
-| **Help** button or **F1** in FaradEye, or [the documentation site](https://mohamoudali12.github.io/FaradEye/) | The user guide: getting started, every panel and button, each analysis mode, workflows and a reference. Built from [`docs/`](docs/README.md) and published on every push to main. |
+| **Help** button or **F1** in FaradEye, or [the documentation site](https://mohamoudali12.github.io/FaradEye/) | The user guide: getting started, every panel and button, each analysis mode, workflows and a reference. Built from [`docs/`](https://github.com/MohamoudAli12/FaradEye/blob/main/docs/README.md) and published on every push to main. |
 | [Theory](https://mohamoudali12.github.io/FaradEye/theory/index.html) | The Solver Guide: what power integrity is, why it matters, and how the mesh and the DC, thermal, AC, noise and SI solvers work. Linked from **About** too. |
-| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | What changed in each version. |
-| [`docs/research.md`](docs/research.md) | Background notes and references for the methods. |
+| [`docs/CHANGELOG.md`](https://github.com/MohamoudAli12/FaradEye/blob/main/docs/CHANGELOG.md) | What changed in each version. |
+| [`docs/research.md`](https://github.com/MohamoudAli12/FaradEye/blob/main/docs/research.md) | Background notes and references for the methods. |
 | Tooltips | Every control in FaradEye explains itself on hover. |
 
 ## Packaging
@@ -733,7 +748,7 @@ them in step. After changing them, run `uv run python .github/scripts/dep_sizes.
 
 **Tests** follow the package (`tests/core`, `tests/dc`, `tests/ac`, `tests/noise`, `tests/si`,
 `tests/sources`, `tests/gui`, `tests/launcher`). `tests/accuracy` solves the boards in
-[`examples/validation`](examples/validation) and compares the results with hand calculations:
+[`examples/validation`](https://github.com/MohamoudAli12/FaradEye/tree/main/examples/validation) and compares the results with hand calculations:
 
 | Board | Checks |
 |---|---|
@@ -779,7 +794,7 @@ Releases are versioned with `uv run bump-my-version bump patch|minor|major`.
 ## License
 
 FaradEye is free software: you can redistribute it and/or modify it under the terms of the
-[GNU General Public License](LICENSE) as published by the Free Software Foundation, either
+[GNU General Public License](https://github.com/MohamoudAli12/FaradEye/blob/main/LICENSE) as published by the Free Software Foundation, either
 version 3 of the License, or (at your option) any later version. It is distributed WITHOUT
 ANY WARRANTY; see the license for details. Copyright © 2026 Drew Maatman (KiPI) and
 the FaradEye contributors.

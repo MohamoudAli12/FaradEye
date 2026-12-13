@@ -30,12 +30,13 @@ import time
 from pathlib import Path
 from typing import List, Optional, Sequence
 
+from faradeye.launcher.paths import RESOURCES
+
 NAME = "FaradEye"
 EXE_NAME = "FaradEye.exe"
 STAMP_NAME = "FaradEye.exe.json"
 RELAUNCHED_ENV = "FARADEYE_NAMED_EXE"         # the file the copy writes once it starts
-ROOT = Path(__file__).resolve().parents[2]
-ICON = ROOT / "resources" / "faradeye.ico"
+ICON = RESOURCES / "faradeye.ico"
 STARTUP_WAIT_S = 15.0                     # for the copy to say it started (cold disk)
 
 RT_ICON, RT_GROUP_ICON, RT_VERSION = 3, 14, 16

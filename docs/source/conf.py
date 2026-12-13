@@ -55,8 +55,8 @@ copybutton_prompt_is_regexp = True
 
 html_theme = "pydata_sphinx_theme"
 html_title = f"FaradEye {release}"
-html_logo = "../../resources/faradeye_logo.svg"
-html_favicon = "../../resources/faradeye_48.png"
+html_logo = "../../faradeye/resources/faradeye_logo.svg"
+html_favicon = "../../faradeye/resources/faradeye_48.png"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 

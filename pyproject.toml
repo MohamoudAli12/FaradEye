@@ -100,6 +100,11 @@ Documentation = "https://mohamoudali12.github.io/FaradEye/"
 # Standalone app: `faradeye [board file]` (see faradeye/__main__.py).
 faradeye = "faradeye.__main__:main"
 
+[project.gui-scripts]
+# The same with no console window on Windows (faradeye-gui.exe); elsewhere it is the same as
+# `faradeye`. The Start menu shortcut runs `pythonw -m faradeye`, which is the same again.
+faradeye-gui = "faradeye.__main__:main"
+
 [tool.uv.build-backend]
 # The package is at the top of the repo, where KiCad runs it from, not under src/. Every file
 # in it is packaged, the tooltip drawings in faradeye/gui/graphics included.

@@ -39,7 +39,9 @@ def test_a_pinned_button_runs_the_launcher(monkeypatch, tmp_path):
     (tmp_path / "pythonw.exe").write_text("")
     monkeypatch.setenv("FARADEYE_LAUNCHER_PYTHON", str(python))
     assert identity.relaunch_command().startswith(f'"{tmp_path / "pythonw.exe"}" ')
-    monkeypatch.setattr(identity, "ROOT", tmp_path)            # no launcher: no pinning
+    monkeypatch.setattr(identity, "ROOT", tmp_path)            # installed as a package
+    assert identity.relaunch_command().endswith(' "-m" "faradeye"')
+    monkeypatch.setenv("KICAD_API_SOCKET", "ipc://kicad")     # KiCad's plugin: no pinning
     assert identity.relaunch_command() is None
 
 

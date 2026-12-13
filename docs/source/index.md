@@ -4,7 +4,7 @@ html_theme.sidebar_secondary.remove: true
 
 # FaradEye documentation
 
-```{image} ../../resources/faradeye_logo_name.svg
+```{image} ../../faradeye/resources/faradeye_logo_name.svg
 :alt: FaradEye — Power & Signal Integrity
 :height: 110px
 :align: center

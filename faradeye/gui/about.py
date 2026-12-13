@@ -25,6 +25,7 @@ from qtpy.QtWidgets import (
 from faradeye import __version__
 from faradeye.gui.help import solver_guide_url
 from faradeye.host import Host, current as current_host
+from faradeye.launcher.paths import RESOURCES
 
 NAME = "FaradEye"
 DESCRIPTION = ("Power integrity analysis for KiCad: DC IR drop, current density, "
@@ -45,7 +46,6 @@ _DEPS = ["kicad-python", "PySide6-Essentials", "pyvista", "pyvistaqt", "numpy", 
          "shapely", "triangle", "pyamg", "pypardiso", "mkl", "plotly", "matplotlib"]
 
 
-_RESOURCES = Path(__file__).resolve().parents[2] / "resources"
 ICON_SIZE = 96
 
 
@@ -53,7 +53,7 @@ def icon_path() -> Optional[Path]:
     """The plugin icon, which lives beside the package in the plugin folder: the largest
     rendering, so it can be shrunk to any size on any screen."""
     for name in ("faradeye_512.png", "faradeye_256.png"):
-        p = _RESOURCES / name
+        p = RESOURCES / name
         if p.is_file():
             return p
     return None

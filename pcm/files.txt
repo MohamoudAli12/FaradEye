@@ -4,7 +4,6 @@ plugin.json
 faradeye_entry.py
 faradeye
 requirements.txt
-resources
 # the standalone launcher (FaradEye's own desktop shortcut uses it)
 faradeye_launcher.py
 faradeye_launcher.pyw

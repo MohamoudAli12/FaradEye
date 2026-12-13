@@ -22,6 +22,9 @@ HOME_ENV = "FARADEYE_HOME"
 #: The FaradEye folder: the one holding the ``faradeye`` package, ``requirements*.txt`` and docs.
 FARADEYE_ROOT = Path(__file__).resolve().parents[2]
 
+#: FaradEye's icons and logos. Inside the package, so a pip install has them too.
+RESOURCES = Path(__file__).resolve().parents[1] / "resources"
+
 
 def data_dir(environ: Optional[Mapping[str, str]] = None, platform: Optional[str] = None,
              home: Optional[Path] = None) -> Path:
