@@ -16,7 +16,7 @@ from typing import List, Optional
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m faradeye.schematic",
-                                 description="FaradEye schematic editor (experimental)")
+                                 description="FaradEye schematic editor")
     ap.add_argument("file", nargs="?", help="a schematic file to open")
     args = ap.parse_args(argv)
     from faradeye.__main__ import SCHEMATIC_EXTENSION, main as faradeye_main

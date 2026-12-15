@@ -9,10 +9,6 @@ for real layouts.
 In this tutorial you simulate the built-in **PCIe Gen 3 AC-coupled link**, look at its eye,
 then change its layout and compare the two runs.
 
-:::{note}
-The schematic editor is **experimental**: its file format and controls may still change.
-:::
-
 ## 1. Open the example
 
 On the start screen, click **PCIe Gen 3 AC-coupled link** under *Examples*. A schematic

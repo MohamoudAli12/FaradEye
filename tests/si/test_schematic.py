@@ -1,4 +1,4 @@
-"""The experimental schematic: its file, its netlist, the board it is laid out as, and that
+"""The schematic: its file, its netlist, the board it is laid out as, and that
 the engine solves that board the same way it solves a real one."""
 
 import math

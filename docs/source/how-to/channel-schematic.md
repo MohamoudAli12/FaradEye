@@ -7,7 +7,7 @@ footprint is cleaner?* You draw the channel from parts, FaradEye lays it out as 
 solves it with the board engine, so the answer is the same one a routed board would get.
 
 {doc}`/tutorials/schematic-channel` walks through the built-in example; this page is for
-drawing your own. The editor is **experimental**.
+drawing your own.
 
 ## 1. Start a schematic
 

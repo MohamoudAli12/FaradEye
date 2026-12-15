@@ -1,4 +1,4 @@
-"""The experimental SI schematic, drawn the way circuit SI tools draw one: a channel is a
+"""The SI schematic, drawn the way circuit SI tools draw one: a channel is a
 chain of parametrised elements joined by ideal wires, not a picture of the copper.
 
 * **Parts** are drivers (``tx``) and receivers (``rx``), single-ended or differential;

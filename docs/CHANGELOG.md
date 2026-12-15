@@ -6,6 +6,10 @@ milestones rather than versions that were ever set.
 
 ## Unreleased
 
+### Changed
+- **The schematic editor is no longer experimental.** Its window title, the docs and the
+  `python -m faradeye.schematic` help drop the label.
+
 ### Fixed
 - **SI crosstalk of −600 dB from an aggressor farther off than the cut's window.** A
   channel's aggressor was coupled to the victim only where it ran within the 1.5 mm window

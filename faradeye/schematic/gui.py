@@ -1,4 +1,4 @@
-"""The schematic editor window (experimental): draw a channel the way circuit SI tools do
+"""The schematic editor window: draw a channel the way circuit SI tools do
 (a driver, transmission lines, coupled lines, vias, series parts and a receiver, joined by
 ideal wires), set its stackup and channels, simulate it with the board engine, edit the
 board it lays out (the Layout tab) and simulate again, and compare the runs' results.
@@ -50,7 +50,7 @@ SHEET = 5000.0                    # the sheet reaches this far each way (grid un
 #: The copied parts and wires, shared by the schematic windows. Not the system clipboard:
 #: a QMimeData handed to it is freed twice when the app ends (a crash at exit).
 _CLIP: Optional[dict] = None
-TITLE = "FaradEye Schematic (experimental)"
+TITLE = "FaradEye Schematic"
 #: The Simulate button: the solve button's green, bigger.
 SIM_BUTTON_STYLE = SOLVE_BUTTON_STYLE.replace("padding: 6px 14px;",
                                               "padding: 8px 22px; font-size: 14pt;")

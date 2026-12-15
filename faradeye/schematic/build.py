@@ -49,7 +49,7 @@ from faradeye.si.model import PartModel
 
 GROUND_NET = "GND"
 OPEN_TERM_OHM = 1e12      # an Rx left open: far beyond faradeye.si.model.OPEN_OHM
-SOURCE = "FaradEye schematic (experimental)"
+SOURCE = "FaradEye schematic"
 
 UNCOUPLED_MM = 4.0        # between a pair's legs where they do not couple
 PIN_PITCH_MM = 0.8        # a differential driver's or receiver's pads

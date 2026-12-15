@@ -1,7 +1,7 @@
 (schematic-window)=
 # The schematic window
 
-*Experimental.* A schematic window holds one channel drawing (or several channels sharing a
+A schematic window holds one channel drawing (or several channels sharing a
 stackup), the board laid out from it, and the results of every simulation run.
 
 ```{figure} /images/schematic-editor.png
