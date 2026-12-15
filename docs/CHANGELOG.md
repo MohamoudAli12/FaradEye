@@ -4,6 +4,21 @@ All notable changes to FaradEye, newest first. Each minor version is one develop
 The code's version number went from 0.1.0 straight to 0.5.0, so 0.2.0 to 0.4.0 name
 milestones rather than versions that were ever set.
 
+## Unreleased
+
+### Fixed
+- **SI crosstalk of −600 dB from an aggressor farther off than the cut's window.** A
+  channel's aggressor was coupled to the victim only where it ran within the 1.5 mm window
+  of the victim's P leg; past that it was a circuit of its own, and its NEXT and FEXT came
+  out exactly 0, shown as −600 dB (the SI demo's two PCIe pairs, 1.5 mm apart). A
+  channel's aggressors are now coupled out to 25 times the trace's height over its plane
+  (at most 5 mm) from the nearest leg of the victim, and the cut reaches 8 heights past
+  them: the demo's pairs now couple at −63 to −69 dB at 8 Gb/s. An aggressor farther off
+  still passes, named as never within reach, and has no curves to plot. Neighbours inside
+  the window also get the field room past them, so their crosstalk reads slightly higher
+  and nearer its converged value (the demo's DQ1: −41.0 dB, was −42.0; −39.3 dB with a
+  far wider cut).
+
 ## 0.9.3
 
 ### Added (PAM)

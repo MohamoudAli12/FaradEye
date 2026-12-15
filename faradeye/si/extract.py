@@ -109,6 +109,8 @@ class Channel:
     series: List[str] = field(default_factory=list)
     shunts: List[str] = field(default_factory=list)                 # parts to ground
     notes: List[str] = field(default_factory=list)
+    # Nets in a section with another net: the ones coupled to the rest of the channel.
+    coupled: set = field(default_factory=set)
 
     def net_length(self, net: str) -> float:
         return sum(s.length_mm for sec in self.sections for s in sec.segs if s.net == net)
@@ -242,6 +244,13 @@ FAR_SHARE = 1.5
 # A stretch of another net's segment beside nothing, this much of a segment's length or
 # shorter, goes in with the stretch beside the reference next to it (as its tail).
 ABSORB_MM_SHARE = 0.5
+# A channel's named aggressors are coupled farther out than the cut's window: where an
+# aggressor's edge comes within this many heights over the reference (SIBoard.height) of
+# the nearest victim leg's edge, at most AGGRESSOR_REACH_MAX_MM. On the SI demo's
+# microstrip, 0.1 mm over its plane, a pair 15 heights off couples at -69 dB (NEXT) and
+# 23 heights off at -81 dB: past this reach crosstalk is far below any limit.
+AGGRESSOR_HEIGHTS = 25.0
+AGGRESSOR_REACH_MAX_MM = 5.0
 
 
 def _runs(segs: List[Seg], plain: Optional[Callable[[str, int, tuple], bool]]) -> List[Seg]:
@@ -301,15 +310,28 @@ def _chunks(s: Seg, segment_mm: float) -> List[Seg]:
     return [Seg(s.net, s.layer, s.at(k / n), s.at((k + 1) / n), s.width_mm) for k in range(n)]
 
 
+def aggressor_reach(board: SIBoard, r: Seg, mid, nrm, window: float) -> float:
+    """How far past the victim's edge a named aggressor's edge is coupled beside ``r``,
+    mm: :data:`AGGRESSOR_HEIGHTS` of ``r``'s height over its reference, at most
+    :data:`AGGRESSOR_REACH_MAX_MM`."""
+    h = board.height(board.pieces(mid, nrm, window), r.layer, r.width_mm)
+    return min(AGGRESSOR_HEIGHTS * h, AGGRESSOR_REACH_MAX_MM)
+
+
 def _pair_up(ref: List[Seg], others: Dict[str, List[Seg]], window: float, board: SIBoard,
              segment_mm: float = 1.0,
-             plain: Optional[Callable[[str, int, tuple], bool]] = None
+             plain: Optional[Callable[[str, int, tuple], bool]] = None,
+             far: Sequence[str] = ()
              ) -> Tuple[List[Tuple[Seg, Dict[str, Seg]]], Dict[str, List[Seg]]]:
     """The reference segments, cut where the nets beside them change, each piece with the
     stretch of each other net's segment it runs beside; and the other nets' segments that
     are left (cut no longer than ``segment_mm``). The other nets' straight runs are joined
     first (where ``plain`` says a joint joins nothing else), so they are cut where the
-    reference's segments are and not where their own were."""
+    reference's segments are and not where their own were.
+
+    Another net is beside the reference within ``window`` of it; a net of ``far`` (the
+    channel's aggressors) also within :func:`aggressor_reach` of the nearest leg of the
+    victim there, the reference or another net beside it."""
     other_list = [s for segs in others.values() for s in _runs(segs, plain)]
     pieces: List[Tuple[Seg, float, float, Dict[str, int]]] = []    # r, u0, u1, net -> s
     for r in ref:
@@ -317,7 +339,8 @@ def _pair_up(ref: List[Seg], others: Dict[str, List[Seg]], window: float, board:
         if ln <= 0:
             continue
         ux, uy = r.unit()
-        beside = []                          # (lo, hi, d, net, s index)
+        beside = []                          # (lo, hi, d, net, s index, signed x)
+        out_far = []                         # far nets past the window: (lo, hi, x, net, k)
         for k, s in enumerate(other_list):
             sx, sy = s.unit()
             if abs(ux * sx + uy * sy) < PARALLEL_COS:
@@ -328,9 +351,21 @@ def _pair_up(ref: List[Seg], others: Dict[str, List[Seg]], window: float, board:
                 continue
             m = r.at(0.5 * (lo + hi))
             q = s.at(min(max(s.project(m), 0.0), 1.0))
-            d = abs((q[0] - m[0]) * nrm[0] + (q[1] - m[1]) * nrm[1])
-            if d <= window:
-                beside.append((lo, hi, d, s.net, k))
+            x = (q[0] - m[0]) * nrm[0] + (q[1] - m[1]) * nrm[1]     # signed, along nrm
+            if abs(x) <= window:
+                beside.append((lo, hi, abs(x), s.net, k, x))
+            elif s.net in far:
+                out_far.append((lo, hi, x, s.net, k))
+        if out_far:
+            reach = aggressor_reach(board, r, mid, nrm, window)
+            for lo, hi, x, net, k in out_far:
+                # Its edge's gap to the nearest victim leg beside the same stretch.
+                legs = [(0.0, r.width_mm)] + [(b[5], other_list[b[4]].width_mm)
+                                              for b in beside if b[3] not in far
+                                              and b[0] < hi and b[1] > lo]
+                w = other_list[k].width_mm
+                if min(abs(x - lx) - (lw + w) / 2 for lx, lw in legs) <= reach:
+                    beside.append((lo, hi, abs(x), net, k, x))
         # A net's segments much farther off than its nearest are the far side of a
         # meander, not the partner running beside it.
         nearest: Dict[str, float] = {}
@@ -344,7 +379,7 @@ def _pair_up(ref: List[Seg], others: Dict[str, List[Seg]], window: float, board:
                 continue
             um = 0.5 * (u0 + u1)
             near: Dict[str, Tuple[float, int]] = {}
-            for lo, hi, d, net, k in beside:
+            for lo, hi, d, net, k, _x in beside:
                 if lo <= um <= hi and (net not in near or d < near[net][0]):
                     near[net] = (d, k)
             cut.append([u0, u1, {n: k for n, (_, k) in near.items()}])
@@ -629,6 +664,8 @@ class BuildOptions:
     not_fitted: Tuple[str, ...] = ()
     # Lumped parts' own models (faradeye.si.model.PartModel), by reference.
     part_models: Dict[str, object] = field(default_factory=dict)
+    # The channel's aggressors: coupled out to aggressor_reach, past window_mm.
+    aggressors: Tuple[str, ...] = ()
 
 
 def build_channel(board: SIBoard, groups: Sequence[Sequence[str]], opts: BuildOptions,
@@ -660,7 +697,7 @@ def build_channel(board: SIBoard, groups: Sequence[Sequence[str]], opts: BuildOp
         segs = {n: net_segments(snap, n, opts.segment_mm) for n in g}
         ref, others = g[0], {n: segs[n] for n in g[1:]}
         paired, rest = _pair_up(segs[ref], others, opts.window_mm, board, opts.segment_mm,
-                                plain) if others else ([(s, {}) for s in segs[ref]], {})
+                                plain, opts.aggressors) if others else ([(s, {}) for s in segs[ref]], {})
         work += [[r, *partners.values()] for r, partners in paired]
         work += [[s] for lst in rest.values() for s in lst]
     cuts = []
@@ -778,6 +815,8 @@ def _add_section(ch: Channel, board: SIBoard, nodes: _Nodes, cut: _SectionCut,
     for s in segs:
         s.na = nodes.key(s.net, s.layer, s.a)
         s.nb = nodes.key(s.net, s.layer, s.b)
+    if len({s.net for s in segs}) > 1:
+        ch.coupled.update(s.net for s in segs)
     length = float(np.mean([s.length_mm for s in segs]))
     # Coupled over the shortest conductor's length; a longer one (the outer leg of a
     # bend) goes on alone for the rest of its own, so each keeps its length (and delay).

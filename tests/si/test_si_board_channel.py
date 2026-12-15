@@ -512,8 +512,34 @@ def test_a_neighbour_the_cut_only_grazes_is_not_named():
     b = SIBoard(make_board())
     pieces = [Piece(IN1, -1.5, 1.5, "GND"), Piece(F, -0.18, 0.18, "CLK"), Piece(F, -0.35, -0.35, "TOUCH"),
               Piece(F, -0.1, 0.1, "UNDER"), Piece(F, 0.5, 0.7, "NEAR")]
-    conds, _, found = b.section((10.0, 5.0), (0.0, 1.0), F, 0.36, "CLK", 2.0,
+    # 2.5 mm: as wide as the cut needs (8 heights past NEAR), so these pieces are used.
+    conds, _, found = b.section((10.0, 5.0), (0.0, 1.0), F, 0.36, "CLK", 2.5,
                                 {"TOUCH": (F, -0.35), "UNDER": (F, 0.0), "NEAR": (F, 0.6)},
                                 pieces)
     assert found == ["NEAR"]
     assert set(found) <= {c.name for c in conds}
+
+
+@pytest.mark.parametrize("gap_mm, named, coupled", [
+    (2.0, False, False),     # past the 1.5 mm window, not an aggressor: left alone
+    (2.0, True, True),       # an aggressor: coupled out to 25 heights (5 mm here)
+    (6.0, True, False),      # past that too: never in a section with the victim
+])
+def test_a_named_aggressor_is_coupled_past_the_window(gap_mm, named, coupled):
+    """A channel's aggressor farther off than the cut's window is still coupled, out to
+    AGGRESSOR_HEIGHTS of the trace's height over its plane (0.2 mm here); otherwise its
+    crosstalk came out exactly 0 (-600 dB) beside the SI demo's other PCIe pair."""
+    import dataclasses
+    from helpers.si_boards import F
+    from faradeye.core.model.board import Track
+    w = 0.36
+    # Two of the board's nets, routed alone side by side over its ground plane.
+    tracks = [Track("CLK", F, w, (5.0, 20.0), (35.0, 20.0)),
+              Track("CLK_R", F, w, (5.0, 20.0 + gap_mm + w), (35.0, 20.0 + gap_mm + w))]
+    b = SIBoard(dataclasses.replace(make_board(), tracks=tracks))
+    ch = build_channel(b, [["CLK", "CLK_R"]],
+                       BuildOptions(aggressors=("CLK_R",) if named else ()))
+    assert ({"CLK", "CLK_R"} <= ch.coupled) == coupled
+    if coupled:
+        # Its own cut reaches past the aggressor, so it is a conductor of the field solve.
+        assert any({"CLK", "CLK_R"} <= {s.net for s in sec.segs} for sec in ch.sections)

@@ -29,8 +29,8 @@ from faradeye.core.progress import NULL, ProgressReporter
 from faradeye.si import eye as eyes
 from faradeye.si import sparams
 from faradeye.si.board import SIBoard
-from faradeye.si.extract import (BuildOptions, build_channel, follow_series, parse_value,
-                             series_parts)
+from faradeye.si.extract import (AGGRESSOR_HEIGHTS, AGGRESSOR_REACH_MAX_MM, BuildOptions,
+                             build_channel, follow_series, parse_value, series_parts)
 from faradeye.si.materials import Roughness
 from faradeye.si.model import Buffer as BufferSpec, Channel, SISettings, active_eq_stages
 from faradeye.si.scan import FAIL, PASS, WARN, Finding
@@ -74,6 +74,9 @@ class ChannelResult:
     rl_db: Optional[np.ndarray] = None
     conv_db: Optional[np.ndarray] = None   # Scd21 (pair)
     xtalk_db: Dict[str, Tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)  # NEXT, FEXT
+    # Aggressors that never come within reach of the victim (extract.aggressor_reach):
+    # no section couples them, so their crosstalk is negligible and not computed.
+    xtalk_out_of_reach: List[str] = field(default_factory=list)
     tdr_t: Optional[np.ndarray] = None
     tdr_z: Optional[np.ndarray] = None
     z_ref: float = 50.0
@@ -316,7 +319,8 @@ def solve_channel(snap: BoardSnapshot, setup, name: str, progress: ProgressRepor
     progress.info(f"SI channel {ch.name}: nets {', '.join(all_nets)}; driver {drv_ref}, "
                   f"receiver {rcv_ref}")
     opts = BuildOptions(s.segment_mm, s.window_mm, roughness(s), s.via_models,
-                        not_fitted=tuple(ch.not_fitted), part_models=dict(ch.part_models))
+                        not_fitted=tuple(ch.not_fitted), part_models=dict(ch.part_models),
+                        aggressors=tuple(a for a in ch.aggressors if a not in victim_nets))
     with progress.timed("Extracting the channel"):
         chan = build_channel(board, groups, opts, progress.check_cancel, pairs,
                              _reporter(progress, "cross-sections field-solved"))
@@ -405,6 +409,9 @@ def solve_channel(snap: BoardSnapshot, setup, name: str, progress: ProgressRepor
         s11 = sparams.renormalize(s_in, 50.0, res.z_ref)[:, 0, 0]
         res.tdr_t, res.tdr_z = sparams.tdr(freqs, s11, res.z_ref, ch.value("rise_s"))
     for a, (kn, _kf) in agg_ports.items():
+        if a not in chan.coupled:
+            res.xtalk_out_of_reach.append(a)
+            continue
         res.xtalk_db[a] = (sparams.db(smat[:, 0, kn]), sparams.db(smat[:, len(legs), kn]))
     # Along the whole leg, through its series parts (a pair's skew past its AC caps too).
     pos_nets, neg_nets = leg_nets(snap, ch)
@@ -754,3 +761,7 @@ def _checks(res: ChannelResult, ch: Channel, s: SISettings, pos: Sequence[str] =
         worst = max(float(nxt[sel].max()), float(fxt[sel].max()))
         c.append(Finding("crosstalk", PASS if worst < -30 else WARN if worst < -20 else FAIL,
                          f"from {a}: NEXT/FEXT worst {worst:.1f} dB up to Nyquist"))
+    for a in getattr(res, "xtalk_out_of_reach", []):
+        c.append(Finding("crosstalk", PASS,
+                         f"from {a}: never within {AGGRESSOR_HEIGHTS:g} trace heights "
+                         f"(at most {AGGRESSOR_REACH_MAX_MM:g} mm) of the victim; negligible"))

@@ -229,10 +229,12 @@ class SIBoard:
         the piece of that net nearest there is it, its other pieces are reference.
 
         ``window`` is the least the cut reaches to each side: a trace high over its
-        reference (a thick dielectric, a 2-layer board) gets a wider cut
-        (:meth:`window_for`), cut again when ``pieces`` were cut at ``window``."""
+        reference (a thick dielectric, a 2-layer board), or with a partner farther out than
+        ``window`` (an aggressor a few mm off), gets a wider cut (:meth:`window_for`), cut
+        again when ``pieces`` were cut at ``window``."""
         pieces = self.pieces(mid, normal, window) if pieces is None else pieces
-        wide = self.window_for(pieces, layer, width_mm, window)
+        extent = max((abs(px) for _, px in (partners or {}).values()), default=0.0)
+        wide = self.window_for(pieces, layer, width_mm, window, extent)
         if wide > window + 1e-9:
             window = wide
             pieces = self.pieces(mid, normal, window)
@@ -270,17 +272,23 @@ class SIBoard:
         named = {c.name for c in conds}
         return conds, box, [n for n in chosen if n in named]
 
-    def window_for(self, pieces: Sequence[Piece], layer: int, width_mm: float,
-                   window: float) -> float:
-        """How far to each side a trace's cut must reach: ``window``, or
-        :data:`WINDOW_HEIGHTS` times its height over its reference past its edge, if that
-        is more. The height is to the farther of its references above and below (the
-        field between two planes spreads by their spacing); with neither, the board's
-        thickness. Rounded up to 0.5 mm, so the traces of one layer share their cuts."""
+    def height(self, pieces: Sequence[Piece], layer: int, width_mm: float) -> float:
+        """A trace's height over its reference, mm: to the farther of its references
+        above and below (the field between two planes spreads by their spacing); with
+        neither, the board's thickness."""
         above, below, _ = self.references(pieces, layer, width_mm)
         ds = [r.distance_mm for r in (above, below) if r is not None]
-        h = max(ds) if ds else self.stack.board_thickness_mm
-        need = width_mm / 2 + WINDOW_HEIGHTS * h
+        return max(ds) if ds else self.stack.board_thickness_mm
+
+    def window_for(self, pieces: Sequence[Piece], layer: int, width_mm: float,
+                   window: float, extent: float = 0.0) -> float:
+        """How far to each side a trace's cut must reach: ``window``, or
+        :data:`WINDOW_HEIGHTS` times its :meth:`height` past its edge, if that is more.
+        ``extent`` is how far off its farthest partner's middle is: the cut then reaches
+        as far past that. Rounded up to 0.5 mm, so the traces of one layer share their
+        cuts."""
+        h = self.height(pieces, layer, width_mm)
+        need = width_mm / 2 + extent + WINDOW_HEIGHTS * h
         if need <= window:
             return window
         return math.ceil(need / 0.5 - 1e-9) * 0.5

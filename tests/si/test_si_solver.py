@@ -97,6 +97,23 @@ def test_a_pairs_impedance_is_judged_over_its_whole_route():
     assert imp.status == WARN and "off over 1.0 of 15.0 mm" in imp.text
 
 
+
+def test_an_aggressor_out_of_reach_passes_as_negligible():
+    """An aggressor no section couples to the victim has no NEXT/FEXT to plot (they would
+    be exactly 0, -600 dB): its crosstalk check says it never comes within reach."""
+    from faradeye.si.scan import PASS
+    from faradeye.si.solver import ChannelResult, SISettings, _checks
+    ch = new_channel("USB_P", "USB_N")
+    f = np.linspace(1e7, 1e9, 10)
+    res = ChannelResult(ch, ["USB_P", "USB_N"], [], f, np.zeros((10, 4, 4)))
+    res.xtalk_db["NEAR"] = (np.full(10, -35.0), np.full(10, -40.0))
+    res.xtalk_out_of_reach = ["FAR"]
+    _checks(res, ch, SISettings(), ["USB_P"])
+    near, far = [c for c in res.checks if c.check == "crosstalk"]
+    assert "worst -35.0 dB" in near.text
+    assert far.status == PASS and "from FAR: never within 25 trace heights" in far.text
+    assert "-600" not in far.text
+
 def test_a_pairs_overlay_covers_its_whole_route(board):
     """Every segment of the pair is coloured, with its copper: grey (NaN) only where a leg
     runs without its partner."""
