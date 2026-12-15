@@ -1,19 +1,52 @@
-# Codebase layout
+# How the code is organised
 
-| Path | Purpose |
-|---|---|
-| `faradeye_entry.py`, `plugin.json` | KiCad IPC plugin action (runs FaradEye as the plugin) |
-| `faradeye/__main__.py` | `python -m faradeye` / `faradeye`: standalone, or the plugin with `FARADEYE_HOST=plugin` |
-| `faradeye_launcher.py`, `.pyw` | Standalone launcher: sets up FaradEye's environment on the first start, then starts FaradEye in it |
-| `faradeye/launcher/` | The launcher itself, standard library only: environment, Python discovery, package list, installer and setup screens |
-| `faradeye/host.py` | Plugin or standalone: how FaradEye was started |
-| `faradeye/core/` | Shared by every analysis: board model, copper geometry, meshing, sparse solvers, 3D meshes, progress reporting |
-| `faradeye/sources/` | Where boards come from: the running KiCad (IPC), `.kicad_pcb` files, ODB++, HyperLynx, Altium (optional) and snapshots |
-| `faradeye/dc/` | DC analysis: conduction FEM, power-tree setup and solve, thermal, reports, results views and panel |
-| `faradeye/ac/` | AC analysis: PDN impedance over frequency, field solver and sweep, targets, transient, report and panel |
-| `faradeye/noise/` | Coupled Noise analysis: waveforms, hot loop parasitics, coupling extraction, victim solves, report and panel |
-| `faradeye/si/` | Signal Integrity: 2D cross-section field solver, via models, channel circuit, S-parameters, IBIS, transient, eyes and equalisers, Quick Scan, report and panel |
-| `faradeye/gui/` | PySide6 application shell shared by every mode: main window, mode switch, 3D viewer, worker threads, About and Help |
-| `faradeye/compat.py` | Opens results files saved by earlier versions, from before modules moved |
-| `docs/` | This documentation (Sphinx, in `source/`), the changelog, research notes and screenshots; **Help** opens the published site |
-| `examples/` | Example boards as snapshots with their PI setups, and the scripts that generate them |
+The layout follows one rule: **a board is a board, wherever it came from.** Everything after
+reading works on the board model alone, so each layer below may use the ones above it in this
+list, never the reverse.
+
+`faradeye/core/` — shared by every analysis
+: The board model (`model/`, including the snapshot that is the model on disk), copper
+  geometry, the mesher (`mesh/`, kept separate because of Triangle's licence), the sparse
+  solvers, 3D mesh building, progress reporting, and file helpers. Nothing here knows about a
+  mode, a window or KiCad.
+
+`faradeye/sources/` — where boards come from
+: One package per source, each turning its format into the board model. `registry.py` is the
+  list of file formats the Open dialog offers: add a format there and it appears everywhere.
+  Only `sources/kicad_ipc` talks to a running KiCad, and only the entry points may import it
+  (`tests/core/test_layering.py` checks).
+
+`faradeye/dc/`, `ac/`, `noise/`, `si/` — one package per analysis
+: Each holds its model (what the setup says), its solver, its reports, and in `gui/` its
+  setup panel and plots. The power tree lives in `dc/pi/` because DC introduced it; AC and
+  Coupled Noise import it from there rather than keeping copies.
+
+`faradeye/schematic/` — the schematic editor
+: Its model and file format, the build that lays a drawing out as a board model (so the SI
+  engine solves it unchanged), the layout editor, and the window.
+
+`faradeye/gui/` — the application shell
+: The board window, start screen, 3D viewer, theme and the small widgets every mode shares
+  (cards, folding docks, unit spin boxes, the setup bar, report option). A widget used by
+  two modes belongs here, not in either mode.
+
+`faradeye/launcher/` — the release-zip launcher
+: Standard library only, because it runs before any dependency is installed.
+
+Entry points
+: `faradeye/__main__.py` (standalone and command line) and `faradeye_entry.py` with
+  `plugin.json` (the KiCad action). `faradeye/host.py` records which one started the app.
+
+Beside the package: `examples/` (each example board with the script that generates it),
+`tests/`, `docs/` and `pcm/` (the KiCad package).
+
+## Where new code goes
+
+- A new **board format**: a package under `sources/` producing the board model, and one line
+  in `sources/registry.py`.
+- A new **result field or check** in a mode: that mode's package; its panel in the mode's
+  `gui/`.
+- Something **two modes need**: extract it to `core/` (computation) or `gui/` (widgets) and
+  use it from both. The capacitor models, power tree and report option already work this way.
+- A new **SI interface**: its entry in `si/protocols.py`, which every channel, scan and report
+  reads.

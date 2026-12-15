@@ -2,7 +2,7 @@
 html_theme.sidebar_secondary.remove: true
 ---
 
-# FaradEye documentation
+# FaradEye
 
 ```{image} ../../faradeye/resources/faradeye_logo_name.svg
 :alt: FaradEye — Power & Signal Integrity
@@ -10,124 +10,116 @@ html_theme.sidebar_secondary.remove: true
 :align: center
 ```
 
-**FaradEye** is a power and signal integrity analyzer for printed circuit boards. It runs as a
-KiCad 9/10 plugin or standalone on board files (KiCad, ODB++, HyperLynx, Altium Designer), and has four
-analysis modes: **DC voltage drop**, **AC PDN impedance**, **Coupled Noise** from switching
-regulators, and **Signal Integrity** for nets and high-speed channels.
+**FaradEye** field-solves a printed circuit board from its layout: the voltage drop and heat
+in its copper, the impedance of its power distribution network, the switching noise a
+regulator couples onto signal traces, and the impedance, loss, crosstalk and eye of its
+signal nets. It runs as a KiCad 9/10 plugin or on its own with KiCad, ODB++, HyperLynx and
+Altium board files, and has a schematic editor for sketching a channel before there is a
+layout.
 
 :::{admonition} Status
 :class: note
-Version {{ release }} is an **alpha** in active development. Treat results as an
-engineering estimate and sanity-check anything surprising.
+Version {{ release }} is an **alpha**. Treat results as an engineering estimate and
+sanity-check anything surprising.
 :::
 
-## Where to start
+```{image} images/hero-current-density.png
+:alt: The board window in DC mode, current density with flow lines on the multiphase buck example
+:class: hero-shot
+```
 
-::::{grid} 1 2 2 3
-:gutter: 3
-
-:::{grid-item-card} {octicon}`download` Install
-:link: getting-started/installation
-:link-type: doc
-
-Set FaradEye up as a KiCad plugin or as a standalone app.
-:::
-
-:::{grid-item-card} {octicon}`rocket` Quick start
-:link: getting-started/quickstart
-:link-type: doc
-
-Your first DC voltage-drop and AC impedance run in ten minutes.
-:::
-
-:::{grid-item-card} {octicon}`book` Walkthrough
-:link: getting-started/walkthrough
-:link-type: doc
-
-Every step from opening a board to reading the results, mode by mode.
-:::
-
-:::{grid-item-card} {octicon}`browser` User interface
-:link: interface/index
-:link-type: doc
-
-The toolbar, panels, 3D view and keyboard shortcuts.
-:::
-
-:::{grid-item-card} {octicon}`checklist` Workflows
-:link: workflows
-:link-type: doc
-
-Step-by-step recipes for common analyses.
-:::
-
-:::{grid-item-card} {octicon}`mortar-board` Theory
-:link: theory/index
-:link-type: doc
-
-What power integrity is and how FaradEye's solvers work.
-:::
-::::
-
-## Analysis modes
+## How these docs are organised
 
 ::::{grid} 1 2 2 2
 :gutter: 3
 
-:::{grid-item-card} DC — Voltage drop
-:link: dc/index
+:::{grid-item-card} {octicon}`mortar-board` Tutorials
+:link: tutorials/index
 :link-type: doc
-:img-top: images/current_density.png
 
-IR drop, current density, via currents, copper losses and board temperature, with PASS/FAIL
-per load, VRM and via.
+**Learn by doing.** Open an example, solve it, and read what comes back. Start here if
+FaradEye is new to you.
+:::
+
+:::{grid-item-card} {octicon}`tools` How-to guides
+:link: how-to/index
+:link-type: doc
+
+**Get a job done on your own board.** Install, build a power tree, check decoupling, find
+noisy traces, scan signal nets, share results.
+:::
+
+:::{grid-item-card} {octicon}`book` Reference
+:link: reference/index
+:link-type: doc
+
+**Look it up.** The board and schematic windows, part fields, files, shortcuts and terms.
+:::
+
+:::{grid-item-card} {octicon}`light-bulb` Explanation
+:link: explanation/index
+:link-type: doc
+
+**Understand it.** The physics behind each analysis, how the solvers work, how to read an
+eye or a TDR, and what FaradEye leaves out.
+:::
+::::
+
+## The four analyses
+
+::::{grid} 1 2 2 2
+:gutter: 3
+
+:::{grid-item-card} DC — voltage drop and heat
+:link: how-to/dc-drop
+:link-type: doc
+:img-top: images/dc-voltage.png
+
+Does every load get its voltage? Which copper and vias carry too much current, and how hot
+do they get?
 :::
 
 :::{grid-item-card} AC — PDN impedance
-:link: ac/index
+:link: how-to/decoupling
 :link-type: doc
-:img-top: images/ac_impedance.png
+:img-top: images/ac-impedance.png
 
-Impedance of the power distribution network over frequency against a flat or custom target.
+How stiff is the supply a chip sees, from kHz to hundreds of MHz, against its target?
 :::
 
 :::{grid-item-card} Coupled Noise
-:link: noise/index
+:link: how-to/switcher-noise
 :link-type: doc
-:img-top: images/noise_coupling_3d.png
+:img-top: images/noise-waveforms.png
 
-How much a buck or boost converter's switching noise couples onto nearby signal nets.
+How much of a switcher's noise reaches a signal net, by which path, within its margin?
 :::
 
-:::{grid-item-card} SI — Signal integrity
-:link: si/index
+:::{grid-item-card} Signal Integrity
+:link: how-to/signal-nets
 :link-type: doc
-:img-top: images/si_eye_good.png
+:img-top: images/si-eye.png
 
-Quick Scan of every signal net; S-parameters, TDR, eyes, COM and waveforms for a channel.
+Impedance, return path and crosstalk on every net; S-parameters, TDR, eye and COM per
+channel.
 :::
 ::::
 
 ## Getting help
 
-- Every control in FaradEye has a tooltip; press {kbd}`F1` in the app to open this guide.
-- Something not working? See {doc}`reference/troubleshooting`.
-- Unfamiliar term? See the {doc}`reference/glossary`.
-- Found a bug or have a board to share? Open an
-  [issue on GitHub](https://github.com/MohamoudAli12/FaradEye/issues).
+- Every control has a tooltip; it is the most precise description of what a field does.
+  {kbd}`F1` opens these docs.
+- Something not working? See {doc}`how-to/troubleshooting`.
+- Found a bug? Open an [issue](https://github.com/MohamoudAli12/FaradEye/issues) with a
+  board snapshot and its setup file.
 
 ```{toctree}
 :hidden:
 :maxdepth: 2
 
-getting-started/index
-interface/index
-dc/index
-ac/index
-noise/index
-si/index
-workflows
-theory/index
+tutorials/index
+how-to/index
 reference/index
+explanation/index
 development/index
 ```

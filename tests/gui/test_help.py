@@ -32,7 +32,7 @@ def no_dialogs(monkeypatch):
 def test_guide_is_the_published_site():
     assert faradeye_help.ONLINE.startswith("https://") and faradeye_help.ONLINE.endswith("/")
     assert faradeye_help.solver_guide_url().startswith(faradeye_help.ONLINE)
-    assert "theory" in faradeye_help.solver_guide_url()
+    assert "explanation" in faradeye_help.solver_guide_url()
 
 
 def test_open_help_uses_the_desktop_browser(app, monkeypatch):

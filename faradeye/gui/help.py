@@ -11,8 +11,8 @@ log = logging.getLogger("faradeye")
 
 # The Sphinx docs in docs/, published to GitHub Pages from main (.github/workflows/docs.yml).
 ONLINE = "https://mohamoudali12.github.io/FaradEye/"
-# What PI analysis is and how FaradEye's solvers work (#92): the site's Theory section.
-SOLVER_GUIDE_ONLINE = ONLINE + "theory/index.html"
+# What PI analysis is and how FaradEye's solvers work (#92): the site's Explanation section.
+SOLVER_GUIDE_ONLINE = ONLINE + "explanation/index.html"
 
 
 def solver_guide_url() -> str:

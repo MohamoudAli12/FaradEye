@@ -8,7 +8,7 @@ name = "faradeye"
 # from its folder, uninstalled, so faradeye.__version__ stays. tests/core/test_requirements.py
 # keeps the two equal.
 version = "0.9.3"
-description = "DC power-integrity analysis for KiCad: IR drop, current density, via currents and electro-thermal co-simulation in 3D"
+description = "Power and signal integrity for PCBs in 3D: DC IR drop, thermal, PDN impedance, coupled noise and eye diagrams, as a KiCad plugin or standalone"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"

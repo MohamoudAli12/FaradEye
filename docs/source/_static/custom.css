@@ -32,3 +32,10 @@ figure.faradeye-svg svg {
 /* Screenshots: a light border so they stand out from the page. */
 figure img { border: 1px solid var(--pst-color-border); border-radius: 6px; }
 .sd-card-img-top { max-height: 180px; object-fit: cover; object-position: top; }
+
+/* Screenshots: the app's dark windows read as windows on either theme. */
+figure img, img.hero-shot {
+  border-radius: 8px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+img.hero-shot { margin: 1rem 0 1.5rem; }

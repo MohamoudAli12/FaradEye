@@ -28,38 +28,46 @@ turn warnings, such as a broken cross-reference, into errors.
 
 ## Layout
 
-| Path | Contents |
-|---|---|
-| `source/index.md` | Landing page and the top-level table of contents |
-| `source/getting-started/` | Overview, installation, quick start, walkthrough, main window |
-| `source/interface/` | Toolbar, stackup window, board panel, 3D view, shortcuts, log |
-| `source/dc/`, `ac/`, `noise/`, `si/` | One section per analysis mode: concepts, setup, solving, results |
-| `source/workflows.md` | Step-by-step workflows |
-| `source/theory/` | The Solver Guide: PI background and how the solvers work |
-| `source/reference/` | Files, troubleshooting, glossary, changelog, research notes |
-| `source/development/` | Development, codebase layout, these build notes, license |
-| `source/images/` | The screenshots, shared with the README |
-| `source/_static/custom.css` | Theme tweaks (tables, SVG diagrams, equations) |
+The site follows the [Diátaxis](https://diataxis.fr/) split. Put a page in the folder that
+matches what its reader is doing, not what it is about:
 
-Each folder has an `index.md` whose `toctree` lists its pages in order; a new page must be
-added there to appear in the navigation.
+| Folder | Reader is | A page here |
+|---|---|---|
+| `source/tutorials/` | Learning, on an example | Takes them from nothing to a result, step by step, with no choices to make |
+| `source/how-to/` | Doing a job on their own board | Starts from a goal and gives the shortest reliable route to it |
+| `source/reference/` | Looking something up | Describes, completely and neutrally, with no instructions |
+| `source/explanation/` | Trying to understand | Discusses why: physics, methods, limits |
+| `source/development/` | Working on FaradEye | Principles and pointers into the code |
+
+Each folder's `index.md` has the `toctree` that lists its pages; a new page must be added there
+to appear in the navigation. `source/images/` holds the screenshots (shared with the README),
+and `source/_static/custom.css` the theme tweaks for tables, inline SVG diagrams and equations.
 
 ## Shared files
 
-Some content is read from the rest of the repository, so there is one copy to maintain:
+Some content lives once and is read from elsewhere:
 
-- **Screenshots**: `source/images/`, which the README also shows. Refer to an image as
-  `/images/<name>.png`.
+- **Screenshots**: `source/images/`. Pages refer to `/images/<name>.png`; the README uses
+  the same files by their full `raw.githubusercontent.com` address, so they show on PyPI.
 - **Changelog** and **research notes**: included from `docs/CHANGELOG.md` and
   `docs/research.md`.
 - **Version**: read from `faradeye/__init__.py`.
 
-When you change a feature, update the matching page here.
+## Writing rules
+
+- **Say why, point to what.** The app's tooltips and the code are the source of truth for
+  exact fields, defaults and lists. A page explains what a thing is for and when to use it,
+  and points to where the details live; it does not copy a roster that the next release will
+  change.
+- **One home per fact.** If two pages need the same fact, one states it and the other links.
+- **Screenshots** are taken in the dark theme, at the window's real size on a high-DPI screen,
+  from the examples in `examples/`, so anyone can reproduce them. Name them after what they
+  show (`dc-voltage.png`), not where they are used.
 
 ## Writing tips
 
-- Cross-reference a section by its label: `` {ref}`text <dc-loads>` ``. Labels are written
-  as `(dc-loads)=` on the line before a heading. A page: `` {doc}`/dc/setup` ``.
+- Cross-reference a section by its label: `` {ref}`text <dc-howto>` ``. Labels are written
+  as `(dc-howto)=` on the line before a heading. A page: `` {doc}`/how-to/dc-drop` ``.
 - Notes and warnings: `:::{tip}` … `:::`, `:::{warning}` … `:::`.
 - PASS/FAIL badges: `` {bdg-success}`PASS` ``, `` {bdg-danger}`FAIL` ``.
 - Keys: `` {kbd}`Ctrl+1` ``.
