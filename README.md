@@ -1,8 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/_static/logo/faradeye_logo_name_dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/_static/logo/faradeye_logo_name_light.svg">
-    <img src="https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/faradeye/resources/faradeye_logo_name.svg" alt="FaradEye: Power &amp; Signal Integrity" height="160">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/_static/logo/faradeye_logo_name_on_dark.svg">
+    <img src="https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/_static/logo/faradeye_logo_name_on_light.svg" alt="FaradEye: Power &amp; Signal Integrity" height="160">
   </picture>
 </p>
 

@@ -4,14 +4,14 @@ html_theme.sidebar_secondary.remove: true
 
 # FaradEye
 
-```{image} _static/logo/faradeye_logo_name_light.svg
+```{image} _static/logo/faradeye_logo_name_on_light.svg
 :alt: FaradEye — Power & Signal Integrity
 :height: 150px
 :align: center
 :class: only-light
 ```
 
-```{image} _static/logo/faradeye_logo_name_dark.svg
+```{image} _static/logo/faradeye_logo_name_on_dark.svg
 :alt: FaradEye — Power & Signal Integrity
 :height: 150px
 :align: center

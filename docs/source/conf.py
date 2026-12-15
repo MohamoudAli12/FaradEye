@@ -61,8 +61,8 @@ html_css_files = ["custom.css"]
 
 html_theme_options = {
     "logo": {"text": "FaradEye",
-             "image_light": "_static/logo/faradeye_mark_light.svg",
-             "image_dark": "_static/logo/faradeye_mark_dark.svg"},
+             "image_light": "_static/logo/faradeye_mark_on_light.svg",
+             "image_dark": "_static/logo/faradeye_mark_on_dark.svg"},
     "navigation_depth": 3,
     "show_toc_level": 2,
     "show_nav_level": 1,
