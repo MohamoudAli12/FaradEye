@@ -13,7 +13,8 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
-authors = [{ name = "Drew Maatman", email = "drewmaatman@gmail.com" }]
+# Mohamoud Ali wrote FaradEye; Drew Maatman wrote KiPI, which it is built on.
+authors = [{ name = "Mohamoud Ali" }, { name = "Drew Maatman", email = "drewmaatman@gmail.com" }]
 maintainers = [{ name = "Mohamoud Ali" }]
 keywords = [
     "kicad", "pcb", "power integrity", "ir drop", "dc drop", "pdn",

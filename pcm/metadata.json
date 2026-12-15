@@ -6,8 +6,9 @@
     "identifier": "com.github.mohamoudali12.faradeye",
     "type": "plugin",
     "author": {
-        "name": "Drew Maatman",
+        "name": "Mohamoud Ali (FaradEye), Drew Maatman (KiPI)",
         "contact": {
+            "github": "https://github.com/MohamoudAli12",
             "web": "https://github.com/drewsum/KiPI"
         }
     },

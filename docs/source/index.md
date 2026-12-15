@@ -4,10 +4,18 @@ html_theme.sidebar_secondary.remove: true
 
 # FaradEye
 
-```{image} ../../faradeye/resources/faradeye_logo_name.svg
+```{image} _static/logo/faradeye_logo_name_light.svg
 :alt: FaradEye — Power & Signal Integrity
-:height: 110px
+:height: 150px
 :align: center
+:class: only-light
+```
+
+```{image} _static/logo/faradeye_logo_name_dark.svg
+:alt: FaradEye — Power & Signal Integrity
+:height: 150px
+:align: center
+:class: only-dark
 ```
 
 **FaradEye** field-solves a printed circuit board from its layout: the voltage drop and heat

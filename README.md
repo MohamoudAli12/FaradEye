@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/faradeye/resources/faradeye_logo_name.svg" alt="FaradEye: Power &amp; Signal Integrity" height="128">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/_static/logo/faradeye_logo_name_dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/_static/logo/faradeye_logo_name_light.svg">
+    <img src="https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/faradeye/resources/faradeye_logo_name.svg" alt="FaradEye: Power &amp; Signal Integrity" height="160">
+  </picture>
 </p>
 
 <h1 align="center">FaradEye</h1>
@@ -104,7 +108,7 @@ checkout, tests, layout of the code and releases.
 
 FaradEye is free software under the
 [GNU General Public License v3 or later](https://github.com/MohamoudAli12/FaradEye/blob/main/LICENSE).
-Copyright © 2026 Drew Maatman (KiPI) and the FaradEye contributors.
+FaradEye © 2026 Mohamoud Ali; KiPI, which it is built on, © 2026 Drew Maatman.
 
 FaradEye meshes copper with Jonathan Shewchuk's
 [Triangle](https://www.cs.cmu.edu/~quake/triangle.html), whose terms allow free use but

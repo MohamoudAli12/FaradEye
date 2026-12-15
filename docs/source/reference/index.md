@@ -11,7 +11,6 @@ for why it works that way, the {doc}`explanation </explanation/index>`.
 - {doc}`shortcuts` — keyboard shortcuts.
 - {doc}`glossary` — terms.
 - {doc}`changelog` — what changed in each version.
-- {doc}`research` — background notes and references for the methods.
 
 The most detailed reference for any single field is its tooltip in the app.
 
@@ -25,5 +24,4 @@ files
 shortcuts
 glossary
 changelog
-research
 ```

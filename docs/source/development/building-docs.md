@@ -49,8 +49,7 @@ Some content lives once and is read from elsewhere:
 
 - **Screenshots**: `source/images/`. Pages refer to `/images/<name>.png`; the README uses
   the same files by their full `raw.githubusercontent.com` address, so they show on PyPI.
-- **Changelog** and **research notes**: included from `docs/CHANGELOG.md` and
-  `docs/research.md`.
+- **Changelog**: included from `docs/CHANGELOG.md`.
 - **Version**: read from `faradeye/__init__.py`.
 
 ## Writing rules

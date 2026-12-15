@@ -3,8 +3,8 @@
 FaradEye is free software: you can redistribute it and/or modify it under the terms of the
 [GNU General Public License](https://github.com/MohamoudAli12/FaradEye/blob/main/LICENSE) as published by the Free Software Foundation, either
 version 3 of the License, or (at your option) any later version. It is distributed WITHOUT
-ANY WARRANTY; see the license for details. Copyright © 2026 Drew Maatman (KiPI) and
-the FaradEye contributors.
+ANY WARRANTY; see the license for details. FaradEye is copyright © 2026 Mohamoud Ali; KiPI, which it is built on,
+is copyright © 2026 Drew Maatman.
 
 **Note on the mesher.** FaradEye meshes copper with Jonathan Shewchuk's
 [Triangle](https://www.cs.cmu.edu/~quake/triangle.html), through the
