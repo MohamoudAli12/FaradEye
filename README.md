@@ -39,7 +39,7 @@ before there is a layout.
 
 > **Status: 0.9.3, alpha.** Results are an engineering estimate: sanity-check anything
 > surprising. FaradEye is a fork of [KiPI](https://github.com/drewsum/KiPI) by Drew Maatman,
-> extended with AC, coupled noise and signal integrity.
+> extended with signal integrity.
 > [Changelog](https://github.com/MohamoudAli12/FaradEye/blob/main/docs/CHANGELOG.md).
 
 ## Install
