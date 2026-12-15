@@ -25,44 +25,178 @@ def _rel(A, x, b):
     return np.linalg.norm(b - A @ x) / np.linalg.norm(b)
 
 
-@pytest.fixture
-def no_pardiso(monkeypatch):
-    monkeypatch.setattr(direct, "_pardiso", None)
-    monkeypatch.setattr(direct, "_pardiso_problem", "test")
+def _backends(monkeypatch, modules=None, problems=None):
+    """Stand in for what was found loading the backends: ``modules`` loaded, ``problems``
+    unusable; one in neither is looked for."""
+    monkeypatch.setattr(direct, "_modules", dict(modules or {}))
+    monkeypatch.setattr(direct, "_problems", dict(problems or {}))
     monkeypatch.setattr(direct, "_mkl", None)
     monkeypatch.setattr(direct, "_native_problem", None)
+    monkeypatch.delenv("FARADEYE_DIRECT_SOLVER", raising=False)
 
 
-def test_superlu_fallback_when_pardiso_is_unavailable(no_pardiso):
+@pytest.fixture
+def no_backend(monkeypatch):
+    _backends(monkeypatch, problems={"sparta": "test", "pardiso": "test"})
+
+
+@pytest.fixture
+def no_sparta(monkeypatch):
+    """SPARTA unusable; PARDISO as this machine has it."""
+    monkeypatch.setitem(direct._problems, "sparta", "test")
+    monkeypatch.delitem(direct._modules, "sparta", raising=False)
+    monkeypatch.delenv("FARADEYE_DIRECT_SOLVER", raising=False)
+
+
+def test_superlu_fallback_when_no_backend_is_available(no_backend):
     A = _poisson()
     b = np.random.default_rng(0).standard_normal(A.shape[0])
     f = direct.factorize(A)
     assert f.name == "superlu"
     assert direct.backend() == "superlu"
-    assert "unavailable" in direct.backend_note()
+    assert "SPARTA unavailable" in direct.backend_note()
+    assert "PARDISO unavailable" in direct.backend_note()
     assert _rel(A, f(b), b) < 1e-12
 
 
 def test_missing_pardiso_is_detected_once(monkeypatch):
     import builtins
     real_import = builtins.__import__
+    calls = []
 
     def fail(name, *a, **k):
         if name == "pypardiso":
+            calls.append(name)
             raise ImportError("No module named 'pypardiso'")
         return real_import(name, *a, **k)
-    monkeypatch.setattr(direct, "_pardiso", None)
-    monkeypatch.setattr(direct, "_pardiso_problem", None)
+    _backends(monkeypatch, problems={"sparta": "test"})
     monkeypatch.setattr(builtins, "__import__", fail)
     assert direct.backend() == "superlu"
     assert "pypardiso" in direct.backend_note()
+    assert calls == ["pypardiso"]
 
 
 def test_environment_variable_forces_superlu(monkeypatch):
-    monkeypatch.setattr(direct, "_pardiso", None)
-    monkeypatch.setattr(direct, "_pardiso_problem", None)
+    _backends(monkeypatch)
     monkeypatch.setenv("FARADEYE_DIRECT_SOLVER", "superlu")
     assert direct.backend() == "superlu"
+    assert direct.factorize(_poisson()).name == "superlu"
+
+
+class _AnyModule:
+    pass
+
+
+def test_sparta_comes_first(monkeypatch):
+    _backends(monkeypatch, modules={"sparta": _AnyModule, "pardiso": _AnyModule})
+    assert direct.backend() == "sparta"
+    assert direct.backend_note().startswith("SPARTA")
+
+
+@pytest.mark.parametrize("value, first", [("pardiso", "pardiso"), ("sparta", "sparta"),
+                                          ("pardiso,sparta", "pardiso")])
+def test_environment_variable_picks_the_backends(monkeypatch, value, first):
+    _backends(monkeypatch, modules={"sparta": _AnyModule, "pardiso": _AnyModule})
+    monkeypatch.setenv("FARADEYE_DIRECT_SOLVER", value)
+    assert direct.backend() == first
+
+
+def test_pardiso_when_sparta_is_unavailable(monkeypatch):
+    _backends(monkeypatch, modules={"pardiso": _AnyModule}, problems={"sparta": "gone"})
+    assert direct.backend() == "pardiso"
+    assert "SPARTA unavailable: gone" in direct.backend_note()
+
+
+class _BrokenSparta:
+    @staticmethod
+    def analyze(*a, **k):
+        raise RuntimeError("SPARTA error")
+
+
+class _WrongSparta:
+    """Factorizes, then gives zeros."""
+    class _Solver:
+        def factorize(self, matrix=None):
+            return self
+
+        def solve(self, b):
+            return np.zeros_like(b)
+
+        solve_many = solve
+
+        def destroy(self):
+            pass
+
+    @staticmethod
+    def analyze(*a, **k):
+        return _WrongSparta._Solver()
+
+
+@pytest.mark.parametrize("sparta", [_BrokenSparta, _WrongSparta])
+def test_a_failed_sparta_factorization_falls_back(monkeypatch, sparta):
+    _backends(monkeypatch, modules={"sparta": sparta}, problems={"pardiso": "test"})
+    warnings = []
+    A = _poisson()
+    b = np.ones(A.shape[0])
+    f = direct.factorize(A, warnings.append)
+    assert f.name == "superlu"
+    assert warnings and warnings[0].startswith("SPARTA factorization failed")
+    assert "using SuperLU" in warnings[0]
+    assert _rel(A, f(b), b) < 1e-12
+
+
+@pytest.mark.parametrize("sparta", [_BrokenSparta, _WrongSparta])
+def test_a_failed_complex_sparta_factorization_falls_back(monkeypatch, sparta):
+    _backends(monkeypatch, modules={"sparta": sparta}, problems={"pardiso": "test"})
+    A = _ac_like(1e6)
+    b = _complex_rhs(A.shape[0])
+    for f in (direct.factorize_complex(A),
+              direct.ComplexSeries().factorize(_upper(A))):
+        assert f.name == "superlu"
+        assert _rel(A, f(b), b) < 1e-10
+
+
+def _sparta_here():
+    if direct._module("sparta") is None:
+        pytest.skip("SPARTA not available here")
+
+
+def test_sparta_when_installed():
+    _sparta_here()
+    A = _poisson()
+    b = np.random.default_rng(1).standard_normal(A.shape[0])
+    f = direct.factorize(A)
+    assert f.name == "sparta"
+    x = f(b)
+    assert x.dtype == float
+    assert direct.backward_error(A, x, b) < 1e-15
+    B = np.random.default_rng(2).standard_normal((A.shape[0], 3))
+    assert _rel(A, f(B), B) < 1e-12
+
+
+def test_complex_sparta_when_installed():
+    _sparta_here()
+    A = _ac_like(1e6)
+    b = _complex_rhs(A.shape[0])
+    f = direct.factorize_complex(A)
+    assert f.name == "sparta"
+    assert _rel(A, f(b), b) < 1e-10
+    assert _rel(A, f(b[:, 0]), b[:, 0]) < 1e-10
+
+
+def test_complex_series_keeps_sparta_s_analysis():
+    _sparta_here()
+    series = direct.ComplexSeries()
+    series.factorize(_upper(_ac_like(1e3)))
+    solver = series._sparta
+    for omega in (1e6, 1e9):
+        A = _ac_like(omega)
+        b = _complex_rhs(A.shape[0])
+        f = series.factorize(_upper(A))
+        assert f.name == "sparta" and series._sparta is solver
+        assert _rel(A, f(b), b) < 1e-10
+    series.close()
+    assert series._sparta is None
 
 
 def test_failed_pardiso_factorization_falls_back_to_superlu(monkeypatch):
@@ -75,8 +209,7 @@ def test_failed_pardiso_factorization_falls_back_to_superlu(monkeypatch):
 
     class FakeModule:
         PyPardisoSolver = Broken
-    monkeypatch.setattr(direct, "_pardiso", FakeModule)
-    monkeypatch.setattr(direct, "_pardiso_problem", None)
+    _backends(monkeypatch, modules={"pardiso": FakeModule}, problems={"sparta": "test"})
     warnings = []
     A = _poisson()
     b = np.ones(A.shape[0])
@@ -102,8 +235,7 @@ def test_inaccurate_pardiso_result_falls_back_to_superlu(monkeypatch):
 
     class FakeModule:
         PyPardisoSolver = Wrong
-    monkeypatch.setattr(direct, "_pardiso", FakeModule)
-    monkeypatch.setattr(direct, "_pardiso_problem", None)
+    _backends(monkeypatch, modules={"pardiso": FakeModule}, problems={"sparta": "test"})
     assert direct.factorize(_poisson()).name == "superlu"
 
 
@@ -142,8 +274,7 @@ def test_an_exact_solve_of_a_stiff_system_is_kept(monkeypatch):
 
     class FakeModule:
         PyPardisoSolver = Exact
-    monkeypatch.setattr(direct, "_pardiso", FakeModule)
-    monkeypatch.setattr(direct, "_pardiso_problem", None)
+    _backends(monkeypatch, modules={"pardiso": FakeModule}, problems={"sparta": "test"})
     A = _stiff_sheet()
     b = np.ones(A.shape[0])
     warnings = []
@@ -163,7 +294,7 @@ def test_backward_error_flags_a_wrong_solution():
     assert direct.backward_error(A, x * (1 + 1e-6), b) > direct.CHECK_TOL
 
 
-def test_pardiso_when_installed():
+def test_pardiso_when_installed(no_sparta):
     if direct.backend() != "pardiso":
         pytest.skip("PARDISO not available here")
     A = _poisson()
@@ -197,8 +328,7 @@ def test_complex_series_solves_each_matrix():
         A = _ac_like(omega)
         b = _complex_rhs(A.shape[0])
         f = series.factorize(_upper(A))
-        if direct.backend() == "pardiso":
-            assert f.name == "pardiso"
+        assert f.name == direct.backend()
         assert _rel(A, f(b), b) < 1e-10
     series.close()
 
@@ -211,7 +341,7 @@ def test_complex_series_handles_a_new_pattern():
     assert _rel(A, series.factorize(_upper(A))(b), b) < 1e-10
 
 
-def test_complex_series_without_pardiso(no_pardiso):
+def test_complex_series_with_no_backend(no_backend):
     A = _ac_like(1e6)
     b = _complex_rhs(A.shape[0])
     f = direct.ComplexSeries().factorize(_upper(A))
@@ -219,7 +349,7 @@ def test_complex_series_without_pardiso(no_pardiso):
     assert _rel(A, f(b), b) < 1e-10
 
 
-def test_complex_series_falls_back_when_native_fails(monkeypatch):
+def test_complex_series_falls_back_when_native_fails(monkeypatch, no_sparta):
     def broken(self, upper):
         raise RuntimeError("PARDISO error -4")
     monkeypatch.setattr(direct._NativePardiso, "factorize", broken)
@@ -233,7 +363,7 @@ def test_complex_series_falls_back_when_native_fails(monkeypatch):
         assert warnings and "Complex PARDISO" in warnings[0]
 
 
-def test_inaccurate_native_result_falls_back(monkeypatch):
+def test_inaccurate_native_result_falls_back(monkeypatch, no_sparta):
     def wrong(self, upper):
         return direct.ComplexFactor(lambda b: np.zeros_like(b), "pardiso")
     monkeypatch.setattr(direct._NativePardiso, "factorize", wrong)
@@ -253,7 +383,7 @@ def test_rhs_block_fits_the_budget():
 @pytest.fixture
 def amg_only(monkeypatch):
     monkeypatch.setattr(spd, "DIRECT_SOLVE_MAX_UNKNOWNS", 0)
-    monkeypatch.setattr(spd, "DIRECT_SOLVE_MAX_UNKNOWNS_PARDISO", 0)
+    monkeypatch.setattr(spd, "DIRECT_SOLVE_MAX_UNKNOWNS_MULTITHREADED", 0)
 
 
 def _hot_spot(n):

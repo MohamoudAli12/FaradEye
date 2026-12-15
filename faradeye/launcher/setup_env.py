@@ -21,17 +21,15 @@ from faradeye.launcher.paths import env_python
 from faradeye.launcher.state import State, load, save
 from faradeye.launcher.system import Python
 
-PARDISO_TITLE = "PARDISO, a faster solver for large boards (optional)"
+PARDISO_TITLE = "PARDISO, a backup solver (optional)"
 PARDISO_PROS = [
-    "Solves large rails several times faster: one 645k-unknown solve drops from about 8 s "
-    "to 1.2 s, and a four-iteration electro-thermal run from about 90 s to 34 s.",
-    "Uses every processor core, and solves rails of up to 1M unknowns directly (200k "
-    "without it, beyond which FaradEye switches to a slower iterative solver).",
+    "Takes over, multithreaded, if SPARTA (FaradEye's own solver) ever fails to load or "
+    "to solve a system, before the much slower single-threaded SciPy solver would.",
 ]
 PARDISO_CONS = [
     "Large: Intel's MKL library adds hundreds of MB.",
-    "Small boards gain little.",
-    "Intel x86-64 only; FaradEye falls back to SciPy's solver if it ever fails to load.",
+    "Unused while SPARTA works, which is almost always.",
+    "Intel x86-64 only.",
 ]
 
 

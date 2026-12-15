@@ -51,6 +51,7 @@ dependencies = [
     "plotly>=5.20",
     "matplotlib>=3.8",
     "PyYAML>=6.0",
+    "sparta-solver>=0.3.9",   # the main sparse direct solver (AGPL-3.0)
 ]
 
 [project.optional-dependencies]

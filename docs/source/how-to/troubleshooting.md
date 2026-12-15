@@ -106,8 +106,8 @@ layout tool: FaradEye sees only filled copper.
 ### NOT CONVERGED
 
 The iterative solver did not reach its tolerance on a very large net group. Raise **Max
-edge** on the Mesh tab to shrink the problem, or install the optional
-{ref}`PARDISO solver <install>`, which solves directly.
+edge** on the Mesh tab to shrink the problem below the direct solvers' limit of 1M unknowns
+(200k if **About → Copy version info** names SuperLU).
 
 ### Solves are slow
 
@@ -115,7 +115,8 @@ edge** on the Mesh tab to shrink the problem, or install the optional
 - DC: raise **Max edge**.
 - AC: lower **Field solves per decade**, raise **Min edge**, keep **Grade only near the
   rail** ticked.
-- Install PARDISO on x86-64 Windows or Linux: large boards gain the most.
+- Check **About → Copy version info**: if it names SuperLU, SPARTA did not load, and the log
+  says why.
 
 Large planes are cheap to solve; long, fine traces are not.
 

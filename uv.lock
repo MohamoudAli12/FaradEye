@@ -794,6 +794,118 @@ wheels = [
 ]
 
 [[package]]
+name = "faradeye"
+version = "0.9.3"
+source = { editable = "." }
+dependencies = [
+    { name = "matplotlib", version = "3.10.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "matplotlib", version = "3.11.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+    { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "plotly" },
+    { name = "pyamg" },
+    { name = "pyside6-essentials" },
+    { name = "pyvista" },
+    { name = "pyvistaqt" },
+    { name = "pyyaml" },
+    { name = "qtpy" },
+    { name = "scipy", version = "1.15.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "shapely", version = "2.1.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "shapely", version = "2.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+    { name = "sparta-solver" },
+    { name = "triangle" },
+]
+
+[package.optional-dependencies]
+altium = [
+    { name = "altium-monkey", marker = "python_full_version >= '3.12'" },
+]
+kicad = [
+    { name = "kicad-python" },
+    { name = "pypardiso", marker = "(platform_machine == 'AMD64' or platform_machine == 'x86_64') and (sys_platform == 'linux' or sys_platform == 'win32')" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "bump-my-version" },
+    { name = "faradeye", extra = ["altium", "kicad"] },
+    { name = "prek" },
+    { name = "pytest" },
+    { name = "pytest-timeout" },
+    { name = "ruff" },
+]
+docs = [
+    { name = "myst-parser", version = "4.0.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "myst-parser", version = "5.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+    { name = "pydata-sphinx-theme", version = "0.19.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "pydata-sphinx-theme", version = "0.24.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+    { name = "sphinx", version = "8.1.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "sphinx", version = "9.0.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
+    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.12.*'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-autobuild", version = "2024.10.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "sphinx-autobuild", version = "2025.8.25", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+    { name = "sphinx-copybutton" },
+    { name = "sphinx-design", version = "0.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "sphinx-design", version = "0.7.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+]
+lint = [
+    { name = "ruff" },
+]
+test = [
+    { name = "pytest" },
+    { name = "pytest-timeout" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "altium-monkey", marker = "python_full_version >= '3.12' and extra == 'altium'", specifier = ">=2026.9.22" },
+    { name = "kicad-python", marker = "extra == 'kicad'", specifier = ">=0.7.1" },
+    { name = "matplotlib", specifier = ">=3.8" },
+    { name = "numpy", specifier = ">=1.24" },
+    { name = "plotly", specifier = ">=5.20" },
+    { name = "pyamg", specifier = ">=5.0" },
+    { name = "pypardiso", marker = "(platform_machine == 'AMD64' or platform_machine == 'x86_64') and ((sys_platform == 'linux' and extra == 'kicad') or (sys_platform == 'win32' and extra == 'kicad'))", specifier = ">=0.4.6" },
+    { name = "pyside6-essentials", specifier = ">=6.6" },
+    { name = "pyvista", specifier = ">=0.44" },
+    { name = "pyvistaqt", specifier = ">=0.11" },
+    { name = "pyyaml", specifier = ">=6.0" },
+    { name = "qtpy", specifier = ">=2.4" },
+    { name = "scipy", specifier = ">=1.11" },
+    { name = "shapely", specifier = ">=2.1" },
+    { name = "sparta-solver", specifier = ">=0.3.9" },
+    { name = "triangle", specifier = ">=20230923" },
+]
+provides-extras = ["kicad", "altium"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "bump-my-version", specifier = ">=1.8.1" },
+    { name = "faradeye", extras = ["altium"] },
+    { name = "faradeye", extras = ["kicad"] },
+    { name = "prek", specifier = ">=0.5.10" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-timeout", specifier = ">=2.3" },
+    { name = "ruff", specifier = "==0.17.0" },
+]
+docs = [
+    { name = "myst-parser", specifier = ">=4" },
+    { name = "pydata-sphinx-theme", specifier = ">=0.16" },
+    { name = "sphinx", specifier = ">=8" },
+    { name = "sphinx-autobuild", specifier = ">=2024.10" },
+    { name = "sphinx-copybutton", specifier = ">=0.5.2" },
+    { name = "sphinx-design", specifier = ">=0.6" },
+]
+lint = [{ name = "ruff", specifier = "==0.17.0" }]
+test = [
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-timeout", specifier = ">=2.3" },
+]
+
+[[package]]
 name = "fonttools"
 version = "4.65.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1195,116 +1307,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/db/39/734073fef0e69b48be18122c6e741f95ec0f3f15b4d5f313112970578350/kicad_python-0.8.0.tar.gz", hash = "sha256:6d51b9a3098f3196927f9ce124adc160450862cf287dc3994dec4de4f968e0fa", size = 971584, upload-time = "2026-08-30T20:05:45.339Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/68/9a/81dfe3d0385c60e0dfd51149d72e9247bbacabfa558a29274a22caab8d85/kicad_python-0.8.0-py3-none-any.whl", hash = "sha256:3d43af4aa2515e88829a9d30e408b8ce89537431a802104ee2a50392f0deaa16", size = 222341, upload-time = "2026-08-30T20:14:10.787Z" },
-]
-
-[[package]]
-name = "faradeye"
-version = "0.9.3"
-source = { editable = "." }
-dependencies = [
-    { name = "matplotlib", version = "3.10.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
-    { name = "matplotlib", version = "3.11.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
-    { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "plotly" },
-    { name = "pyamg" },
-    { name = "pyside6-essentials" },
-    { name = "pyvista" },
-    { name = "pyvistaqt" },
-    { name = "pyyaml" },
-    { name = "qtpy" },
-    { name = "scipy", version = "1.15.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
-    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
-    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "shapely", version = "2.1.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
-    { name = "shapely", version = "2.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
-    { name = "triangle" },
-]
-
-[package.optional-dependencies]
-altium = [
-    { name = "altium-monkey", marker = "python_full_version >= '3.12'" },
-]
-kicad = [
-    { name = "kicad-python" },
-    { name = "pypardiso", marker = "(platform_machine == 'AMD64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (platform_machine == 'x86_64' and sys_platform == 'win32')" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "bump-my-version" },
-    { name = "faradeye", extra = ["altium", "kicad"] },
-    { name = "prek" },
-    { name = "pytest" },
-    { name = "pytest-timeout" },
-    { name = "ruff" },
-]
-docs = [
-    { name = "myst-parser", version = "4.0.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
-    { name = "myst-parser", version = "5.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
-    { name = "pydata-sphinx-theme", version = "0.19.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
-    { name = "pydata-sphinx-theme", version = "0.24.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
-    { name = "sphinx", version = "8.1.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
-    { name = "sphinx", version = "9.0.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.12.*'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
-    { name = "sphinx-autobuild", version = "2024.10.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
-    { name = "sphinx-autobuild", version = "2025.8.25", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
-    { name = "sphinx-copybutton" },
-    { name = "sphinx-design", version = "0.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
-    { name = "sphinx-design", version = "0.7.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
-]
-lint = [
-    { name = "ruff" },
-]
-test = [
-    { name = "pytest" },
-    { name = "pytest-timeout" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "altium-monkey", marker = "python_full_version >= '3.12' and extra == 'altium'", specifier = ">=2026.9.22" },
-    { name = "kicad-python", marker = "extra == 'kicad'", specifier = ">=0.7.1" },
-    { name = "matplotlib", specifier = ">=3.8" },
-    { name = "numpy", specifier = ">=1.24" },
-    { name = "plotly", specifier = ">=5.20" },
-    { name = "pyamg", specifier = ">=5.0" },
-    { name = "pypardiso", marker = "(platform_machine == 'AMD64' and sys_platform == 'linux' and extra == 'kicad') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'kicad') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'kicad') or (platform_machine == 'x86_64' and sys_platform == 'win32' and extra == 'kicad')", specifier = ">=0.4.6" },
-    { name = "pyside6-essentials", specifier = ">=6.6" },
-    { name = "pyvista", specifier = ">=0.44" },
-    { name = "pyvistaqt", specifier = ">=0.11" },
-    { name = "pyyaml", specifier = ">=6.0" },
-    { name = "qtpy", specifier = ">=2.4" },
-    { name = "scipy", specifier = ">=1.11" },
-    { name = "shapely", specifier = ">=2.1" },
-    { name = "triangle", specifier = ">=20230923" },
-]
-provides-extras = ["kicad", "altium"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "bump-my-version", specifier = ">=1.8.1" },
-    { name = "faradeye", extras = ["altium"] },
-    { name = "faradeye", extras = ["kicad"] },
-    { name = "prek", specifier = ">=0.5.10" },
-    { name = "pytest", specifier = ">=8" },
-    { name = "pytest-timeout", specifier = ">=2.3" },
-    { name = "ruff", specifier = "==0.17.0" },
-]
-docs = [
-    { name = "myst-parser", specifier = ">=4" },
-    { name = "pydata-sphinx-theme", specifier = ">=0.16" },
-    { name = "sphinx", specifier = ">=8" },
-    { name = "sphinx-autobuild", specifier = ">=2024.10" },
-    { name = "sphinx-copybutton", specifier = ">=0.5.2" },
-    { name = "sphinx-design", specifier = ">=0.6" },
-]
-lint = [{ name = "ruff", specifier = "==0.17.0" }]
-test = [
-    { name = "pytest", specifier = ">=8" },
-    { name = "pytest-timeout", specifier = ">=2.3" },
 ]
 
 [[package]]
@@ -4116,6 +4118,28 @@ resolution-markers = [
 sdist = { url = "https://files.pythonhosted.org/packages/7d/5e/19b7c5d20bc2f226c44f33a9d9aab9740efed7555b96e656231fd564e514/soupsieve-4.0.tar.gz", hash = "sha256:ccd6470b256394ac44b08b86fd94b30a17d335a5335c8a3d15565f7b03d3c8cf", size = 151929, upload-time = "2026-11-03T14:28:55.388Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4f/18/d24df2f733ee0655c58717d51add4118a70e64692d0e47d403b9aac4cf98/soupsieve-4.0-py3-none-any.whl", hash = "sha256:5e7494bfce90e06676cfb4c5c2cf22243e98e5cf24646bb1ecdda46d318550a0", size = 50158, upload-time = "2026-11-03T14:28:53.988Z" },
+]
+
+[[package]]
+name = "sparta-solver"
+version = "0.3.9"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "scipy", version = "1.15.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/2b/c6/f4dba4a319156c39e4bf98a01e640d006ff0b95319af13ae9b80da67c4ae/sparta_solver-0.3.9.tar.gz", hash = "sha256:99b84fcd412148a8af5e5ce1b448a52a185097b44fd886a7fc2387515cddc259", size = 723860, upload-time = "2026-11-16T17:18:27.91Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/82/1f/ffe5bff9abf9918471d61102f39a98f58e3a838ae46f04cc30a1be2d5f2e/sparta_solver-0.3.9-cp39-abi3-macosx_10_12_universal2.macosx_10_12_x86_64.macosx_11_0_arm64.whl", hash = "sha256:0dc3ecc05f00bcebc76208cc9d195bf0f2224434a43a6bbd4c2d74beea056bed", size = 3496732, upload-time = "2026-11-16T17:18:17.22Z" },
+    { url = "https://files.pythonhosted.org/packages/94/b8/13816aee97b738133c5636f6093f12864594e98c3f83a5c579d174f8e83f/sparta_solver-0.3.9-cp39-abi3-macosx_10_12_x86_64.whl", hash = "sha256:1d559db86fab21bd5435faa0fecadd563499e0c2dbc7c1003fdb7cc404429a3d", size = 1788700, upload-time = "2026-11-16T17:18:19.165Z" },
+    { url = "https://files.pythonhosted.org/packages/34/92/d106955d52645dbf9246bb9f6f64770ab69f3bde1160d68b9b2fdc9e0459/sparta_solver-0.3.9-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:01b7d1cdc7cb88f3a9a12d7d21b75091e838e6c6b4f9c5ed32eef95cd97c3cbf", size = 1800627, upload-time = "2026-11-16T17:18:21.023Z" },
+    { url = "https://files.pythonhosted.org/packages/61/b4/e993b453f1a67efe0faa00190c3d951e0c408a2cca0e05ceedb650a03c56/sparta_solver-0.3.9-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:26f17751a350bac4d10f1621ffe8e7d6e9613c1d1d425181056309087a831291", size = 2107098, upload-time = "2026-11-16T17:18:22.777Z" },
+    { url = "https://files.pythonhosted.org/packages/bb/45/61247e64f819b77c4f3a6d7d9e4ca25e27a8e9454e1415e0ad6b61426fc8/sparta_solver-0.3.9-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:79c2a99a666a944390c7160b60f39d96e9e1b534b0b8a1f3d11353968b72be00", size = 2142286, upload-time = "2026-11-16T17:18:24.433Z" },
+    { url = "https://files.pythonhosted.org/packages/46/9f/76547a014a23d5c3703a12d7b59123dcb10817bf055975b113d09250e60b/sparta_solver-0.3.9-cp39-abi3-win_amd64.whl", hash = "sha256:f2817ed2cd424831a53cdee0a3f89f9db2c8860876f62bc0dd7f232e0aa9c2b2", size = 1970935, upload-time = "2026-11-16T17:18:26.212Z" },
 ]
 
 [[package]]

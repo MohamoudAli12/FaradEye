@@ -267,7 +267,7 @@ class TkUI:
                               justify="left").pack(anchor="w", padx=(self.px(20), 0))
         else:
             ttk.Label(group, text=f"Not available here: {s.pardiso_why_not}. FaradEye uses "
-                                  "SciPy's solver, which handles every board.",
+                                  "SPARTA, its own solver, which handles every board.",
                       wraplength=self.px(WRAP - 20), justify="left").pack(anchor="w")
 
         def update():

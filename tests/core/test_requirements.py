@@ -51,7 +51,8 @@ def test_the_launcher_installs_what_standalone_needs():
 def test_python_m_faradeye_checks_every_standalone_package():
     """faradeye/__main__.py names the module each requirement is imported under."""
     from faradeye.__main__ import _MODULES
-    import_names = {"pyside6-essentials": "pyside6", "pyyaml": "yaml"}
+    import_names = {"pyside6-essentials": "pyside6", "pyyaml": "yaml",
+                    "sparta-solver": "sparta"}
     wanted = set()
     for line in _requirements(ROOT / "requirements-standalone.txt"):
         name = line

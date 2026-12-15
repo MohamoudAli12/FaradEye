@@ -80,16 +80,17 @@ the setup. The launcher's own options do the same from a terminal; run
 `python3 faradeye_launcher.py --help` to list them. If setup fails, the launcher says why,
 and everything the installer printed is in the `logs` folder beside the environment.
 
-## Optional: faster solves with PARDISO
+## Optional: PARDISO as a backup solver
 
-With the optional `pypardiso` package, FaradEye solves with Intel MKL's multithreaded direct
-solver instead of SciPy's single-threaded one. On a large rail a solve becomes several times
-faster; on small boards the gain is small. It is a few hundred MB to download and exists only
-for x86-64 Windows and Linux.
+FaradEye solves with SPARTA, a multithreaded direct solver installed with it on every
+platform. The optional `pypardiso` package adds Intel MKL's PARDISO as a backup: FaradEye
+uses it only if SPARTA cannot load or fails on a system, before falling back to SciPy's
+single-threaded solver. It is a few hundred MB to download and exists only for x86-64
+Windows and Linux.
 
 The plugin gets it with its other requirements. The release-zip launcher installs it by
-default, with an opt-out. **About → Copy version info** says which solver is in use, and if
-PARDISO cannot load, FaradEye falls back to SciPy and says so in the log.
+default, with an opt-out. **About → Copy version info** says which solver is in use, and a
+solver that cannot load is named in the log. See {doc}`/explanation/solvers`.
 
 ## Optional: Altium Designer boards
 

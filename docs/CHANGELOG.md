@@ -7,6 +7,17 @@ milestones rather than versions that were ever set.
 ## Unreleased
 
 ### Changed
+- **SPARTA is the main sparse direct solver, on every platform.** `sparta-solver` (AGPL-3.0)
+  is now installed with FaradEye and tried first for DC, thermal and AC systems, on the CPU
+  in double precision, then PARDISO where it is installed, then SciPy's SuperLU. Each
+  factorization is still checked by its backward error and passed to the next solver if it
+  fails. macOS, ARM Linux and Windows without MKL now solve multithreaded: an AC sweep that
+  took 89 s with SuperLU takes about 4 s, and boards of up to 1M unknowns are solved directly
+  (200k before). An AC sweep keeps SPARTA's analysis of the matrix pattern from one frequency
+  to the next. PARDISO stays optional, now as a backup; on x86-64 it is faster for a single
+  DC solve (2.6 s against 6.1 s at 640k unknowns), and `FARADEYE_DIRECT_SOLVER=pardiso`
+  puts it first. That variable now names the solvers to try, in order; `superlu` still
+  means SuperLU alone.
 - **The schematic editor is no longer experimental.** Its window title, the docs and the
   `python -m faradeye.schematic` help drop the label.
 

@@ -4,12 +4,12 @@ PARDISO (pypardiso and Intel MKL) is in ``requirements.txt`` where MKL is publis
 (Windows and Linux, x86-64), so KiCad installs it with the rest of the plugin's environment
 (``pip install --no-input --only-binary :all: -r requirements.txt``). *About → Manage
 dependencies…* turns it off or adds it back. KiCad puts it back on every plugin reload, so
-turned off it is also left unused (FARADEYE_DIRECT_SOLVER=superlu).
+turned off it is also left unused (FARADEYE_DIRECT_SOLVER=sparta).
 
 The choice is kept in FaradEye's QSettings, outside the environment, so it outlives the
 environment. Removing PARDISO waits for the next start, before anything has loaded MKL
 (Windows will not delete a library that is in use). Wherever any of this cannot work
-(outside a virtual environment, no pip, no network), FaradEye goes on with SciPy's solver.
+(outside a virtual environment, no pip, no network), FaradEye goes on without it.
 """
 
 from __future__ import annotations
@@ -210,13 +210,13 @@ def _off_unless_chosen() -> None:
     import os
     if _settings().value(CHOICE_KEY) == "off" and installed() \
             and not os.environ.get("FARADEYE_DIRECT_SOLVER"):
-        os.environ["FARADEYE_DIRECT_SOLVER"] = "superlu"
+        os.environ["FARADEYE_DIRECT_SOLVER"] = "sparta"
 
 
 def startup() -> None:
     """On the plugin's start, before anything loads MKL: finish a removal asked for last
-    time, and leave PARDISO unused if it was turned off. Never raises; FaradEye goes on with
-    SciPy's solver whatever happens here."""
+    time, and leave PARDISO unused if it was turned off. Never raises; FaradEye goes on
+    without PARDISO whatever happens here."""
     try:
         _startup()
     except Exception:       # noqa: BLE001 - an optional solver must never stop FaradEye
@@ -249,8 +249,8 @@ def _apply(parent, want: bool, was_installed: bool, now: bool) -> None:
         s.setValue(CHOICE_KEY, "off")    # don't ask again on every start
         if error != "canceled":
             QMessageBox.warning(
-                parent, "FaradEye", f"PARDISO could not be installed: {error}\n\nFaradEye uses "
-                "SciPy's solver instead. Try again under About → Manage dependencies…")
+                parent, "FaradEye", f"PARDISO could not be installed: {error}\n\nFaradEye goes on "
+                "without it. Try again under About → Manage dependencies…")
         return
     s.setValue(CHOICE_KEY, "off")
     if not was_installed:
@@ -270,7 +270,7 @@ def manage(parent=None) -> None:
     can, why = available()
     if not can:
         QMessageBox.information(parent, "FaradEye", f"PARDISO is not available here: {why}. "
-                                "FaradEye uses SciPy's solver.")
+                                "FaradEye uses SPARTA.")
         return
     is_installed = installed()
     removing = _flag(_settings().value(REMOVE_KEY, False))

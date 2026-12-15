@@ -21,7 +21,7 @@ all of it helps in deciding what a result means.
 - {doc}`noise` — a switcher as a noise source, and the three ways it couples.
 - {doc}`si` — cross-sections, vias, S-parameters, eyes and COM.
 - {doc}`reading-si-results` — what good and bad look like in every SI plot.
-- {doc}`solvers` — the sparse solvers underneath, and PARDISO.
+- {doc}`solvers` — the sparse solvers underneath: SPARTA, PARDISO and the rest.
 
 ## Limits
 

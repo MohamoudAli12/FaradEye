@@ -19,10 +19,10 @@ from faradeye.core.solver import direct
 
 # Largest systems factorized directly, by backend (see faradeye.core.solver.direct); AMG-CG above.
 # Measured on board meshes: SuperLU beats AMG-CG up to ~250k unknowns (0.7 s vs 2.4 s at
-# 160k; ~1 GB of factors at 420k), and multithreaded PARDISO beats it at every size
-# tried (1.2 s vs 10 s at 640k).
+# 160k; ~1 GB of factors at 420k), and the multithreaded backends beat it at every size
+# tried (at 640k: SPARTA 6.1 s and 1.1 GB, PARDISO 2.6 s, AMG-CG 21 s).
 DIRECT_SOLVE_MAX_UNKNOWNS = 200_000
-DIRECT_SOLVE_MAX_UNKNOWNS_PARDISO = 1_000_000
+DIRECT_SOLVE_MAX_UNKNOWNS_MULTITHREADED = 1_000_000
 # CG on big boards can reach the floor that round-off allows just above the target
 # tolerance; past that point it does not stall quietly but diverges. Stop once it has
 # gone this many iterations without a new best residual, and keep the best iterate.
@@ -38,7 +38,7 @@ class _Stalled(Exception):
 
 def direct_solve_max_unknowns() -> int:
     """Largest system solved directly with the backend this machine has."""
-    return (DIRECT_SOLVE_MAX_UNKNOWNS_PARDISO if direct.backend() == "pardiso"
+    return (DIRECT_SOLVE_MAX_UNKNOWNS_MULTITHREADED if direct.backend() != "superlu"
             else DIRECT_SOLVE_MAX_UNKNOWNS)
 
 

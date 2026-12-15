@@ -13,6 +13,10 @@ in the OSI sense. Its author's terms allow free use and redistribution, but it *
 sold or included in commercial products without a license from its author**. Using FaradEye for
 your own design work is fine. The meshing code is isolated in `faradeye/core/mesh/` for this reason.
 
+**Note on the solver.** FaradEye's sparse direct solver,
+[`sparta-solver`](https://pypi.org/project/sparta-solver/), is licensed under the AGPL-3.0;
+the AGPL-3.0 and FaradEye's GPL-3.0 may be combined (section 13 of each).
+
 **Note on the Altium reader.** Altium boards are read with the optional
 [`altium-monkey`](https://pypi.org/project/altium-monkey/) package, licensed under the
 AGPL-3.0. It is not installed unless asked for (`faradeye_launcher.py --add-altium`); the

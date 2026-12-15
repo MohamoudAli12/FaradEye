@@ -1,15 +1,17 @@
 """Sparse direct solves of the symmetric positive definite systems FaradEye builds.
 
-Two backends, picked per machine:
+Backends, tried in this order:
 
+* **SPARTA** (``sparta-solver``, multithreaded), on every platform. It runs on the CPU in
+  double precision: its GPU mode works in single precision, too coarse for these checks.
 * **PARDISO** (Intel MKL, multithreaded) through the optional ``pypardiso`` package. It is
   only installed where MKL has prebuilt packages (Windows and Linux on x86-64). Complex
   (AC) systems call the same MKL library directly, since pypardiso is real-only.
 * **SuperLU** (SciPy, single-threaded), always available.
 
-PARDISO is tried first. If it cannot be imported or loaded, FaradEye uses SuperLU for the rest
-of the session; if one factorization fails or comes back inaccurate, that system is
-factorized again with SuperLU. Either way the solve goes on.
+A backend that cannot be imported or loaded is skipped for the rest of the session. Every
+factorization is checked against one right-hand side; one that fails or comes back
+inaccurate is redone with the next backend. Either way the solve goes on.
 """
 
 from __future__ import annotations
@@ -18,73 +20,135 @@ import importlib
 import logging
 import os
 import weakref
-from typing import Callable, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import scipy.sparse as sp
 
 log = logging.getLogger("faradeye")
 
-# A factorization is checked against one right-hand side; PARDISO results with a normwise
-# backward error worse than this are discarded in favor of SuperLU. Not the relative
-# residual |b - Ax| / |b|: on a big board's copper, with vias and series links far stiffer
-# than the sheets, rounding alone leaves 1e-8 of it in a solution exact to machine
+# A factorization is checked against one right-hand side; results with a normwise
+# backward error worse than this are discarded in favor of the next backend. Not the
+# relative residual |b - Ax| / |b|: on a big board's copper, with vias and series links far
+# stiffer than the sheets, rounding alone leaves 1e-8 of it in a solution exact to machine
 # precision (backward error ~1e-16), and SuperLU does no better (#163). A failed
 # factorization is off by far more: zero or garbage gives about 1.
 CHECK_TOL = 1e-12
 # The same check for complex (AC) systems. PARDISO solves them through an indefinite real
 # system with pivot perturbation, which lands around 1e-8; impedances need far less.
 CHECK_TOL_COMPLEX = 1e-6
-# Set FARADEYE_DIRECT_SOLVER=superlu to keep the multithreaded backend out (e.g. to compare).
+
+#: The multithreaded backends, in the order they are tried; SuperLU comes after them.
+BACKENDS = ("sparta", "pardiso")
+_LABELS = {"sparta": "SPARTA", "pardiso": "PARDISO", "superlu": "SuperLU"}
+_NOTES = {"sparta": "SPARTA (multithreaded, double precision)",
+          "pardiso": "PARDISO (Intel MKL, multithreaded)"}
+# FARADEYE_DIRECT_SOLVER names the backends to try, in order, comma-separated (SuperLU
+# always comes last): "pardiso" to compare it with SPARTA, "sparta" to keep PARDISO out,
+# "superlu" for SuperLU alone. Unset, BACKENDS.
 _ENV = "FARADEYE_DIRECT_SOLVER"
 
-_pardiso = None                     # the pypardiso module, once loaded and working
-_pardiso_problem: Optional[str] = None    # why PARDISO is unusable here, once known
+_modules: Dict[str, object] = {}         # backend -> its module, once loaded and working
+_problems: Dict[str, str] = {}           # backend -> why it is unusable here, once known
 
 
-def _pardiso_module():
-    """The pypardiso module, or None (with the reason kept) when it cannot be used."""
-    global _pardiso, _pardiso_problem
-    if _pardiso is not None or _pardiso_problem is not None:
-        return _pardiso
-    if os.environ.get(_ENV, "").strip().lower() == "superlu":
-        _pardiso_problem = f"disabled by {_ENV}"
-        return None
-    try:
-        import pypardiso
-        probe = pypardiso.PyPardisoSolver()  # loads mkl_rt; fails if MKL is missing
-    except Exception as e:                   # ImportError, OSError from ctypes, ...
-        _pardiso_problem = f"{type(e).__name__}: {e}" if str(e) else type(e).__name__
-        return None
+def _wanted() -> Tuple[str, ...]:
+    """The backends to try, in order, as FARADEYE_DIRECT_SOLVER allows."""
+    value = os.environ.get(_ENV, "").strip().lower()
+    if not value:
+        return BACKENDS
+    return tuple(n for n in (v.strip() for v in value.split(",")) if n in BACKENDS)
+
+
+def _load_sparta():
+    import sparta
+    # Loads the native library and runs its CPU kernels once.
+    sparta.analyze(sp.csc_matrix(np.array([[2.0]])), triangle="lower",
+                   force_cpu=True).factorize().destroy()
+    return sparta
+
+
+def _load_pardiso():
+    import pypardiso
+    probe = pypardiso.PyPardisoSolver()      # loads mkl_rt; fails if MKL is missing
     # Each new solver looks for mkl_rt again, and when the library is not on the system
     # search path (pip's MKL on Windows) that is a recursive walk of the whole Python
     # prefix, about a second per factorization. Point later solvers straight at it.
     path = getattr(getattr(probe, "libmkl", None), "_name", None)
     if path and os.path.isfile(path):
         os.environ.setdefault("PYPARDISO_MKL_RT", path)
-    _pardiso = pypardiso
-    return _pardiso
+    return pypardiso
+
+
+_LOADERS = {"sparta": _load_sparta, "pardiso": _load_pardiso}
+
+
+def _module(name: str):
+    """The backend's module, or None (with the reason kept) when it cannot be used."""
+    if name not in _wanted():
+        return None
+    if name not in _modules and name not in _problems:
+        try:
+            _modules[name] = _LOADERS[name]()
+        except Exception as e:               # ImportError, OSError from ctypes, ...
+            _problems[name] = f"{type(e).__name__}: {e}" if str(e) else type(e).__name__
+    return _modules.get(name)
+
+
+def _usable() -> List[Tuple[str, object]]:
+    """(name, module) of every backend to try here, in order."""
+    return [(n, m) for n in _wanted() for m in (_module(n),) if m is not None]
 
 
 def retry_pardiso() -> None:
     """Look for PARDISO again at the next factorization: it was just installed (#129)."""
-    global _pardiso_problem, _native_problem
-    if _pardiso is None:
+    global _native_problem
+    if "pardiso" not in _modules:
         importlib.invalidate_caches()
-        _pardiso_problem = None
+        _problems.pop("pardiso", None)
         _native_problem = None
 
 
 def backend() -> str:
     """Name of the backend new factorizations will use."""
-    return "pardiso" if _pardiso_module() is not None else "superlu"
+    usable = _usable()
+    return usable[0][0] if usable else "superlu"
 
 
 def backend_note() -> str:
-    """One line for logs and bug reports: which backend, and why not PARDISO."""
-    if _pardiso_module() is not None:
-        return "PARDISO (Intel MKL, multithreaded)"
-    return f"SuperLU (single-threaded; PARDISO unavailable: {_pardiso_problem})"
+    """One line for logs and bug reports: which backend, and why not the ones before it."""
+    use = backend()
+    why = []
+    for name in BACKENDS:
+        if name == use:
+            break
+        reason = _problems.get(name, f"turned off by {_ENV}")
+        why.append(f"{_LABELS[name]} unavailable: {reason}")
+    note = _NOTES.get(use, "SuperLU (single-threaded")
+    if use == "superlu":
+        return f"{note}; {'; '.join(why)})" if why else f"{note})"
+    return f"{note}; {'; '.join(why)}" if why else note
+
+
+def _first_good(attempts, residual: Callable[[object], float], tol: float,
+                warn: Optional[Callable[[str], None]], what: str):
+    """The first factorization of ``attempts``, (label, make) pairs, whose ``residual``
+    is within ``tol``; each one that fails or is inaccurate is reported. None if none is."""
+    for i, (label, make) in enumerate(attempts):
+        try:
+            factor = make()
+            err = residual(factor)
+            if np.isfinite(err) and err <= tol:
+                return factor
+            reason = f"{what} {err:.1e}"
+        except Exception as e:
+            reason = f"{type(e).__name__}: {e}"
+        then = attempts[i + 1][0] if i + 1 < len(attempts) else "SuperLU"
+        msg = f"{label} factorization failed ({reason}); using {then} for this system"
+        log.warning(msg)
+        if warn is not None:
+            warn(msg)
+    return None
 
 
 def backward_error(A: sp.spmatrix, x: np.ndarray, b: np.ndarray) -> float:
@@ -134,24 +198,46 @@ def _pardiso_factor(pypardiso, A: sp.spmatrix) -> DirectFactor:
     return factor
 
 
+def _free_sparta(solver):
+    try:
+        solver.destroy()
+    except Exception:                        # interpreter shutdown
+        pass
+
+
+def _sparta_solve(solver, b: np.ndarray) -> np.ndarray:
+    b = np.ascontiguousarray(b)
+    return solver.solve(b) if b.ndim == 1 else solver.solve_many(b)
+
+
+def _sparta_analyze(sparta, lower: sp.spmatrix):
+    """SPARTA's analysis of the symmetric matrix whose lower triangle is ``lower``, on the
+    CPU in double precision."""
+    return sparta.analyze(sp.csc_matrix(lower), triangle="lower", force_cpu=True)
+
+
+def _sparta_factor(sparta, A: sp.spmatrix, kind=None):
+    """A factorization of the symmetric A by SPARTA; ``kind`` is DirectFactor or
+    ComplexFactor."""
+    solver = _sparta_analyze(sparta, sp.tril(A, format="csc")).factorize()
+    factor = (kind or DirectFactor)(lambda b: _sparta_solve(solver, b), "sparta")
+    weakref.finalize(factor, _free_sparta, solver)
+    return factor
+
+
+_REAL = {"sparta": _sparta_factor, "pardiso": _pardiso_factor}
+
+
 def factorize(A: sp.spmatrix, warn: Optional[Callable[[str], None]] = None) -> DirectFactor:
     """Factorize a symmetric positive definite A with the best backend that works here."""
-    pypardiso = _pardiso_module()
-    if pypardiso is not None and A.shape[0] > 0:
-        try:
-            factor = _pardiso_factor(pypardiso, A)
-            b = np.ones(A.shape[0])
-            err = backward_error(A, factor(b), b)
-            if np.isfinite(err) and err <= CHECK_TOL:
-                return factor
-            reason = f"backward error {err:.1e}"
-        except Exception as e:
-            reason = f"{type(e).__name__}: {e}"
-        msg = f"PARDISO factorization failed ({reason}); using SuperLU for this system"
-        log.warning(msg)
-        if warn is not None:
-            warn(msg)
-    return _superlu(A)
+    if A.shape[0] == 0:
+        return _superlu(A)
+    b = np.ones(A.shape[0])
+    attempts = [(_LABELS[name], lambda f=_REAL[name], m=module: f(m, A))
+                for name, module in _usable()]
+    factor = _first_good(attempts, lambda f: backward_error(A, f(b), b), CHECK_TOL, warn,
+                         "backward error")
+    return factor if factor is not None else _superlu(A)
 
 
 # ---------------------------------------------------------------------------
@@ -206,27 +292,30 @@ def _pardiso_complex(pypardiso, A: sp.spmatrix) -> ComplexFactor:
     return factor
 
 
+def _sparta_complex(sparta, A: sp.spmatrix) -> ComplexFactor:
+    return _sparta_factor(sparta, A, ComplexFactor)
+
+
+_COMPLEX = {"sparta": _sparta_complex, "pardiso": _pardiso_complex}
+
+
+def _relative_residual(matvec: Callable[[np.ndarray], np.ndarray], n: int):
+    """The relative residual of a factor's solution for a right-hand side of ones."""
+    b = np.ones(n, dtype=complex)
+    return lambda f: float(np.linalg.norm(b - matvec(f(b))) / np.linalg.norm(b))
+
+
 def factorize_complex(A: sp.spmatrix,
                       warn: Optional[Callable[[str], None]] = None) -> ComplexFactor:
-    """Factorize a complex symmetric A with the best backend that works here (PARDISO on
-    the real-equivalent system, checked; otherwise SuperLU on A itself)."""
-    pypardiso = _pardiso_module()
-    if pypardiso is not None and A.shape[0] > 0:
-        try:
-            factor = _pardiso_complex(pypardiso, A)
-            b = np.ones(A.shape[0], dtype=complex)
-            x = factor(b)
-            rel = float(np.linalg.norm(b - A @ x) / np.linalg.norm(b))
-            if np.isfinite(rel) and rel <= CHECK_TOL_COMPLEX:
-                return factor
-            reason = f"relative residual {rel:.1e}"
-        except Exception as e:
-            reason = f"{type(e).__name__}: {e}"
-        msg = f"PARDISO factorization failed ({reason}); using SuperLU for this system"
-        log.warning(msg)
-        if warn is not None:
-            warn(msg)
-    return _superlu_complex(A)
+    """Factorize a complex symmetric A with the best backend that works here (SPARTA, then
+    PARDISO on the real-equivalent system, each checked; otherwise SuperLU)."""
+    if A.shape[0] == 0:
+        return _superlu_complex(A)
+    attempts = [(_LABELS[name], lambda f=_COMPLEX[name], m=module: f(m, A))
+                for name, module in _usable()]
+    factor = _first_good(attempts, _relative_residual(lambda x: A @ x, A.shape[0]),
+                         CHECK_TOL_COMPLEX, warn, "relative residual")
+    return factor if factor is not None else _superlu_complex(A)
 
 
 # ---------------------------------------------------------------------------
@@ -247,7 +336,7 @@ def _mkl_library():
     global _mkl, _native_problem
     if _mkl is not None or _native_problem is not None:
         return _mkl
-    pypardiso = _pardiso_module()
+    pypardiso = _module("pardiso")
     if pypardiso is None:
         _native_problem = "PARDISO unavailable"
         return None
@@ -352,22 +441,33 @@ class ComplexSeries:
     """Factorizations of a series of complex symmetric matrices that share one sparsity
     pattern, such as an AC model at each frequency of a sweep.
 
-    :meth:`factorize` takes the upper triangle (with the diagonal) of each matrix. Native
-    complex PARDISO is used where it loads, with the pattern analyzed once. Each
-    factorization is checked; one that fails or comes back inaccurate is redone with
-    :func:`factorize_complex` (PARDISO on the real-equivalent system, then SuperLU). A
-    factorization is only valid until the next call to :meth:`factorize`.
+    :meth:`factorize` takes the upper triangle (with the diagonal) of each matrix. SPARTA
+    and native complex PARDISO keep the pattern's analysis from one matrix to the next.
+    Each factorization is checked; one that fails or comes back inaccurate is redone with
+    the next backend (PARDISO on the real-equivalent system, then SuperLU). A factorization
+    is only valid until the next call to :meth:`factorize`.
     """
 
     def __init__(self):
+        self._sparta = None                  # SPARTA's solver, analyzed for the pattern
         self._native: Optional[_NativePardiso] = None
         self._off = False                    # native PARDISO can't be used here
 
+    def _sparta_factor(self, sparta, upper: sp.csr_matrix) -> ComplexFactor:
+        lower = sp.csc_matrix(upper.T)
+        try:
+            if self._sparta is None:
+                self._sparta = _sparta_analyze(sparta, lower).factorize()
+            else:                            # a new pattern is analyzed again
+                self._sparta.factorize(matrix=lower)
+        except Exception:
+            self._close_sparta()
+            raise
+        solver = self._sparta
+        return ComplexFactor(lambda b: _sparta_solve(solver, b), "sparta")
+
     def _native_solver(self) -> Optional[_NativePardiso]:
         if self._native is None and not self._off:
-            if os.environ.get(_ENV, "").strip().lower() == "superlu":
-                self._off = True
-                return None
             lib = _mkl_library()
             try:
                 self._native = _NativePardiso(lib) if lib is not None else None
@@ -381,32 +481,42 @@ class ComplexSeries:
         upper = sp.csr_matrix(upper)
         upper.sort_indices()
         n = upper.shape[0]
-        native = self._native_solver() if n > 0 else None
-        if native is not None:
-            try:
-                factor = native.factorize(upper)
-                b = np.ones(n, dtype=complex)
-                x = factor(b)
-                rel = float(np.linalg.norm(b - _symmetric_matvec(upper, x))
-                            / np.linalg.norm(b))
-                if np.isfinite(rel) and rel <= CHECK_TOL_COMPLEX:
-                    return factor
-                reason = f"relative residual {rel:.1e}"
-            except Exception as e:
-                reason = f"{type(e).__name__}: {e}"
-            msg = (f"Complex PARDISO factorization failed ({reason}); "
-                   "solving this system another way")
-            log.warning(msg)
-            if warn is not None:
-                warn(msg)
-        full = (upper + upper.T - sp.diags_array(upper.diagonal())).tocsr()
-        factor = factorize_complex(full, warn)
-        if factor.name == "pardiso":
+        full = None
+
+        def full_matrix():
+            nonlocal full
+            if full is None:
+                full = (upper + upper.T - sp.diags_array(upper.diagonal())).tocsr()
+            return full
+
+        def real_form(pypardiso):
+            factor = _pardiso_complex(pypardiso, full_matrix())
             factor.name = "pardiso (real form)"
-        return factor
+            return factor
+
+        attempts = []
+        for name, module in (_usable() if n > 0 else []):
+            if name == "sparta":
+                attempts.append(("SPARTA", lambda m=module: self._sparta_factor(m, upper)))
+            elif name == "pardiso":
+                native = self._native_solver()
+                if native is not None:
+                    attempts.append(("Complex PARDISO", lambda s=native: s.factorize(upper)))
+                attempts.append(("PARDISO", lambda m=module: real_form(m)))
+        factor = _first_good(attempts,
+                             _relative_residual(lambda x: _symmetric_matvec(upper, x), n),
+                             CHECK_TOL_COMPLEX, warn, "relative residual")
+        return factor if factor is not None else _superlu_complex(full_matrix())
+
+    def _close_sparta(self):
+        if self._sparta is not None:
+            _free_sparta(self._sparta)
+            self._sparta = None
 
     def close(self):
-        """Release PARDISO's memory now, rather than when this is garbage collected."""
+        """Release the factorizations' memory now, rather than when this is garbage
+        collected."""
+        self._close_sparta()
         if self._native is not None:
             self._native._finalizer()
             self._native = None

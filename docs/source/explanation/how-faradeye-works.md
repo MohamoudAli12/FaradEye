@@ -68,7 +68,7 @@ lives at a different scale:
 | SI | Each trace cut every ~1 mm into 2D cross-sections; vias as 3D models | Per-section RLGC, cascaded to S-parameters, then eyes and transients | {doc}`si` |
 
 The heavy lifting in every case is a large sparse system; {doc}`solvers` explains how they
-are solved, and why PARDISO helps.
+are solved.
 
 ## Plugin and standalone are one program
 

@@ -95,7 +95,7 @@ def test_turned_off_but_still_there_is_not_used(app, settings, here, monkeypatch
     monkeypatch.setattr(ps, "installed", lambda: True)
     settings.setValue(ps.CHOICE_KEY, "off")
     ps.startup()
-    assert os.environ.get("FARADEYE_DIRECT_SOLVER") == "superlu"
+    assert os.environ.get("FARADEYE_DIRECT_SOLVER") == "sparta"
 
 
 def test_startup_never_raises(settings, monkeypatch):
