@@ -20,8 +20,20 @@ milestones rather than versions that were ever set.
   means SuperLU alone.
 - **The schematic editor is no longer experimental.** Its window title, the docs and the
   `python -m faradeye.schematic` help drop the label.
+- **The TDR starts before the channel does.** The plot and the report now lead in for four
+  edges at the reference impedance, as a real TDR's cable does, with a dotted line where
+  the driver is (0 ps). What is at the driver, such as its pad's dip, now shows whole.
+  Results saved earlier still start at 0: solve the channel again for the lead-in.
 
 ### Fixed
+- **SI TDR and eye left out pad capacitance.** The TDR, looking in from the driver, had the
+  receiver's pad capacitance but not the driver's, so two equal pads showed a dip at the
+  Rx end only. The eye (statistical and PRBS), COM and the equaliser's tuning ignored both
+  buffers' capacitance: they used the interface's own value at the receiver (0.5 pF for
+  most) and none at the driver. All now use each end's own, the generic buffer's **Pad
+  capacitance** or the IBIS model's C_comp, as the transient waveforms already did. The TDR
+  now dips at its start, the Rx dip behind a capacitive Tx reads shallower (the Tx's pad
+  slows the edge), and eyes change, most of them smaller.
 - **SI crosstalk of −600 dB from an aggressor farther off than the cut's window.** A
   channel's aggressor was coupled to the victim only where it ran within the 1.5 mm window
   of the victim's P leg; past that it was a circuit of its own, and its NEXT and FEXT came

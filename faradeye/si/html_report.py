@@ -61,9 +61,10 @@ def _tdr_png(r) -> str:
     ax.axhline(target, color="#888", ls="--", lw=0.8)
     tol = target * r.z_tol_pct / 100
     ax.axhspan(target - tol, target + tol, color="#60d060", alpha=0.08)
-    from faradeye.si.siplots import tdr_window, tdr_ylim
+    from faradeye.si.siplots import mark_tdr_start, tdr_window, tdr_ylim
     sel = tdr_window(r)
-    ax.set_xlim(0, t[sel][-1])
+    ax.set_xlim(right=t[sel][-1])
+    mark_tdr_start(ax, t, "#888")
     ax.set_ylim(*tdr_ylim(r.tdr_z[sel], target, tol))
     ax.set_xlabel("ps")
     ax.set_ylabel("Ω")

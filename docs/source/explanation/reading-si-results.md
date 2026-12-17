@@ -1,7 +1,7 @@
 (si-primer)=
 # Reading SI results: what good and bad look like
 
-A plain-language guide to every Signal Integrity result FaradEye shows: what it means, how to read it, and what a good and a bad channel look like. The plots are FaradEye's own, solved with FaradEye 0.9.3 on the example board `examples/si_demo`, which has a deliberately good and a deliberately bad version of each kind of channel. The 32 Gb/s plots are the same PCIe pairs with their interface set to PCIe Gen 5.
+A plain-language guide to every Signal Integrity result FaradEye shows: what it means, how to read it, and what a good and a bad channel look like. The plots are FaradEye's own, solved on the example board `examples/si_demo` with FaradEye 0.9.3 (the TDR, pulse and eye plots with the version after it, which counts the pad capacitance at both ends), which has a deliberately good and a deliberately bad version of each kind of channel. The 32 Gb/s plots are the same PCIe pairs with their interface set to PCIe Gen 5.
 
 :::{tip}
 **The short version.** A signal is good when it reaches the receiver tall enough (eye height), at the right time (eye width), and without ringing. It loses height to **loss** (the trace soaks up energy), to **reflections** (impedance changes bounce part of it back) and to **crosstalk** (neighbours leak into it). Every plot below shows one of these three, from a different angle.
@@ -46,7 +46,9 @@ A plain-language guide to every Signal Integrity result FaradEye shows: what it 
 
 **What it is.** TDR (time-domain reflectometry) sends a fast edge into the channel and watches what comes back. Each reflection is turned into the impedance at that point, so the plot is an **impedance map along the route**. The x axis is time, and time is distance: a feature at 200 ps is about 1.5 cm in (200 ps is the round trip, there and back).
 
-**How to read it.** Flat inside the green band (the target ±10 %) is good. Up means too much impedance (too little capacitance: a narrow trace, a gap in the plane, a missing return via), down means too little (too much capacitance: a wide pad, a via barrel, a connector). A short blip is a short feature; a long shelf is a long stretch of wrong trace.
+The step reaches the driver's die at 0 ps (the dotted **Driver** line). Before it the plot is flat at the reference impedance, as a real TDR is while its step travels down the cable. An instrument also shows a sharp rise first, its own step leaving it, which FaradEye leaves out. A bench TDR probing a bare board sees neither chip: set both pad capacitances to 0 to compare with one.
+
+**How to read it.** Flat inside the green band (the target ±10 %) is good. Up means too much impedance (too little capacitance: a narrow trace, a gap in the plane, a missing return via), down means too little (too much capacitance: a wide pad, a via barrel, a connector). A short blip is a short feature; a long shelf is a long stretch of wrong trace. The driver's and the receiver's own pad capacitance each show as a dip, at the start and at the far end.
 
 ```{figure} /images/si_tdr_shapes.png
 :alt: Four sketches of TDR shapes: a flat line, a dip, a bump, and open, short and terminated ends
@@ -59,17 +61,17 @@ Illustration: the shapes to look for.
 
 :::{grid-item}
 ```{figure} /images/si_tdr_good.png
-:alt: A TDR that stays near 88 ohms inside the target band, with a bump at the start and a dip near 800 ps
+:alt: A TDR that stays near 88 ohms inside the target band, with a dip and a bump at the start and a dip near 810 ps
 
-{bdg-success}`Good`: PCIe TX0 sits at 87–88 Ω, inside 85 Ω ± 10 %, for its whole length. The bump to 102 Ω at the start and the dip to 69 Ω near 800 ps are local features at its two ends (the driver's breakout, and the pads and input capacitance at the receiver); after them the TDR settles at 86 Ω, the receiver's 85 Ω termination. FaradEye passes it: the impedance check judges the traces, *Zdiff 85.9–89.2 Ω*.
+{bdg-success}`Good`: PCIe TX0 sits at 87–88 Ω, inside 85 Ω ± 10 %, for its whole length. The dip to 61 Ω and the bump to 99 Ω at the start, and the dip to 71 Ω near 810 ps, are local features at its two ends (the driver's pad capacitance and breakout, and the pads and input capacitance at the receiver); after them the TDR settles at 86 Ω, the receiver's 85 Ω termination. FaradEye passes it: the impedance check judges the traces, *Zdiff 85.9–89.2 Ω*.
 ```
 :::
 
 :::{grid-item}
 ```{figure} /images/si_tdr_bad.png
-:alt: A TDR that runs at 110 to 130 ohms, far above the target band
+:alt: A TDR that dips at the start, then runs at 100 to 126 ohms, far above the target band
 
-{bdg-danger}`Bad`: PCIe TX1 runs at 110–120 Ω the whole way, above the band, with a 131 Ω spike at the start and dips at its discontinuities. FaradEye flags it: *Zdiff 110–167 Ω, off over 49.8 of 60.6 mm* (its shortest sections reach 167 Ω, which the TDR's 40 ps edge smooths over).
+{bdg-danger}`Bad`: after the dip of the driver's pad, PCIe TX1 runs at 100–120 Ω the whole way, above the band, with a 126 Ω spike near the start and dips at its discontinuities. FaradEye flags it: *Zdiff 110–167 Ω, off over 49.8 of 60.6 mm* (its shortest sections reach 167 Ω, which the TDR's 40 ps edge smooths over).
 ```
 :::
 
@@ -197,9 +199,9 @@ Illustration: the shapes to look for.
 
 :::{grid-item}
 ```{figure} /images/si_pulse_good.png
-:alt: A tall pulse that settles to zero within two UI
+:alt: A tall pulse that settles to zero within about three UI
 
-{bdg-success}`Good`: the good PCIe pair at 32 Gb/s. A 550 mV peak, and the tail is gone within about two UI.
+{bdg-success}`Good`: the good PCIe pair at 32 Gb/s. A 486 mV peak, and the tail is gone within about three UI.
 ```
 :::
 
@@ -207,7 +209,7 @@ Illustration: the shapes to look for.
 ```{figure} /images/si_pulse_bad.png
 :alt: A shorter pulse with a long ringing tail of reflections
 
-{bdg-danger}`Bad`: the bad pair at the same rate. A lower 440 mV peak, and the tail rings for 15 UI and more with the reflections, dipping to about −50 mV at 19 UI: those land on later bits.
+{bdg-danger}`Bad`: the bad pair at the same rate. A lower 399 mV peak, and the tail rings for 15 UI and more with the reflections, dipping to about −40 mV at 19 UI: those land on later bits.
 ```
 :::
 
@@ -230,17 +232,17 @@ Illustration: the shapes to look for.
 
 :::{grid-item}
 ```{figure} /images/si_eye_good.png
-:alt: A wide open eye, 783 mV by 0.81 UI
+:alt: A wide open eye, 749 mV by 0.78 UI
 
-{bdg-success}`Good`: PCIe TX0 at 8 Gb/s, open 783 mV × 0.81 UI (with one DFE tap): thin traces, a clean diamond hole, sharp edges to the colour.
+{bdg-success}`Good`: PCIe TX0 at 8 Gb/s, open 749 mV × 0.78 UI (with one DFE tap): thin traces, a clean diamond hole, sharp edges to the colour.
 ```
 :::
 
 :::{grid-item}
 ```{figure} /images/si_eye_marginal.png
-:alt: A nearly closed eye, 29 mV by 0.20 UI, with many traces crossing
+:alt: An eye closed by intersymbol interference, its many levels filling the opening
 
-{bdg-warning}`Marginal`: the same pair pushed to 32 Gb/s without equalisation. The traces fan out into many levels (ISI) and the hole shrinks to 29 mV × 0.20 UI.
+{bdg-warning}`Needs equalisation`: the same pair pushed to 32 Gb/s without equalisation. The traces fan out into many levels (ISI) and fill the hole: nothing is open at 10{sup}`−12`.
 ```
 :::
 
@@ -248,15 +250,15 @@ Illustration: the shapes to look for.
 ```{figure} /images/si_eye_closed.png
 :alt: A fully closed eye with no opening at the target BER
 
-{bdg-danger}`Closed`: the bad pair at 32 Gb/s, even with the best equaliser. No hole reaches 10{sup}`−12`; only a sliver at 10{sup}`−3` is left. This link would not work.
+{bdg-danger}`Closed`: the bad pair at 32 Gb/s, even with the best equaliser. No hole is left, not even at 10{sup}`−3`. This link would not work.
 ```
 :::
 
 :::{grid-item}
 ```{figure} /images/si_eye_equalised.png
-:alt: The marginal eye reopened by equalisation to 266 mV by 0.65 UI
+:alt: The good pair's eye at 32 Gb/s, opened by equalisation to 145 mV by 0.52 UI
 
-{bdg-success}`Rescued by equalisation`: the marginal eye above, after the best equaliser FaradEye found (here using 3 DFE taps): 266 mV × 0.65 UI.
+{bdg-success}`Rescued by equalisation`: the good pair at 32 Gb/s again, after the best equaliser FaradEye found (here using 3 DFE taps): 145 mV × 0.52 UI.
 ```
 :::
 
@@ -299,7 +301,7 @@ Fast receivers and transmitters undo part of the channel's loss themselves. A ch
 - **CTLE** (continuous-time linear equaliser, at the receiver): a filter that boosts high frequencies back up. It also boosts noise.
 - **DFE** (decision-feedback equaliser, at the receiver): subtracts the known tail of the bits already received (the post-cursors) from the current one. It cancels ISI without boosting noise, but only for a few UI.
 
-**What it can and cannot fix.** Smooth loss equalises well: the good pair at 32 Gb/s went from 29 mV to 266 mV. Reflections and resonances do not: they land many UI later and change with the pattern, so the bad pair stayed closed. Untick **Equalised** in SI plots to see the raw channel.
+**What it can and cannot fix.** Smooth loss equalises well: the good pair at 32 Gb/s went from a closed eye to 145 mV. Reflections and resonances do not: they land many UI later and change with the pattern, so the bad pair stayed closed. Untick **Equalised** in SI plots to see the raw channel.
 
 (si-com-primer)=
 ## COM (channel operating margin)
@@ -313,11 +315,11 @@ One number for the whole link: the main cursor's signal over all the noise and i
 * - COM
   - Meaning
 * - {bdg-success}`3 dB or more`
-  - Passes with margin. The good PCIe pair has 19.5 dB at 8 Gb/s and 6.9 dB at 32 Gb/s with equalisation.
+  - Passes with margin. The good PCIe pair has 19.1 dB at 8 Gb/s and 3.8 dB at 32 Gb/s with equalisation.
 * - {bdg-warning}`0 to 3 dB`
   - Works on paper, little margin for manufacturing spread or temperature.
 * - {bdg-danger}`Below 0 dB`
-  - Fails: the noise outweighs the signal. The bad pair at 32 Gb/s: −2.2 dB.
+  - Fails: the noise outweighs the signal. The bad pair at 32 Gb/s: −3.3 dB.
 ```
 
 (si-skew-primer)=

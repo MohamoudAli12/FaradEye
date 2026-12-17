@@ -124,6 +124,26 @@ def test_tdr_sees_a_mismatch_right_at_the_port():
         assert np.median(z[line]) == pytest.approx(zl, rel=0.005)
 
 
+def test_tdr_leads_in_at_the_reference():
+    """A 1 pF pad at the port: the TDR starts before t = 0, flat at the reference, then
+    dips; a step asked for no lead-in still starts at 0, the same but for the
+    band limit's ripple summed before the edge."""
+    f = sparams.uniform_grid(60e9, 20e6)
+    z0, rise = 50.0, 10e-12
+    y = 1 / z0 + 2j * math.pi * f * 1e-12
+    s11 = (1 / y - z0) / (1 / y + z0)
+    t, z = sparams.tdr(f, s11, z0, rise)
+    assert t[0] == pytest.approx(-sparams.TDR_LEAD_EDGES * rise, abs=t[1] - t[0])
+    assert np.allclose(z[t < -3 * rise], z0, atol=0.5)
+    assert z[(t > -rise) & (t < 3 * rise)].min() < 25
+    ts, s = sparams.step(f, s11, rise, oversample=2)
+    assert ts[0] == 0
+    k = int(np.argmin(abs(t)))
+    rho = (z - z0) / (z + z0)
+    off = s[:200] - rho[k:k + 200]
+    assert np.ptp(off) < 1e-9 and abs(off[0]) < 0.005      # the ripple before the edge
+
+
 def test_touchstone_round_trip(tmp_path):
     rng = np.random.default_rng(1)
     for p in (2, 4):
@@ -133,20 +153,6 @@ def test_touchstone_round_trip(tmp_path):
         net = touchstone.read(path)
         assert np.allclose(net.s, s, atol=1e-8)
         assert np.allclose(net.freqs_hz, f)
-
-
-def test_renormalize_refers_a_load_to_a_new_reference():
-    # A 1-port Z = 85 Ω load and a 2-port through, from 50 Ω to 42.5 Ω and back.
-    f = np.array([1e9, 2e9])
-    s50 = np.full((2, 1, 1), (85 - 50) / (85 + 50), complex)
-    s42 = sparams.renormalize(s50, 50.0, 42.5)
-    assert np.allclose(s42, (85 - 42.5) / (85 + 42.5))
-    rng = np.random.default_rng(1)
-    s = 0.3 * (rng.standard_normal((len(f), 4, 4)) + 1j * rng.standard_normal((len(f), 4, 4)))
-    s = (s + s.transpose(0, 2, 1)) / 2
-    back = sparams.renormalize(sparams.renormalize(s, 50.0, 42.5), 42.5, 50.0)
-    assert np.allclose(back, s)
-    assert sparams.renormalize(s, 50.0, 50.0) is s
 
 
 def test_terminate_closes_ports_with_their_loads():

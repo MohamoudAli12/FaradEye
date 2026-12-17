@@ -40,6 +40,16 @@ def tdr_window(r, span_s: Optional[float] = None) -> np.ndarray:
     return sel if sel.any() else np.ones(len(r.tdr_t), bool)
 
 
+def mark_tdr_start(ax, t: np.ndarray, color: str):
+    """Start the TDR axes ``ax`` at the first of its times ``t`` and mark where the channel
+    does (t = 0), after the lead-in at the reference impedance (older results have none)."""
+    ax.set_xlim(left=t[0])
+    if t[0] < 0:
+        ax.axvline(0, color=color, ls=":", lw=1)
+        ax.text(0, 0.98, " Driver", color=color, fontsize=8, va="top",
+                transform=ax.get_xaxis_transform())
+
+
 def tdr_ylim(z: np.ndarray, target: float, tol: float) -> Tuple[float, float]:
     """The TDR plot's impedance range: the curve and the target band, at most
     :data:`TDR_TOP_TIMES` the target, never below 0."""

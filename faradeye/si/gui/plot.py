@@ -13,7 +13,7 @@ from faradeye.ac.gui.plot import COLORS, _eng_hz
 from faradeye.gui import plot_theme
 from faradeye.gui.plot_theme import FollowsTheme, ink
 from faradeye.si.model import active_eq_stages
-from faradeye.si.siplots import Ink, draw_compare, tdr_window, tdr_ylim
+from faradeye.si.siplots import Ink, draw_compare, mark_tdr_start, tdr_window, tdr_ylim
 
 EMPTY = "Solve a channel in Signal Integrity mode to see its plots here."
 
@@ -213,7 +213,8 @@ class SIPlot(FollowsTheme, QWidget):
         ax.set_ylabel("Impedance (Ω)")
         span = self.tdr_span_source() if self.tdr_span_source is not None else None
         sel = tdr_window(r, span)
-        ax.set_xlim(0, t[sel][-1])
+        ax.set_xlim(right=t[sel][-1])
+        mark_tdr_start(ax, t, ink().muted)
         ax.set_ylim(*tdr_ylim(r.tdr_z[sel], target, tol))
         self._legend(ax)
         note = getattr(r, "tdr_note", "")

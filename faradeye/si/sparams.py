@@ -42,18 +42,6 @@ def z_from_s(s: np.ndarray, z0=50.0) -> np.ndarray:
     return np.linalg.inv(y_from_s(s, z0))
 
 
-def renormalize(s: np.ndarray, z_old=50.0, z_new=50.0) -> np.ndarray:
-    """S (F, P, P) referred to ``z_old`` on every port, referred instead to ``z_new``
-    (real, the same on every port): S' = (S − Γ)(1 − Γ S)⁻¹, Γ = (z_new − z_old)/(z_new + z_old)."""
-    g = (z_new - z_old) / (z_new + z_old)
-    if g == 0:
-        return s
-    eye = np.eye(s.shape[-1])
-    # (S − Γ)(1 − ΓS)⁻¹ = ((1 − ΓS)ᵀ \ (S − Γ)ᵀ)ᵀ
-    return np.linalg.solve((eye - g * s).transpose(0, 2, 1),
-                           (s - g * eye).transpose(0, 2, 1)).transpose(0, 2, 1)
-
-
 def terminate(s: np.ndarray, loads: Sequence[int], gamma: np.ndarray) -> np.ndarray:
     """S (F, P, P) with the ports ``loads`` closed by reflections ``gamma`` (F, L), each
     referred to its port's impedance: the S of the ports left, in order,
@@ -148,25 +136,33 @@ def impulse(freqs: np.ndarray, h: np.ndarray, rise_s: float = 0.0, oversample: i
     return np.arange(n) * dt, x
 
 
-def step(freqs: np.ndarray, h: np.ndarray, rise_s: float = 0.0, oversample: int = 1):
+#: The TDR starts this many edges before its step reaches the port, at the reference
+#: impedance, so the whole of a feature at the port shows.
+TDR_LEAD_EDGES = 4.0
+
+
+def step(freqs: np.ndarray, h: np.ndarray, rise_s: float = 0.0, oversample: int = 1,
+         lead_s: float = 0.0):
     """(t, step response) of ``h`` with a Gaussian edge of ``rise_s`` (20–80 %). The edge is
     centred on t = 0, so a response that starts at once (a reflection at the port, near-end
     crosstalk) has half its first edge before 0, wrapped to the record's end: that part is
-    summed in first, else the step would settle at half its height."""
+    summed in first, else the step would settle at half its height. The response is
+    returned from ``lead_s`` before 0."""
     t, x = impulse(freqs, h, rise_s, oversample)
     dt = t[1] - t[0] if len(t) > 1 else 0.0
     pre = int(math.ceil(5 * edge_sigma(rise_s) / dt)) if rise_s > 0 and dt > 0 else 0
-    pre = min(pre, len(x) // 4)
-    if pre == 0:
-        return t, np.cumsum(x)
-    s = np.cumsum(np.roll(x, pre))[pre:]
-    return t[:len(s)], s
+    lead = int(round(lead_s / dt)) if dt > 0 else 0
+    pre = min(max(pre, lead), len(x) // 4)
+    lead = min(lead, pre)
+    s = np.cumsum(np.roll(x, pre))[pre - lead:]
+    return (np.arange(len(s)) - lead) * dt, s
 
 
 def tdr(freqs: np.ndarray, s11: np.ndarray, z0: float = 50.0, rise_s: float = 35e-12):
     """(t, impedance seen into port 1) of a TDR with a ``rise_s`` (20–80 %) step: the reflected
-    step ρ(t) as Z = z0·(1 + ρ)/(1 − ρ). Time is round trip."""
-    t, rho = step(freqs, s11, rise_s, oversample=2)
+    step ρ(t) as Z = z0·(1 + ρ)/(1 − ρ). Time is round trip, from
+    :data:`TDR_LEAD_EDGES` edges before the step reaches the port (t = 0)."""
+    t, rho = step(freqs, s11, rise_s, oversample=2, lead_s=TDR_LEAD_EDGES * rise_s)
     rho = np.clip(rho, -0.999, 0.999)
     return t, z0 * (1 + rho) / (1 - rho)
 

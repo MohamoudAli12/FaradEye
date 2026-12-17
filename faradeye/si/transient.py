@@ -247,11 +247,16 @@ class LinearPort:
         return y
 
 
+def loaded_y(freqs: np.ndarray, y: np.ndarray, ports: Sequence[LinearPort]) -> np.ndarray:
+    """Y (F, P, P) with each port's termination in ``ports`` beside it."""
+    w = 2 * np.pi * freqs
+    yt = np.stack([pt.admittance(w) * np.ones_like(w) for pt in ports], axis=-1)   # (F, P)
+    return y + yt[:, :, None] * np.eye(y.shape[-1])[None]
+
+
 def port_transfer(freqs: np.ndarray, y: np.ndarray, ports: Sequence[LinearPort]) -> np.ndarray:
     """Each port's voltage (F, P) per volt of source, with ``ports`` terminating it."""
-    w = 2 * np.pi * freqs
     p = y.shape[-1]
-    yt = np.stack([pt.admittance(w) * np.ones_like(w) for pt in ports], axis=-1)   # (F, P)
     src = np.array([pt.drive / pt.r_source if pt.drive else 0.0 for pt in ports])
-    a = y + yt[:, :, None] * np.eye(p)[None]
+    a = loaded_y(freqs, y, ports)
     return np.linalg.solve(a, np.broadcast_to(src, (len(freqs), p))[..., None])[..., 0]

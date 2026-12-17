@@ -385,29 +385,21 @@ def solve_channel(snap: BoardSnapshot, setup, name: str, progress: ProgressRepor
     res.z_tol_pct = s.z_tol_pct
     res.tdr_span_s = s.tdr_span_s
     pair = bool(ch.partner)
-    # The TDR looks into the channel as built: its far end loaded by the receiver (its
-    # termination, open without one, beside its pad's capacitance); any aggressors' ends
-    # stay at 50 Ω.
+    # The TDR looks in with ports of its own reference: Zref, half of it on each leg of a pair.
     nl = len(legs)
-    gamma = np.repeat(_rx_gamma(ch, rcv_b, freqs, 50.0)[:, None], nl, 1)
-    s_in = sparams.terminate(smat, list(range(nl, 2 * nl)), gamma)[:, :nl, :nl]
+    res.z_ref = ch.tdr_ref()
+    s_tdr = _tdr_s(ch, freqs, y, nl, drv_b, rcv_b, res.z_ref / nl)
     if pair:
         res.mm = sparams.mixed_mode(smat[:, :4, :4], [(0, 1), (2, 3)])
         res.il_db = sparams.db(res.mm[:, 1, 0])
         res.rl_db = sparams.db(res.mm[:, 0, 0])
         res.conv_db = sparams.db(res.mm[:, 3, 0])
-        # The TDR looks in with ports of its own reference: S at 50 Ω a leg gives Sdd at
-        # 100 Ω, so a pair referred to Zref is solved with Zref/2 on each leg's port.
-        res.z_ref = ch.tdr_ref()
-        s_tdr = sparams.renormalize(s_in, 50.0, res.z_ref / 2)
-        sdd = sparams.mixed_mode(s_tdr, [(0, 1)])[:, 0, 0]
-        res.tdr_t, res.tdr_z = sparams.tdr(freqs, sdd, res.z_ref, ch.value("rise_s"))
+        s11 = sparams.mixed_mode(s_tdr, [(0, 1)])[:, 0, 0]
     else:
         res.il_db = sparams.db(smat[:, 1, 0])
         res.rl_db = sparams.db(smat[:, 0, 0])
-        res.z_ref = ch.tdr_ref()
-        s11 = sparams.renormalize(s_in, 50.0, res.z_ref)[:, 0, 0]
-        res.tdr_t, res.tdr_z = sparams.tdr(freqs, s11, res.z_ref, ch.value("rise_s"))
+        s11 = s_tdr[:, 0, 0]
+    res.tdr_t, res.tdr_z = sparams.tdr(freqs, s11, res.z_ref, ch.value("rise_s"))
     for a, (kn, _kf) in agg_ports.items():
         if a not in chan.coupled:
             res.xtalk_out_of_reach.append(a)
@@ -426,7 +418,7 @@ def solve_channel(snap: BoardSnapshot, setup, name: str, progress: ProgressRepor
     res.tdr_note = _tdr_note(snap, ch, chan, pos_nets, drv_ref)
     progress.check_cancel()
     with progress.timed("Eye diagrams"):
-        _eyes(res, freqs, y, ch, legs, agg_ports, progress)
+        _eyes(res, freqs, y, ch, legs, drv_b, rcv_b, agg_ports, progress)
     progress.check_cancel()
     with progress.timed("Transient with the buffers"):
         try:
@@ -452,41 +444,50 @@ def _reporter(progress: ProgressReporter, what: str):
     return report
 
 
-def _rx_gamma(ch: Channel, rcv_b, freqs: np.ndarray, z0: float) -> np.ndarray:
-    """The reflection, referred to ``z0``, of a receiver leg's load: its termination
-    (none: open) beside its pad's capacitance."""
-    y = 2j * math.pi * freqs * rcv_b.c_comp
+def _tdr_s(ch: Channel, freqs: np.ndarray, y: np.ndarray, nl: int, drv_b, rcv_b,
+           z0: float) -> np.ndarray:
+    """S (F, nl, nl) into the driver's ``nl`` legs, each referred to ``z0``, as the TDR
+    sees the channel: the driver's pad capacitance beside its ports, the far end loaded by
+    the receiver (its termination, open without one, beside its pad's capacitance), any
+    aggressors' ends at 50 Ω."""
+    from faradeye.si.transient import LinearPort, loaded_y
+    rest = y.shape[-1] - 2 * nl
     rt = ch.rx_term()
-    if rt is not None:
-        y = y + 1.0 / max(rt, 1e-6)
-    return (1 - z0 * y) / (1 + z0 * y)
+    rx = LinearPort(r_load=None if rt is None else max(rt, 1e-6), c_shunt=rcv_b.c_comp)
+    ports = [LinearPort(c_shunt=drv_b.c_comp)] * nl + [rx] * nl + [LinearPort()] * rest
+    s = sparams.s_from_y(loaded_y(freqs, y, ports), [z0] * nl + [50.0] * (nl + rest))
+    # The receiver is in Y already, so nothing more (an open, Γ = 1) closes its ports.
+    return sparams.terminate(s, list(range(nl, 2 * nl)), np.ones((len(freqs), nl)))[:, :nl, :nl]
 
 
-def _linear_ports(ch: Channel, n_ports: int, legs, agg_ports, drive_agg: Optional[str] = None):
+def _linear_ports(ch: Channel, n_ports: int, legs, drv_b, rcv_b, agg_ports,
+                  drive_agg: Optional[str] = None):
+    """The eye's linear terminations: the interface's source and termination, each beside
+    its buffer's pad capacitance; the aggressor ``drive_agg`` driven instead, if named."""
     from faradeye.si.transient import LinearPort
     rs, rt = ch.value("r_source_ohm"), ch.value("r_term_ohm")
-    c_rx = ch.proto().c_rx_f
     ports = [LinearPort(r_load=50.0) for _ in range(n_ports)]
     nl = len(legs)
     for i in range(nl):
         if drive_agg is None:
-            ports[i] = LinearPort(drive=1.0 if i == 0 else -1.0, r_source=rs)
+            ports[i] = LinearPort(drive=1.0 if i == 0 else -1.0, r_source=rs,
+                                  c_shunt=drv_b.c_comp)
         else:
-            ports[i] = LinearPort(r_load=rs)
-        ports[nl + i] = LinearPort(r_load=rt, c_shunt=c_rx)
+            ports[i] = LinearPort(r_load=rs, c_shunt=drv_b.c_comp)
+        ports[nl + i] = LinearPort(r_load=rt, c_shunt=rcv_b.c_comp)
     for a, (kn, _kf) in agg_ports.items():
         if a == drive_agg:
             ports[kn] = LinearPort(drive=1.0, r_source=rs)
     return ports
 
 
-def _eyes(res: ChannelResult, freqs, y, ch: Channel, legs, agg_ports, progress):
+def _eyes(res: ChannelResult, freqs, y, ch: Channel, legs, drv_b, rcv_b, agg_ports, progress):
     from faradeye.si.transient import port_transfer
     p = y.shape[-1]
     nl = len(legs)
     rs, rt = ch.value("r_source_ohm"), ch.value("r_term_ohm")
     launch = (2 if nl == 2 else 1) * rt / (rs + rt)
-    v = port_transfer(freqs, y, _linear_ports(ch, p, legs, agg_ports))
+    v = port_transfer(freqs, y, _linear_ports(ch, p, legs, drv_b, rcv_b, agg_ports))
     h = (v[:, nl] - v[:, nl + 1]) if nl == 2 else v[:, nl]
     h = h / launch
     proto = ch.proto()
@@ -502,7 +503,7 @@ def _eyes(res: ChannelResult, freqs, y, ch: Channel, legs, agg_ports, progress):
     res.pulse = pulse
     xt = []
     for a in agg_ports:
-        va = port_transfer(freqs, y, _linear_ports(ch, p, legs, agg_ports, a))
+        va = port_transfer(freqs, y, _linear_ports(ch, p, legs, drv_b, rcv_b, agg_ports, a))
         ha = ((va[:, nl] - va[:, nl + 1]) if nl == 2 else va[:, nl]) / launch
         ta, sa = sparams.step(freqs, ha, rise, oversample=4)
         xt.append(eyes.pulse_from_step(ta, sa, ui, spui))

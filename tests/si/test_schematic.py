@@ -471,6 +471,40 @@ def test_a_capacitor_to_gnd_dips_the_tdr_where_it_is():
     assert np.median(r.tdr_z[(t > 0.2 * r.delay_s) & (t < 0.6 * r.delay_s)]) > 45
 
 
+def _pair_with_pads(c_tx, c_rx):
+    """A 25 mm USB4 Gen 4 pair, its Tx's and Rx's pad capacitance in pF, solved."""
+    s = M.Schematic()
+    tx = s.new_part("tx", 0, 0, c_pf=c_tx)
+    cl = s.new_part("cline", 8, 0, w_mm=0.3, s_mm=0.15, l_mm=25.0)
+    rx = s.new_part("rx", 16, 0, c_pf=c_rx)
+    for a, ai, b, bi in ((tx, 0, cl, 0), (tx, 1, cl, 1), (cl, 2, rx, 0), (cl, 3, rx, 1)):
+        wire(s, a, ai, b, bi)
+    s.channels = [M.ChannelSpec("pair", "usb4g4", "TX1", "RX1")]
+    r = solve(build(s))["pair"]
+    assert not isinstance(r, str), r
+    return r
+
+
+def test_pad_capacitance_at_either_end_shows_in_the_tdr_and_the_eye():
+    """The Tx's pad dips the TDR at its start as the Rx's does at the far end, and each
+    closes the eye (the Tx's was left out of both, the Rx's of the eye)."""
+    bare, tx, rx, both = (_pair_with_pads(*c) for c in ((0, 0), (1, 0), (0, 1), (1, 1)))
+
+    def dips(r):
+        t = r.tdr_t / r.delay_s
+        return r.tdr_z[t < 0.5].min(), r.tdr_z[(t > 1.5) & (t < 3)].min()
+
+    assert min(dips(bare)) > 75
+    assert dips(tx)[0] < 40 and dips(tx)[1] > 75
+    assert dips(rx)[0] > 75 and dips(rx)[1] < 40
+    assert dips(both)[0] < 40 and dips(both)[1] < 65
+    peak = {k: r.pulse.v.max() for k, r in
+            (("bare", bare), ("tx", tx), ("rx", rx), ("both", both))}
+    assert peak["both"] < min(peak["tx"], peak["rx"])
+    assert max(peak["tx"], peak["rx"]) < peak["bare"]
+    assert both.eye_raw.height_v < bare.eye_raw.height_v
+
+
 def test_shunt_parts_on_both_legs_of_a_pair():
     s = M.example()
     rx = s.part("RX1")
