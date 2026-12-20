@@ -53,8 +53,8 @@ The part tools (each with a key; see {ref}`schematic-howto`), **Wire**, **Channe
 
 | Tab | Holds |
 |---|---|
-| Properties | The selected part's values; for a line, **Calculate impedance** |
-| Channels | One card per channel: interface, ends, buffers, equaliser, aggressors |
+| Properties | The selected part's values; for a Tx or Rx, its buffer (generic or an IBIS model); for a line, **Calculate impedance** |
+| Channels | One card per channel: interface, ends, TDR reference, equaliser, jitter |
 | Stackup | Copper layers (thickness, signal or plane) and dielectrics (thickness, εr, tan δ); **Apply stackup** |
 | Settings | Section length, neighbour window, etch, copper roughness, via modelling, sweep range, TDR span |
 

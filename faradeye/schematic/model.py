@@ -52,12 +52,19 @@ def element(kind: str) -> str:
     """The R, C or L kind a series or shunt part is ("r", "c", "l"); else ``kind``."""
     return SHUNT_BASE.get(kind, kind)
 
+#: A driver's or receiver's buffer: "generic" (its own values) or "ibis", the model picked
+#: here in place of its supply, output resistance, edge and pad capacitance.
+IBIS_PARAMS: Dict[str, Any] = {"buffer": "generic", "ibis_file": "", "ibis_model": "",
+                               "ibis_pin": "", "corner": "typ"}
+
 #: Each kind's parameters and their defaults. ``edge_ps`` is the driver's 20–80 % rise, as
 #: an interface's is. ``edge_ps`` 0 and ``r_term_ohm`` 0 take the
 #: interface's own.
 DEFAULTS: Dict[str, Dict[str, Any]] = {
-    "tx": {"pins": 2, "vcc_v": 1.2, "r_out_ohm": 40.0, "edge_ps": 0.0, "c_pf": 1.0},
-    "rx": {"pins": 2, "vcc_v": 1.2, "c_pf": 1.0, "r_term_ohm": 0.0, "open": False},
+    "tx": {"pins": 2, "vcc_v": 1.2, "r_out_ohm": 40.0, "edge_ps": 0.0, "c_pf": 1.0,
+           **IBIS_PARAMS},
+    "rx": {"pins": 2, "vcc_v": 1.2, "c_pf": 1.0, "r_term_ohm": 0.0, "open": False,
+           **IBIS_PARAMS},
     "tline": {"layer": "F.Cu", "w_mm": 0.36, "l_mm": 25.0},
     "cline": {"layer": "F.Cu", "w_mm": 0.3, "s_mm": 0.15, "l_mm": 25.0},
     "via": {"from_layer": "F.Cu", "to_layer": "In2.Cu", "drill_mm": 0.3, "pad_mm": 0.6,
@@ -124,6 +131,12 @@ class ChannelSpec:
     eq_ffe: Tuple[float, ...] = ()
     eq_ctle_db: float = 0.0
     eq_dfe_taps: int = 0
+    # Its jitter, UI, as a board channel's (JITTER_FIELDS); None: the interface's.
+    tx_rj_ui: Optional[float] = None
+    tx_dj_ui: Optional[float] = None
+    dcd_ui: Optional[float] = None
+    rx_rj_ui: Optional[float] = None
+    rx_dj_ui: Optional[float] = None
     x: float = 0.0                  # its block on the sheet
     y: float = 0.0
 

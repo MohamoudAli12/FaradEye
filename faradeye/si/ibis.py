@@ -544,3 +544,43 @@ def generic_receiver(vcc: float, c_comp_f: float = 2e-12, name: str = "generic_i
     m.gnd_clamp, m.power_clamp = _clamps(vcc)
     m.vinl, m.vinh = 0.35 * vcc, 0.65 * vcc
     return m
+
+
+# ------------------------------------------------------------ a channel end's choice
+# ``spec`` is a faradeye.si.model.Buffer: its file, model, pin and corner.
+
+def chosen_model(f: IbisFile, spec) -> str:
+    """The [Model] ``spec`` picks in ``f``: the one it names, else its pin's, else the
+    first."""
+    name = spec.ibis_model or (f.model_for_pin(spec.ibis_pin) if spec.ibis_pin else None) \
+        or next(iter(f.models))
+    if name not in f.models:
+        raise IbisError(f"{spec.ibis_file}: no model {name!r}")
+    return name
+
+
+def file_problem(spec) -> str:
+    """"" when ``spec`` is generic or its IBIS file is there, else what is wrong."""
+    if spec.kind == "ibis" and not Path(spec.ibis_file).is_file():
+        return f"IBIS file not found: {spec.ibis_file or '(none chosen)'}"
+    return ""
+
+
+def problem(spec, driver: bool) -> str:
+    """Why ``spec`` cannot be a channel's driver (or receiver), or "" when it can: its
+    file, model and pin are read and the buffer is made."""
+    missing = file_problem(spec)
+    if missing or spec.kind != "ibis":
+        return missing
+    try:
+        f = read(spec.ibis_file)
+        name = chosen_model(f, spec)
+        if driver and not f.models[name].is_driver:
+            return (f"the IBIS model {name} ({f.models[name].model_type}) cannot drive: it "
+                    "has no pull-up or pull-down")
+        if spec.ibis_pin and spec.ibis_pin not in f.pins:
+            return f"{Path(spec.ibis_file).name} has no pin {spec.ibis_pin}"
+        buffer(f.models[name], spec.corner)
+    except Exception as e:  # noqa: BLE001 - a vendor's file can be wrong in any way
+        return f"its IBIS model cannot be used ({e})"
+    return ""

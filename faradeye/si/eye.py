@@ -14,7 +14,9 @@ folds a PRBS's waveform on the UI. The **statistical eye** (StatEye's method) ta
 pulse response's cursors at each sampling phase φ, h_k = p(φ + kT), and convolves their
 two-point distributions {0, h_k} into the inter-symbol interference's exact PDF, for a
 '1' and a '0' sent; Gaussian noise widens it, and jitter (dual-Dirac DJ plus Gaussian
-RJ) smears it across phases. Its contour at a BER (1e-12 by default) is the eye at that
+RJ) smears it across phases. Duty-cycle distortion makes every other symbol long and the
+ones between short: the two kinds' PDFs, each through its own pulses
+(:func:`dcd_pulses`), are averaged. Its contour at a BER (1e-12 by default) is the eye at that
 BER, and its opening the eye height and width.
 
 **Equalisation.** A transmitter FFE (taps on the bits, pre- and post-cursor), a receiver
@@ -141,6 +143,50 @@ def cursors(p: Pulse, phase: int, pre: int = 3, post: Optional[int] = None) -> n
                                                  max((len(p.v) - phase) // p.spui - 1, 0)))
     inside = (idx >= 0) & (idx < len(p.v))
     return np.where(inside, p.v[np.clip(idx, 0, len(p.v) - 1)], 0.0)
+
+
+def dcd_pulses(p: Pulse, dcd_ui: float, eq: Optional[Equalizer] = None
+               ) -> Tuple[Pulse, Pulse]:
+    """The pulse responses of an even and an odd symbol with ``dcd_ui`` of duty-cycle
+    distortion (peak to peak): the even symbols' leading edges leave half of it late and
+    the odd ones' half of it early, so even symbols are short and odd ones long. ``p`` is
+    the pulse before the FFE; ``eq``'s FFE is applied here, as its taps' symbols alternate
+    too."""
+    n = p.spui
+    # The step response: every symbol from here back, added up.
+    pad = np.concatenate([p.v, np.zeros(-len(p.v) % n)]).reshape(-1, n)
+    step = np.cumsum(pad, axis=0).ravel()[:len(p.v)]
+    k = np.arange(len(step), dtype=float)
+
+    def late(samples: float) -> np.ndarray:
+        return np.interp(k - samples, k, step, left=0.0)
+    a = 0.5 * dcd_ui * n
+    one = [late(a) - late(n - a), late(-a) - late(n + a)]
+    eq = eq or Equalizer()
+    out = []
+    for parity in (0, 1):
+        v = np.zeros(len(step))
+        for j, c in enumerate(eq.ffe):
+            # Tap j sends this symbol again j − main symbols on: of the other kind if odd.
+            lag = j - eq.ffe_main
+            v += apply_ffe(one[(parity + lag) % 2], n, Equalizer((c,), -lag))
+        out.append(Pulse(p.t, v, p.ui_s, n))
+    return out[0], out[1]
+
+
+def _kinds(p: Pulse, dcd: Optional[Tuple[Pulse, Pulse]]) -> List[Tuple[Pulse, Pulse]]:
+    """Each kind of symbol as (its own pulse, its odd neighbours'): one kind without
+    duty-cycle distortion, else the even and the odd."""
+    return [(p, p)] if dcd is None else [(dcd[0], dcd[1]), (dcd[1], dcd[0])]
+
+
+def _kind_cursors(kind: Tuple[Pulse, Pulse], phase: int, pre: int = 3) -> np.ndarray:
+    """The :func:`cursors` a symbol of ``kind`` sees: every other one its neighbours'."""
+    own = cursors(kind[0], phase, pre=pre)
+    if kind[1] is kind[0]:
+        return own
+    odd = (np.arange(len(own)) - pre) % 2 == 1
+    return np.where(odd, cursors(kind[1], phase, pre=pre), own)
 
 
 def resample(p: Pulse, spui: int) -> Pulse:
@@ -289,16 +335,19 @@ CONTOUR_BERS = (1e-3, 1e-6, 1e-9, 1e-12, 1e-15)
 def statistical_eye(p: Pulse, ber: float = 1e-12, rj_ui: float = 0.0, dj_ui: float = 0.0,
                     noise_v: float = 0.0, levels: int = 1024, eq: Optional[Equalizer] = None,
                     xtalk: Sequence[Pulse] = (), swing: float = 1.0,
-                    phases_per_ui: Optional[int] = None, n_levels: int = 2) -> EyeResult:
+                    phases_per_ui: Optional[int] = None, n_levels: int = 2,
+                    dcd: Optional[Tuple[Pulse, Pulse]] = None) -> EyeResult:
     """The statistical eye of NRZ 0/1 (``n_levels`` 2) or PAM-M (``n_levels`` M, symbols
     0, 1/(M−1), …, 1) through pulse response ``p`` (per unit swing), on
     ``phases_per_ui`` phases a UI (the pulse's own sampling if None; more for a smooth
-    plot). A PAM eye's figures are its worst eye's; ``sub_eyes`` holds each."""
+    plot). A PAM eye's figures are its worst eye's; ``sub_eyes`` holds each. ``dcd``: the
+    even and odd symbols' pulses (:func:`dcd_pulses`) with duty-cycle distortion."""
     m = max(int(n_levels), 2)
     eq = eq or Equalizer()
     if phases_per_ui and phases_per_ui != p.spui:
         p = resample(p, phases_per_ui)
         xtalk = [resample(x, phases_per_ui) for x in xtalk]
+        dcd = dcd and (resample(dcd[0], phases_per_ui), resample(dcd[1], phases_per_ui))
     spui = p.spui
     pv = p.v * swing
     main = _centre(pv)
@@ -316,30 +365,28 @@ def statistical_eye(p: Pulse, ber: float = 1e-12, rj_ui: float = 0.0, dj_ui: flo
     # pdfs[j]: the received level's PDF when symbol j (of m, j/(m−1) of the swing) is
     # sent, at each phase.
     pdfs = np.zeros((m, len(phases), levels))
+    kinds = _kinds(p, dcd)
     for k, ph in enumerate(phases):
         # Before the pulse's record starts the main cursor is 0 and the bits before it
         # still count (cursors() takes 0 outside the record): a slow line's UI is long
         # next to its delay, so its eye's first half UI lies there.
         if ph >= len(pv):
             continue
-        c = cursors(Pulse(p.t, pv, p.ui_s, spui), ph, pre=pre)
-        h0 = c[pre]
-        others = np.delete(c, pre)
-        if len(w):
-            n = min(len(w), len(others) - pre)
-            others[pre:pre + n] -= w[:n]
-        isi = _isi_pdf(others, lv, dv, m)
-        for x in xtalk:              # each aggressor symbol moves the victim by ±h/2 (NRZ)
-            isi = _convolve_pdf(isi, swing * x.v[ph % spui::spui], lv, m)
-        if noise_v > 0:
-            isi = _gauss(isi, noise_v / dv)
-        for j in range(m):
-            shift = int(round(j * h0 / (m - 1) / dv))
-            pdfs[j, k] = np.roll(isi, shift)
-            if shift > 0:
-                pdfs[j, k, :shift] = 0
-            elif shift < 0:
-                pdfs[j, k, shift:] = 0
+        for kind in kinds:
+            c = swing * _kind_cursors(kind, ph, pre)
+            h0 = c[pre]
+            others = np.delete(c, pre)
+            if len(w):
+                n = min(len(w), len(others) - pre)
+                others[pre:pre + n] -= w[:n]
+            isi = _isi_pdf(others, lv, dv, m)
+            for x in xtalk:              # each aggressor symbol moves the victim by ±h/2 (NRZ)
+                isi = _convolve_pdf(isi, swing * x.v[ph % spui::spui], lv, m)
+            if noise_v > 0:
+                isi = _gauss(isi, noise_v / dv)
+            for j in range(m):
+                shift = int(round(j * h0 / (m - 1) / dv))
+                pdfs[j, k] += _shifted(isi, shift) / len(kinds)
     if rj_ui > 0 or dj_ui > 0:
         pdfs = np.stack([_jitter(q, spui, rj_ui, dj_ui) for q in pdfs])
     density = pdfs.mean(axis=0)
@@ -571,15 +618,22 @@ def _ber_contour(res: EyeResult, pdf0: np.ndarray, pdf1: np.ndarray, ber: float)
 
 def com(p: Pulse, der: float = 1e-12, rj_ui: float = 0.01, dj_ui: float = 0.05,
         noise_v: float = 0.0, xtalk: Sequence[Pulse] = (), eq: Optional[Equalizer] = None,
-        swing: float = 1.0, n_levels: int = 2) -> Tuple[float, float, float]:
+        swing: float = 1.0, n_levels: int = 2,
+        dcd: Optional[Tuple[Pulse, Pulse]] = None) -> Tuple[float, float, float]:
     """(COM dB, As, Ani): the main cursor over the noise at the detector error ratio. For
     PAM-M (``n_levels`` M) As is half the main cursor's level step, h0/(2(M−1)), and each
-    cursor's symbol one of M levels: PAM4's COM is about 9.5 dB under NRZ's."""
-    m = max(int(n_levels), 2)
-    eq = eq or Equalizer()
+    cursor's symbol one of M levels: PAM4's COM is about 9.5 dB under NRZ's. With
+    duty-cycle distortion (``dcd``, from :func:`dcd_pulses`) it is the worse symbol's."""
+    return min((_com(p, kind, der, rj_ui, dj_ui, noise_v, xtalk, eq or Equalizer(), swing,
+                     max(int(n_levels), 2)) for kind in _kinds(p, dcd)), key=lambda r: r[0])
+
+
+def _com(p: Pulse, kind: Tuple[Pulse, Pulse], der, rj_ui, dj_ui, noise_v, xtalk,
+         eq: Equalizer, swing: float, m: int) -> Tuple[float, float, float]:
+    """:func:`com` for the symbols of one ``kind`` (see :func:`_kinds`)."""
     pv = p.v * swing
     main = int(np.argmax(pv))
-    c = cursors(Pulse(p.t, pv, p.ui_s, p.spui), main, pre=3)
+    c = swing * _kind_cursors(kind, main)
     a_s = c[3]
     others = np.delete(c, 3)
     if eq.dfe_taps:

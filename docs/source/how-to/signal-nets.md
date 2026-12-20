@@ -66,6 +66,11 @@ Then for each channel:
   capacitance) or an **IBIS model** from the part's `.ibs` file.
 - **Equaliser**: TX FFE, RX CTLE and RX DFE stages, each on or off, tuned automatically for
   the most open eye or set by hand.
+- **Jitter**: the transmitter's random (rms), deterministic (peak to peak) and duty-cycle
+  distortion, and the receiver's random and deterministic, in UI. Left alone, the
+  transmitter's are the interface's figures and the rest are none; 0 is a value of its own.
+  Enter what the datasheet gives for the part, not a total measured at the end of a link:
+  that includes ISI, which is already worked out from the channel.
 - **Aggressors**: neighbouring nets whose crosstalk is solved with it.
 
 ## Solve and read

@@ -146,6 +146,10 @@ class EqualizerBox(QGroupBox):
             self._loading = False
         self._show()
 
+    def commit(self):
+        """Take taps typed but not yet left."""
+        self.ed_ffe.editingFinished.emit()
+
     def set_protocol(self, proto: Protocol):
         """The interface changed: the stages it defines, its presets, what auto tries."""
         loading, self._loading = self._loading, True

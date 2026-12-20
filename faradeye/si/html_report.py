@@ -339,6 +339,7 @@ def _channel_parts(r, snap, pdf: bool, pre: str = "", h: str = "h2") -> tuple:
         how = (" (off)" if not active_eq_stages(ch, ch.proto())
                else " (set by hand)" if ch.eq_mode == "manual" else " (auto-tuned)")
         rows.append(("Equaliser", r.eye.eq.describe() + how))
+        rows.append(("Jitter", ch.jitter().describe()))
     if r.com_db is not None:
         rows.append(("COM", f"{r.com_db:.2f} dB"))
     parts.append(_table(["", ""], [[_e(a), _e(b)] for a, b in rows]))

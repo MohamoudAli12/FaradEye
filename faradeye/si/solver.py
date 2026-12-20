@@ -255,10 +255,10 @@ def _ibis_buffer(spec: BufferSpec):
     if spec.kind != "ibis" or not spec.ibis_file:
         return None, None
     f = ibis.read(spec.ibis_file)
-    name = spec.ibis_model or (f.model_for_pin(spec.ibis_pin) if spec.ibis_pin else None) \
-        or next(iter(f.models))
-    if name not in f.models:
-        raise SIError(f"{spec.ibis_file}: no model {name!r}")
+    try:
+        name = ibis.chosen_model(f, spec)
+    except ibis.IbisError as e:
+        raise SIError(str(e)) from e
     return f, ibis.buffer(f.models[name], spec.corner)
 
 
@@ -496,7 +496,8 @@ def _eyes(res: ChannelResult, freqs, y, ch: Channel, legs, drv_b, rcv_b, agg_por
     swing = ch.value("swing_v")
     spui = per_ui(ui, rise, EDGE_SAMPLES, PULSE_SAMPLES, 512)
     phases = per_ui(ui, rise, EDGE_PHASES, EYE_PHASES, 1024)
-    rj, dj = proto.jitter_ui(ch.baud())
+    jit = ch.jitter()
+    rj, dj = jit.rj, jit.dj
     m = ch.levels()
     t, st = sparams.step(freqs, h, rise, oversample=max(1, int(math.ceil(spui / (2 * freqs[-1] * ui)))))
     pulse = eyes.pulse_from_step(t, st, ui, spui)
@@ -510,7 +511,8 @@ def _eyes(res: ChannelResult, freqs, y, ch: Channel, legs, drv_b, rcv_b, agg_por
     ber = proto.ber
     res.eye_raw = eyes.statistical_eye(pulse, ber, rj, dj, proto.noise_v,
                                        xtalk=xt, swing=swing, phases_per_ui=phases,
-                                       n_levels=m)
+                                       n_levels=m,
+                                       dcd=eyes.dcd_pulses(pulse, jit.dcd) if jit.dcd else None)
     eq = eyes.Equalizer()
     pulse_eq = pulse
     on = active_eq_stages(ch, proto)
@@ -536,10 +538,16 @@ def _eyes(res: ChannelResult, freqs, y, ch: Channel, legs, drv_b, rcv_b, agg_por
                                          n_levels=m, check_cancel=progress.check_cancel,
                                          on_progress=_reporter(progress, "equalisers tried"))
         progress.info(f"Equaliser (auto-tuned): {eq.describe()}")
+    dcd = None
+    if jit.dcd:                          # its edges shift before the FFE's taps add up
+        base = pulse if pulse_eq is pulse else eyes.equalized_pulse(
+            freqs, h, ui, rise, eyes.Equalizer(ctle_db=eq.ctle_db), spui)
+        dcd = eyes.dcd_pulses(base, jit.dcd, eq)
     res.eye = eyes.statistical_eye(pulse_eq, ber, rj, dj, proto.noise_v,
                                    eq=eq, xtalk=xt, swing=swing, phases_per_ui=phases,
-                                   n_levels=m)
-    res.com_db, _, _ = eyes.com(pulse_eq, ber, rj, dj, proto.noise_v, xt, eq, swing, m)
+                                   n_levels=m, dcd=dcd)
+    res.com_db, _, _ = eyes.com(pulse_eq, ber, rj, dj, proto.noise_v, xt, eq, swing, m,
+                                dcd)
     res.eye.com_db = res.com_db
     # The PRBS's bits as symbols (PAM: two or three bits make them), each spui samples.
     n_bits = int(np.clip(2 * (2 ** ch.prbs - 1), 512, 4000)) * (1 if m == 2 else 2)

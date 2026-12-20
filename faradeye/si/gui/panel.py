@@ -29,27 +29,16 @@ from faradeye.dc.pi.model import PISetup
 from faradeye.gui.report_option import ReportOption
 from faradeye.gui.theme import SOLVE_BUTTON_STYLE
 from faradeye.si.gui.eq_box import EqualizerBox
-from faradeye.si.model import (CORNERS, ROUGHNESS_MODELS, Buffer, Channel, match_generic,
+from faradeye.si.gui.ibis_picker import IbisPicker
+from faradeye.si.gui.jitter_box import JitterBox
+from faradeye.si.gui.widgets import spin as _spin
+from faradeye.si.ibis import file_problem
+from faradeye.si.model import (IBIS_FIELDS, ROUGHNESS_MODELS, Buffer, Channel, match_generic,
                            new_channel)
 from faradeye.si.protocols import MODULATIONS, PROTOCOLS
 
 STATUS_COLORS = {"PASS": "#60d060", "WARN": "#e0c040", "FAIL": "#ff6060"}
 FROM_PROTOCOL = "interface's"
-
-
-def _spin(lo, hi, decimals, suffix, step=None, special: Optional[str] = None,
-          tip: str = "") -> QDoubleSpinBox:
-    s = QDoubleSpinBox()
-    s.setRange(lo, hi)
-    s.setDecimals(decimals)
-    s.setSuffix(suffix)
-    if step:
-        s.setSingleStep(step)
-    if special:
-        s.setSpecialValueText(special)     # shown at the minimum: "use the interface's"
-    s.setToolTip(tip)
-    s.setKeyboardTracking(False)
-    return s
 
 
 def _status_item(status: str) -> QTableWidgetItem:
@@ -90,43 +79,13 @@ class BufferBox(QGroupBox):
             f.addRow("Output R", self.spin_r)
             f.addRow("Edge (0–100 %)", self.spin_edge)
         f.addRow("Pad C", self.spin_c)
-        self.ed_file = QLineEdit()
-        self.ed_file.setPlaceholderText("an .ibs file")
-        b = QPushButton("…")
-        b.setMaximumWidth(30)
-        b.setToolTip("Pick the IBIS file")
-        b.clicked.connect(self._browse)
-        row = QHBoxLayout()
-        row.addWidget(self.ed_file, 1)
-        row.addWidget(b)
-        self.file_row = QWidget()
-        self.file_row.setLayout(row)
-        row.setContentsMargins(0, 0, 0, 0)
-        f.addRow("IBIS file", self.file_row)
-        self.cmb_model = QComboBox()
-        self.cmb_model.setToolTip("The [Model] in the file")
-        f.addRow("IBIS model", self.cmb_model)
-        self.ed_pin = QLineEdit()
-        self.ed_pin.setPlaceholderText("package's own R/L/C")
-        self.ed_pin.setToolTip("The component pin, for its own package R, L and C; blank for "
-                               "the [Package]'s")
-        f.addRow("Pin", self.ed_pin)
-        self.cmb_corner = QComboBox()
-        for key, text in CORNERS:
-            self.cmb_corner.addItem(text, key)
-        f.addRow("Corner", self.cmb_corner)
-        self.ibis_rows = [self.file_row, self.cmb_model, self.ed_pin, self.cmb_corner]
-        self.lbl_ibis = QLabel()
-        self.lbl_ibis.setWordWrap(True)
-        self.lbl_ibis.setStyleSheet("color: #999;")
-        f.addRow(self.lbl_ibis)
+        self.ibis = IbisPicker(driver)
+        f.addRow(self.ibis)
         self.form = f
         for w in (self.spin_vcc, self.spin_r, self.spin_edge, self.spin_c):
             w.valueChanged.connect(self._store)
-        for w in (self.cmb_kind, self.cmb_model, self.cmb_corner):
-            w.currentIndexChanged.connect(self._store)
-        self.ed_file.editingFinished.connect(self._file_changed)
-        self.ed_pin.editingFinished.connect(self._store)
+        self.cmb_kind.currentIndexChanged.connect(self._store)
+        self.ibis.changed.connect(self._store)
 
     def load(self, b: Buffer):
         self._loading = True
@@ -136,59 +95,19 @@ class BufferBox(QGroupBox):
         self.spin_r.setValue(b.r_out_ohm)
         self.spin_edge.setValue(b.edge_s * 1e12)
         self.spin_c.setValue(b.c_pf)
-        self.ed_file.setText(b.ibis_file)
-        self._fill_models(b.ibis_model)
-        self.ed_pin.setText(b.ibis_pin)
-        self.cmb_corner.setCurrentIndex(max(self.cmb_corner.findData(b.corner), 0))
+        self.ibis.load({k: getattr(b, k) for k in IBIS_FIELDS})
         self._loading = False
         self._show_kind()
 
     def _show_kind(self):
         ibis = self.cmb_kind.currentData() == "ibis"
-        for w in self.ibis_rows:
-            self.form.setRowVisible(w, ibis) if hasattr(self.form, "setRowVisible") \
-                else w.setVisible(ibis)
-        for w in self.generic_rows:
-            if self.form.labelForField(w) is not None:
-                self.form.setRowVisible(w, not ibis) if hasattr(self.form, "setRowVisible") \
-                    else w.setVisible(not ibis)
-        self.lbl_ibis.setVisible(ibis)
-
-    def _browse(self):
-        path, _ = QFileDialog.getOpenFileName(self, "IBIS file", str(Path(self.ed_file.text()
-                                                                          ).parent),
-                                              "IBIS models (*.ibs *.IBS);;All files (*)")
-        if path:
-            self.ed_file.setText(path)
-            self._file_changed()
-
-    def _file_changed(self):
-        self._fill_models(self.cmb_model.currentData() or "")
-        self._store()
-
-    def _fill_models(self, want: str):
-        loading, self._loading = self._loading, True
-        self.cmb_model.clear()
-        path = self.ed_file.text().strip()
-        self.lbl_ibis.setText("")
-        if path:
-            from faradeye.si import ibis
-            try:
-                f = ibis.read(path)
-            except Exception as e:  # noqa: BLE001 - shown, not raised: the user picks again
-                self.lbl_ibis.setText(f'<span style="color:#ff7070">{html.escape(str(e))}'
-                                      '</span>')
+        for w in [self.ibis] + [w for w in self.generic_rows
+                                if self.form.labelForField(w) is not None]:
+            on = ibis == (w is self.ibis)
+            if hasattr(self.form, "setRowVisible"):
+                self.form.setRowVisible(w, on)
             else:
-                for name, m in f.models.items():
-                    kind = getattr(m, "model_type", "")
-                    self.cmb_model.addItem(f"{name} ({kind})" if kind else name, name)
-                self.lbl_ibis.setText(html.escape(
-                    f"{f.component or Path(path).name}"
-                    + (f" by {f.manufacturer}" if f.manufacturer else "")
-                    + f": {len(f.models)} model(s), {len(f.pins)} pin(s)"))
-        i = self.cmb_model.findData(want)
-        self.cmb_model.setCurrentIndex(i if i >= 0 else 0)
-        self._loading = loading
+                w.setVisible(on)
 
     def _store(self, *_):
         self._show_kind()
@@ -200,10 +119,8 @@ class BufferBox(QGroupBox):
         b.r_out_ohm = self.spin_r.value()
         b.edge_s = self.spin_edge.value() * 1e-12
         b.c_pf = self.spin_c.value()
-        b.ibis_file = self.ed_file.text().strip()
-        b.ibis_model = self.cmb_model.currentData() or ""
-        b.ibis_pin = self.ed_pin.text().strip()
-        b.corner = self.cmb_corner.currentData()
+        for k, v in self.ibis.values().items():
+            setattr(b, k, v)
         self.changed.emit()
 
 
@@ -320,6 +237,8 @@ class ChannelEditor(_Editor):
         f.addRow("Modulation", self.cmb_mod)
         self.eq_box = EqualizerBox("Equaliser")
         f.addRow(self.eq_box)
+        self.jitter_box = JitterBox("Jitter")
+        f.addRow(self.jitter_box)
         self.drv = BufferBox("Driver buffer", True)
         self.rcv = BufferBox("Receiver buffer", False)
         b_match = QPushButton("Match generic buffers to the interface")
@@ -341,6 +260,7 @@ class ChannelEditor(_Editor):
             c.lineEdit().editingFinished.connect(self._store)
         self.chk_follow.toggled.connect(self._store)
         self.eq_box.changed.connect(self._store)
+        self.jitter_box.changed.connect(self._store)
 
     def refresh_nets(self, nets):
         loading, self._loading = self._loading, True
@@ -373,6 +293,7 @@ class ChannelEditor(_Editor):
         self.cmb_prbs.setCurrentIndex(max(self.cmb_prbs.findData(ch.prbs), 0))
         self.cmb_mod.setCurrentIndex(max(self.cmb_mod.findData(ch.modulation), 0))
         self.eq_box.load(ch, ch.proto())
+        self.jitter_box.load(ch, ch.proto(), ch.baud())
         self.drv.load(ch.driver)
         self.rcv.load(ch.receiver)
         self._describe_proto(ch)
@@ -404,6 +325,7 @@ class ChannelEditor(_Editor):
         ch.modulation = self.cmb_mod.currentData()
         if self.eq_box.proto is not ch.proto():
             self.eq_box.set_protocol(ch.proto())    # the edits go to ch as they are made
+        self.jitter_box.set_protocol(ch.proto(), ch.baud())
         self._describe_proto(ch)
         if ch.name != old_name:
             self.ed_name.setText(ch.name)
@@ -1087,9 +1009,8 @@ class SIPanel(QWidget, SolveTab):
                     out.append(f"{which}the board has no net {n}" if which else
                                f"The board has no net {n}")
             for b in (ch.driver, ch.receiver):
-                if b.kind == "ibis" and not Path(b.ibis_file).is_file():
-                    out.append(f"{which}IBIS file not found: "
-                               f"{b.ibis_file or '(none chosen)'}")
+                if problem := file_problem(b):
+                    out.append(f"{which}{problem}")
         return out
 
     def _solve(self):

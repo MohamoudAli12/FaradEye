@@ -42,7 +42,9 @@ from faradeye.schematic.run import solve
 from faradeye.gui.theme import SOLVE_BUTTON_STYLE
 from faradeye.schematic import layout as L
 from faradeye.schematic.layout_gui import LayoutEditor
-from faradeye.si.model import active_eq_stages, eq_fields, settings_from_dict
+from faradeye.si.gui.ibis_picker import IbisPicker
+from faradeye.si.model import (IBIS_FIELDS, active_eq_stages, eq_fields, jitter_fields,
+                               jitter_of, settings_from_dict)
 from faradeye.si.protocols import PROTOCOLS, protocol
 
 PX_PER_UNIT = 16.0
@@ -1110,11 +1112,15 @@ def tool_icon(kind: str, dark: bool) -> QIcon:
 
 FIELDS = {
     "tx": [("pins", "Pins", "pins"),
+           ("buffer", "Buffer", "buffer"),
+           ("ibis", "", "ibis"),
            ("vcc_v", "Supply", ("f", 0.1, 5.0, 2, 0.05, "V")),
            ("r_out_ohm", "Output resistance", ("f", 0.1, 500.0, 1, 1.0, "Ω")),
            ("edge_ps", "Rise 20–80 % (0: interface's)", ("f", 0.0, 2000.0, 0, 5.0, "ps")),
            ("c_pf", "Pad capacitance", ("f", 0.0, 50.0, 2, 0.1, "pF"))],
     "rx": [("pins", "Pins", "pins"),
+           ("buffer", "Buffer", "buffer"),
+           ("ibis", "", "ibis"),
            ("open", "Unterminated (open)", "check"),
            ("r_term_ohm", "Termination (0: interface's)", ("f", 0.0, 10000.0, 1, 1.0, "Ω")),
            ("vcc_v", "Supply", ("f", 0.1, 5.0, 2, 0.05, "V")),
@@ -1138,6 +1144,8 @@ FIELDS = {
     "csh": [("value", "Capacitance (1p, 100n)", "text")],
     "lsh": [("value", "Inductance (10n)", "text")],
 }
+#: A driver's or receiver's fields that only a generic buffer has.
+GENERIC_FIELDS = ("vcc_v", "r_out_ohm", "edge_ps", "c_pf")
 # A lumped part's parasitics (blank: the engine's default) and its SPICE model.
 _PARASITIC_FIELDS = {
     "esr": ("ESR (blank: {esr})", "text"),
@@ -1157,6 +1165,9 @@ NOTES = {
           "driver needs a differential interface.",
     "rx": "Termination 0 takes the interface's. Unterminated leaves the line open at the "
           "receiver (only its pad capacitance loads it).",
+    "ibis": "The waveforms use the whole IBIS model and its package. The eye and the TDR "
+            "take its capacitance and package, with the interface's source resistance, "
+            "swing and edge.",
     "tline": "One trace. On an outer copper it is a microstrip, on an inner one a "
              "stripline. In a pair, each leg's plain lines do not couple.",
     "cline": "A coupled pair: pins 1 and 2 on one side, 3 and 4 on the other. Both legs of "
@@ -1181,8 +1192,7 @@ class PropsPanel(QWidget):
         self.canvas = canvas
         self._key = None
         self._loading = False
-        self._shown = None                # (ref, kind, layers) the form was built for
-        self._spice_shown = None          # the SPICE model it shows
+        self._shown = None                # what the form was built for (_form_state)
         self._inputs: Dict[str, QWidget] = {}
         self._lay = QVBoxLayout(self)
         self.head = QLabel()
@@ -1245,18 +1255,28 @@ class PropsPanel(QWidget):
             rot.currentIndexChanged.connect(lambda _i, w=rot: self._set_rot(w.currentData()))
             self.form.addRow("Rotation", rot)
             self._inputs = {"ref": ref, "rot": rot}
+            ibis = part.p("buffer") == "ibis"
             for key_, label, spec in FIELDS.get(part.kind, []):
+                if key_ == "ibis" and not ibis or key_ in GENERIC_FIELDS and ibis:
+                    continue
                 w = self._widget(part, key_, spec)
                 self._inputs[key_] = w
-                self.form.addRow(label, w)
-            self.note.setText(NOTES.get(part.kind, ""))
+                self.form.addRow(label, w) if label else self.form.addRow(w)
+            notes = [NOTES.get(part.kind, "")]
+            if ibis:                        # the generic driver's note is not about it
+                notes = ([] if part.kind == "tx" else notes) + [NOTES["ibis"]]
+            self.note.setText("\n\n".join(notes))
             if part.kind in ("tline", "cline"):
                 self.z_btn.show()
-            self._shown = (part.ref, part.kind, tuple(self.sch.copper_names()),
-                           tuple(self.sch.signal_layers()))
-            self._spice_shown = copy.deepcopy(part.p("spice"))
+            self._shown = self._form_state(part)
         finally:
             self._loading = False
+
+    def _form_state(self, part: M.Part) -> tuple:
+        """What decides the form's fields: another state needs a new form."""
+        return (part.ref, part.kind, tuple(self.sch.copper_names()),
+                tuple(self.sch.signal_layers()), copy.deepcopy(part.p("spice")),
+                part.p("buffer"))
 
     def _widget(self, part: M.Part, key: str, spec):
         val = part.p(key)
@@ -1266,6 +1286,20 @@ class PropsPanel(QWidget):
             w.addItem("Single-ended", 1)
             w.setCurrentIndex(w.findData(int(val)))
             w.currentIndexChanged.connect(lambda _i: self._set(key, w.currentData()))
+            return w
+        if spec == "buffer":
+            w = QComboBox()
+            w.addItem("Generic", "generic")
+            w.addItem("IBIS model", "ibis")
+            w.setToolTip("A generic CMOS buffer from the values below, or a manufacturer's "
+                         "IBIS model")
+            w.setCurrentIndex(max(w.findData(val), 0))
+            w.currentIndexChanged.connect(lambda _i: self._set(key, w.currentData()))
+            return w
+        if spec == "ibis":
+            w = IbisPicker(part.kind == "tx")
+            w.load({k: part.p(k) for k in IBIS_FIELDS})
+            w.changed.connect(lambda: self._set_params(w.values()))
             return w
         if spec in ("signal", "copper"):
             w = QComboBox()
@@ -1302,9 +1336,7 @@ class PropsPanel(QWidget):
         """Show the schematic's values again: in the same fields when the same part is
         shown (so the field being edited keeps its focus), else in a new form."""
         part = self.sch.part(self._key[1]) if self._key and self._key[0] == "part" else None
-        if part is None or self._shown != (part.ref, part.kind, tuple(self.sch.copper_names()),
-                                           tuple(self.sch.signal_layers())) \
-                or self._spice_shown != part.p("spice"):
+        if part is None or self._shown != self._form_state(part):
             self.show_key(self._key)
             return
         self._loading = True
@@ -1318,14 +1350,18 @@ class PropsPanel(QWidget):
                         w.setText(part.ref)
                     elif key == "rot":
                         w.setCurrentIndex(w.findData(part.rot % 360))
+                    elif isinstance(w, IbisPicker):
+                        now = {k: part.p(k) for k in IBIS_FIELDS}
+                        if w.values() != now:
+                            w.load(now)
                     elif isinstance(w, QDoubleSpinBox):
                         w.setValue(float(part.p(key)))
                     elif isinstance(w, QLineEdit):
                         w.setText(str(part.p(key)))
                     elif isinstance(w, QCheckBox):
                         w.setChecked(bool(part.p(key)))
-                    elif isinstance(w, QComboBox) and key == "pins":
-                        w.setCurrentIndex(w.findData(int(part.p(key))))
+                    elif isinstance(w, QComboBox) and key in ("pins", "buffer"):
+                        w.setCurrentIndex(w.findData(part.p(key)))
                     elif isinstance(w, QComboBox):
                         w.setCurrentText(str(part.p(key)))
                 finally:
@@ -1402,15 +1438,19 @@ class PropsPanel(QWidget):
         self._set("spice", {**part.p("spice"), "use": bool(on)})
 
     def _set(self, key, value):
+        self._set_params({key: value})
+
+    def _set_params(self, values: Dict[str, object]):
+        """Set the part's parameters, as one edit (one undo)."""
         part = self._part()
-        if part is None or part.params.get(key) == value:
+        if part is None or all(part.params.get(k) == v for k, v in values.items()):
             return
         self.canvas.checkpoint()
         old = M.pin_points(part)
-        part.params[key] = value
-        if key == "spice":
+        part.params.update(values)
+        if self._shown != self._form_state(part):
             self.show_key(self._key)
-        if key == "pins":                    # its pins move: the wires on them follow
+        if "pins" in values:                 # its pins move: the wires on them follow
             new = M.pin_points(part)
             self.sch._follow({M._k(*o): n for o, n in zip(old, new)})
         self.z_out.clear()
@@ -1547,6 +1587,11 @@ class ChannelsPanel(QWidget):
                        "RX DFE), auto-tuned or set by hand. Click to change it")
         eqb.clicked.connect(lambda _c=False, r=i: self._edit_eq(r))
         f.addRow("Equaliser", eqb)
+        jb = QPushButton(jitter_of(ch, protocol(ch.protocol)).describe())
+        jb.setToolTip("The channel's jitter: the transmitter's (random, deterministic, "
+                      "duty-cycle distortion) and the receiver's. Click to change it")
+        jb.clicked.connect(lambda _c=False, r=i: self._edit_jitter(r))
+        f.addRow("Jitter", jb)
         rm = QPushButton("Remove channel")
         rm.clicked.connect(lambda _c=False, r=i: self._remove(r))
         f.addRow("", rm)
@@ -1567,16 +1612,24 @@ class ChannelsPanel(QWidget):
         self.edited.emit()
 
     def _edit_eq(self, row: int):
+        from faradeye.si.gui.eq_box import EqualizerBox
+        self._edit_in(EqualizerBox("Equaliser"), row, eq_fields)
+
+    def _edit_jitter(self, row: int):
+        from faradeye.si.gui.jitter_box import JitterBox
+        self._edit_in(JitterBox("Jitter"), row, jitter_fields)
+
+    def _edit_in(self, box: QGroupBox, row: int, fields):
+        """Edit channel ``row`` in a dialog holding ``box``, which edits a copy of it; OK
+        takes the copy's ``fields(channel)``, as one edit."""
         if row >= len(self.sch.channels):
             return
         from qtpy.QtWidgets import QDialog, QDialogButtonBox
-        from faradeye.si.gui.eq_box import EqualizerBox
         ch = self.sch.channels[row]
         work = copy.copy(ch)
         dlg = QDialog(self)
-        dlg.setWindowTitle(f"Equaliser: {ch.name}")
+        dlg.setWindowTitle(f"{box.title()}: {ch.name}")
         lay = QVBoxLayout(dlg)
-        box = EqualizerBox("Equaliser", dlg)
         box.load(work, protocol(ch.protocol))
         lay.addWidget(box)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel, dlg)
@@ -1586,9 +1639,9 @@ class ChannelsPanel(QWidget):
         dlg.setMinimumWidth(420)
         if not dlg.exec():
             return
-        box.ed_ffe.editingFinished.emit()       # taps typed but not yet left
-        new = eq_fields(work)
-        if new == eq_fields(ch):
+        box.commit()
+        new = fields(work)
+        if new == fields(ch):
             return
         self.canvas.checkpoint()
         for k, v in new.items():

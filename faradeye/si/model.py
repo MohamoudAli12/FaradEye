@@ -14,6 +14,7 @@ DC model, so the setup can import this module.
 from __future__ import annotations
 
 import dataclasses
+import math
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
@@ -32,6 +33,9 @@ EQ_MODES = (("auto", "Auto-tuned (best for the interface)"), ("manual", "Set val
 EQ_STAGES = (("ffe", "TX FFE"), ("ctle", "RX CTLE"), ("dfe", "RX DFE"))
 #: The fields that hold a channel's equaliser, a board's or a schematic's.
 EQ_FIELDS = ("eq_mode", "eq_stages", "eq_ffe", "eq_ctle_db", "eq_dfe_taps")
+#: The fields that hold a channel's jitter, a board's or a schematic's, in UI (see
+#: :func:`jitter_of`).
+JITTER_FIELDS = ("tx_rj_ui", "tx_dj_ui", "dcd_ui", "rx_rj_ui", "rx_dj_ui")
 
 
 @dataclass
@@ -47,6 +51,10 @@ class Buffer:
     ibis_model: str = ""
     ibis_pin: str = ""                   # for its package parasitics; "" the [Package]'s
     corner: str = "typ"
+
+
+#: A buffer's fields that say which IBIS model it is.
+IBIS_FIELDS = ("ibis_file", "ibis_model", "ibis_pin", "corner")
 
 
 #: A termination this high or more is none: the receiver is left open.
@@ -110,6 +118,14 @@ class Channel:
     eq_dfe_taps: int = 0                 # manual DFE taps
     # The impedance the TDR is referred to, Ω; None: the interface's (see tdr_ref).
     tdr_ref_ohm: Optional[float] = None
+    # Its jitter, UI: random (rms) and deterministic (peak to peak) at each end, and the
+    # transmitter's duty-cycle distortion (peak to peak). None: the interface's figure,
+    # which counts as the transmitter's; the interfaces give none for the others.
+    tx_rj_ui: Optional[float] = None
+    tx_dj_ui: Optional[float] = None
+    dcd_ui: Optional[float] = None
+    rx_rj_ui: Optional[float] = None
+    rx_dj_ui: Optional[float] = None
     # Its parts' own models (ESR, ESL, SPICE), by reference; a part not here takes the
     # engine's defaults.
     part_models: Dict[str, PartModel] = field(default_factory=dict)
@@ -159,6 +175,9 @@ class Channel:
     def baud(self) -> float:
         """Symbols a second: the bit rate over the modulation's bits a symbol."""
         return float(self.value("rate_bps")) / bits_per_symbol(self.mod())
+
+    def jitter(self) -> "Jitter":
+        return jitter_of(self, self.proto(), self.baud())
 
     def ui_s(self) -> float:
         """The unit interval: one symbol."""
@@ -246,6 +265,36 @@ def eq_fields(obj) -> dict:
     """``obj``'s equaliser fields (EQ_FIELDS), to copy to another channel or compare."""
     return {k: tuple(getattr(obj, k)) if k in ("eq_stages", "eq_ffe") else getattr(obj, k)
             for k in EQ_FIELDS}
+
+
+@dataclass(frozen=True)
+class Jitter:
+    """A channel's jitter in all, UI: random (rms), deterministic and duty-cycle distortion
+    (both peak to peak)."""
+    rj: float = 0.0
+    dj: float = 0.0
+    dcd: float = 0.0
+
+    def describe(self) -> str:
+        return (f"RJ {self.rj:.3g} UI rms, DJ {self.dj:.3g} UI"
+                + (f", DCD {self.dcd:.3g} UI" if self.dcd else ""))
+
+
+def jitter_fields(obj) -> dict:
+    """``obj``'s jitter fields (JITTER_FIELDS), to copy to another channel or compare."""
+    return {k: getattr(obj, k) for k in JITTER_FIELDS}
+
+
+def jitter_of(obj, p: Protocol, baud: Optional[float] = None) -> Jitter:
+    """``obj``'s jitter on interface ``p`` at ``baud`` (None: the interface's): its own
+    values over the interface's. The ends' random jitter adds as the root of the sum of
+    squares (independent sources), their deterministic jitter adds up (the worst case)."""
+    own = jitter_fields(obj)
+    rj, dj = p.jitter_ui(baud)
+    tx_rj = rj if own["tx_rj_ui"] is None else own["tx_rj_ui"]
+    tx_dj = dj if own["tx_dj_ui"] is None else own["tx_dj_ui"]
+    return Jitter(math.hypot(tx_rj, own["rx_rj_ui"] or 0.0), tx_dj + (own["rx_dj_ui"] or 0.0),
+                  own["dcd_ui"] or 0.0)
 
 
 def protocol_eq_stages(p: Protocol) -> Tuple[str, ...]:

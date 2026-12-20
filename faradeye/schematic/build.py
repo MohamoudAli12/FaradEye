@@ -39,11 +39,12 @@ from faradeye.core.model.board import (BoardSnapshot, Footprint, Net, Pad, Poly,
 from faradeye.core.model.layers import canonical_name
 from faradeye.core.model.stackup import build_stackup
 from faradeye.dc.pi.model import PISetup
-from faradeye.si.ibis import edge_from_rise
-from faradeye.si.model import Buffer, Channel, eq_fields, settings_from_dict
+from faradeye.si.ibis import edge_from_rise, problem as buffer_problem
+from faradeye.si.model import (Buffer, Channel, buffer_from_dict, eq_fields,
+                               jitter_fields, settings_from_dict)
 from faradeye.si.protocols import PROTOCOLS
 from faradeye.core.model.spice import SpiceRef
-from faradeye.schematic.model import (PARASITICS, SERIES, SHUNT, THROUGH, Part, PinRef,
+from faradeye.schematic.model import (DEFAULTS, PARASITICS, SERIES, SHUNT, THROUGH, Part, PinRef,
                                      Schematic, copper_id, element, netlist, pin_label)
 from faradeye.si.model import PartModel
 
@@ -105,6 +106,8 @@ def _validate(sch: Schematic) -> List[str]:
         seen.add(p.ref)
         if p.kind in ("tx", "rx") and int(p.p("pins")) not in (1, 2):
             errs.append(f"{p.ref}: a driver or receiver has 1 or 2 pins")
+        if p.kind in ("tx", "rx") and (bad := buffer_problem(part_buffer(p), p.kind == "tx")):
+            errs.append(f"{p.ref}: {bad}")
         if p.kind in ("tline", "cline"):
             layer = p.p("layer")
             if layer not in names:
@@ -575,19 +578,15 @@ def build(sch: Schematic) -> Built:
         # The Tx's rise is 20–80 %, as the interface's is; the generic driver takes its
         # raised-cosine edge's 0–100 %.
         rise = proto.rise_s if float(tx.p("edge_ps")) <= 0 else float(tx.p("edge_ps")) * 1e-12
-        edge = edge_from_rise(rise)
         # The Rx's termination: none (open), its own, or (0) the interface's.
         rt = OPEN_TERM_OHM if rx.p("open") else float(rx.p("r_term_ohm") or 0)
         setup.si_channels.append(Channel(
             name=spec.name, net=p_net, partner=n_net, protocol=spec.protocol,
             driver_ref=tx.ref, receiver_ref=rx.ref, tdr_ref_ohm=spec.tdr_ref_ohm,
-            **eq_fields(spec),
+            **eq_fields(spec), **jitter_fields(spec),
             r_term_ohm=rt if rt > 0 else None,
-            driver=Buffer(kind="generic", vcc_v=float(tx.p("vcc_v")),
-                          r_out_ohm=float(tx.p("r_out_ohm")), edge_s=edge,
-                          c_pf=float(tx.p("c_pf"))),
-            receiver=Buffer(kind="generic", vcc_v=float(rx.p("vcc_v")),
-                            c_pf=float(rx.p("c_pf"))),
+            driver=part_buffer(tx, edge_s=edge_from_rise(rise)),
+            receiver=part_buffer(rx),
             ticked=True,
             part_models={r: m for r in sorted(refs) if (m := part_model(sch.part(r)))}))
 
@@ -603,6 +602,12 @@ def build(sch: Schematic) -> Built:
     return Built(snap=snap, setup=setup, nets=[n.name for n in snap.nets],
                  pin_nets=board.pin_nets, warnings=warnings, open_pins=list(nl.open_pins),
                  plane_ids=plane_ids)
+
+
+def part_buffer(part: Part, **values) -> Buffer:
+    """A driver's or receiver's buffer for the engine: generic or its IBIS model."""
+    params = {**DEFAULTS[part.kind], **part.params}
+    return buffer_from_dict({**params, "kind": params["buffer"], **values})
 
 
 def part_model(part: Part) -> Optional[PartModel]:

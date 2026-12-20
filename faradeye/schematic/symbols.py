@@ -11,6 +11,7 @@ with the part. :func:`shapes` gives the strokes and fills; :func:`label_lines` t
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import List, Tuple
 
 from qtpy.QtCore import QPointF, QRectF
@@ -210,14 +211,15 @@ def label_lines(part: M.Part, sch: M.Schematic) -> List[Tuple[str, str]]:
     lines = [(title(part, sch), "title"), (part.ref, "ref")]
     if k == "tx":
         edge = p("edge_ps")
-        lines += [(f"Vcc={p('vcc_v'):g} V", "param"), (f"Rout={p('r_out_ohm'):g} Ω", "param"),
-                  (f"Tr={edge:g} ps" if edge > 0 else "Tr=interface", "param"),
-                  (f"Cpad={p('c_pf'):g} pF", "param")]
+        lines += _ibis_lines(part) or [
+            (f"Vcc={p('vcc_v'):g} V", "param"), (f"Rout={p('r_out_ohm'):g} Ω", "param"),
+            (f"Tr={edge:g} ps" if edge > 0 else "Tr=interface", "param"),
+            (f"Cpad={p('c_pf'):g} pF", "param")]
     elif k == "rx":
         rt = p("r_term_ohm") or 0
         term = "open" if p("open") else f"{rt:g} Ω" if rt > 0 else "interface"
-        lines += [(f"Rterm={term}", "param"),
-                  (f"Cpad={p('c_pf'):g} pF", "param")]
+        lines += [(f"Rterm={term}", "param")] + (
+            _ibis_lines(part) or [(f"Cpad={p('c_pf'):g} pF", "param")])
     elif k == "tline":
         lines += [(f"Layer={p('layer')}", "param"), (f"W={p('w_mm'):g} mm", "param"),
                   (f"L={p('l_mm'):g} mm", "param")]
@@ -244,6 +246,15 @@ def label_lines(part: M.Part, sch: M.Schematic) -> List[Tuple[str, str]]:
             if extra:
                 lines.append((" ".join(extra), "param"))
     return lines
+
+
+def _ibis_lines(part: M.Part) -> List[Tuple[str, str]]:
+    """A driver's or receiver's IBIS model, as its text; nothing for a generic buffer."""
+    if part.p("buffer") != "ibis":
+        return []
+    corner = {"min": ", slow", "max": ", fast"}.get(part.p("corner"), "")
+    return [(f"IBIS {part.p('ibis_model') or '?'}{corner}", "param"),
+            (Path(part.p("ibis_file")).name or "no file chosen", "param")]
 
 
 def via_stub_mm(part: M.Part, sch: M.Schematic) -> float:

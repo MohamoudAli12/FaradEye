@@ -13,7 +13,7 @@ folder of results stays readable.
 | `<design>.pdn.json` | A power tree from [Tomachie](https://tomachie.com), read by **Import…** |
 | `pi_parts.yml` | The {ref}`parts library <parts-library>`: numbers per part number. Read from beside the board and from your user config folder |
 | `*.faradeye-load.yml` | A {ref}`load model <load-models>`: one part's supplies |
-| `.ibs` | IBIS buffer models for SI channels |
+| `.ibs` | IBIS buffer models for SI channels, a board's or a schematic's |
 | `.sNp` | A chip package's Touchstone model, for AC die probes |
 | SPICE subcircuits | Maker models for series links and capacitors; stored inside the setup once imported |
 

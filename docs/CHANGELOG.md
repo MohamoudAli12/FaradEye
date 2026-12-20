@@ -6,6 +6,16 @@ milestones rather than versions that were ever set.
 
 ## Unreleased
 
+### Added
+- **Jitter for each SI channel**, on a board and in the schematic: the transmitter's random,
+  deterministic and duty-cycle distortion, and the receiver's random and deterministic, in UI.
+  Left alone they are the interface's, as before, and results do not change. They close the
+  statistical eye and lower COM; the report lists the total.
+- **IBIS models in the schematic.** A driver's or receiver's **Properties** have a **Buffer**
+  box: generic, or an IBIS model (file, model, pin and corner), as a board channel's buffers
+  have. Check names a missing file, a model or pin the file lacks, and an input-only model
+  used as a driver.
+
 ### Changed
 - **SPARTA is the main sparse direct solver, on every platform.** `sparta-solver` (AGPL-3.0)
   is now installed with FaradEye and tried first for DC, thermal and AC systems, on the CPU

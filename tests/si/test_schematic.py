@@ -831,3 +831,99 @@ def test_a_bad_esl_is_refused():
     s.part("C1").params["esl"] = "abc"
     with pytest.raises(SchematicError, match="C1: the ESL 'abc'"):
         build(s)
+
+
+# ------------------------------------------------------------------------ IBIS buffers
+
+INPUT = """\
+[Model]  IN1
+Model_type  Input
+C_comp  3pF  3pF  3pF
+[Voltage Range]  3.3  3.0  3.6
+"""
+
+
+@pytest.fixture
+def ibs_path(tmp_path):
+    from ibis_sample import IBS
+    p = tmp_path / "chip.ibs"
+    p.write_text(IBS.replace("[Model]  OUT50", INPUT + "[Model]  OUT50"))
+    return str(p)
+
+
+def test_ibis_models_on_the_tx_and_rx_reach_the_solver(ibs_path):
+    s = single_ended(layer_hop=False)
+    generic = solve(build(s))["DQ0"]
+    s.part("TX1").params.update(buffer="ibis", ibis_file=ibs_path, ibis_model="OUT50",
+                                ibis_pin="1", corner="max")
+    s.part("RX1").params.update(buffer="ibis", ibis_file=ibs_path, ibis_model="IN1")
+    s = M.Schematic.from_dict(s.to_dict())
+    b = build(s)
+    ch = b.setup.si_channels[0]
+    assert (ch.driver.kind, ch.driver.ibis_model, ch.driver.ibis_pin, ch.driver.corner) == \
+        ("ibis", "OUT50", "1", "max")
+    assert (ch.receiver.kind, ch.receiver.ibis_model) == ("ibis", "IN1")
+    r = solve(b)["DQ0"]
+
+    def swing(res):
+        v = next(w for k, w in res.waves.v.items() if k.startswith("RX"))
+        return v.max() - v.min()
+    assert swing(r) > 1.5 * swing(generic)            # the model's 3.6 V, not 1.2 V
+
+
+@pytest.mark.parametrize("ref, params, text", [
+    ("TX1", {"ibis_file": ""}, "TX1: IBIS file not found: .none chosen"),
+    ("RX1", {"ibis_file": "/nowhere/x.ibs"}, "RX1: IBIS file not found: /nowhere/x.ibs"),
+    ("TX1", {"ibis_model": "IN1"}, "TX1: the IBIS model IN1 .Input. cannot drive"),
+    ("TX1", {"ibis_model": "NOPE"}, "TX1: .*no model 'NOPE'"),
+    ("RX1", {"ibis_model": "IN1", "ibis_pin": "99"}, "RX1: chip.ibs has no pin 99"),
+])
+def test_a_bad_ibis_choice_says_why(ibs_path, ref, params, text):
+    s = single_ended(layer_hop=False)
+    s.part(ref).params.update({"buffer": "ibis", "ibis_file": ibs_path, **params})
+    with pytest.raises(SchematicError, match=text):
+        build(s)
+
+
+def test_picking_an_ibis_model_in_properties(ibs_path):
+    from faradeye.schematic import symbols as S
+    app, win = _window()
+
+    def pick(ref):
+        win.canvas.select_key(("part", ref))
+        box = win.props._inputs["buffer"]
+        box.setCurrentIndex(box.findData("ibis"))
+        app.processEvents()
+        assert "c_pf" not in win.props._inputs        # the generic values give way
+        picker = win.props._inputs["ibis"]
+        picker.ed_file.setText(ibs_path)
+        picker.ed_file.editingFinished.emit()
+        app.processEvents()
+        assert win.props._inputs["ibis"] is picker
+        return win.sch.part(ref)
+
+    tx = pick("TX1")
+    assert tx.params["ibis_model"] == "OUT50"         # the first that can drive
+    assert ("IBIS OUT50", "param") in S.label_lines(tx, win.sch)
+    assert pick("RX1").params["ibis_model"] == "IN1"
+    assert build(win.sch).setup.si_channels[0].driver.ibis_file == ibs_path
+    win.canvas.undo()                                 # the file and its model: one edit
+    app.processEvents()
+    assert win.sch.part("RX1").params["ibis_file"] == ""
+    assert win.sch.part("RX1").params["ibis_model"] == ""
+    win.close()
+
+
+def test_the_board_panels_buffer_box_picks_the_same_way(ibs_path):
+    pytest.importorskip("qtpy")
+    from qtpy.QtWidgets import QApplication
+    _app = QApplication.instance() or QApplication([])
+    from faradeye.si.gui.panel import BufferBox
+    from faradeye.si.model import Buffer
+    box, b = BufferBox("Driver buffer", True), Buffer()
+    box.load(b)
+    box.cmb_kind.setCurrentIndex(box.cmb_kind.findData("ibis"))
+    box.ibis.ed_file.setText(ibs_path)
+    box.ibis.ed_file.editingFinished.emit()
+    assert (b.kind, b.ibis_file, b.ibis_model) == ("ibis", ibs_path, "OUT50")
+    assert box.spin_c.isHidden() and not box.ibis.isHidden()
