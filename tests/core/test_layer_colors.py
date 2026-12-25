@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from faradeye.sources.kicad_ipc import colors
+from faradeye.sources.kicad_ipc import colors, folders
 from faradeye.core.model.board import CopperLayer
 from faradeye.core.viz import layer_colors
 
@@ -13,8 +13,8 @@ from faradeye.core.viz import layer_colors
 def kicad_home(tmp_path, monkeypatch):
     """A KiCad settings folder with one folder per version, and nothing else to find:
     3rd-party themes only under ``tmp_path / "third"``, never this machine's."""
-    monkeypatch.setattr(colors, "_config_roots", lambda: [tmp_path])
-    monkeypatch.setattr(colors, "_third_party_dirs", lambda version: [tmp_path / "third"])
+    monkeypatch.setattr(folders, "config_roots", lambda: [tmp_path])
+    monkeypatch.setattr(folders, "third_party_dirs", lambda version: [tmp_path / "third"])
 
     def version(name, theme=None, files=None):
         folder = tmp_path / name
@@ -97,7 +97,7 @@ def test_a_content_manager_theme_whose_path_is_gone_is_found_again(kicad_home, t
 
 def test_the_3rd_party_folder_follows_kicads_variable(monkeypatch, tmp_path):
     monkeypatch.setenv("KICAD10_3RD_PARTY", str(tmp_path))
-    assert colors._third_party_dirs("10.0")[0] == tmp_path
+    assert folders.third_party_dirs("10.0")[0] == tmp_path
 
 
 def test_the_running_versions_settings_win(kicad_home):

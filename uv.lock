@@ -798,6 +798,7 @@ name = "faradeye"
 version = "0.9.3"
 source = { editable = "." }
 dependencies = [
+    { name = "altium-monkey", marker = "python_full_version >= '3.12'" },
     { name = "matplotlib", version = "3.10.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "matplotlib", version = "3.11.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
@@ -820,9 +821,6 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
-altium = [
-    { name = "altium-monkey", marker = "python_full_version >= '3.12'" },
-]
 kicad = [
     { name = "kicad-python" },
     { name = "pypardiso", marker = "(platform_machine == 'AMD64' or platform_machine == 'x86_64') and (sys_platform == 'linux' or sys_platform == 'win32')" },
@@ -831,7 +829,7 @@ kicad = [
 [package.dev-dependencies]
 dev = [
     { name = "bump-my-version" },
-    { name = "faradeye", extra = ["altium", "kicad"] },
+    { name = "faradeye", extra = ["kicad"] },
     { name = "prek" },
     { name = "pytest" },
     { name = "pytest-timeout" },
@@ -862,7 +860,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "altium-monkey", marker = "python_full_version >= '3.12' and extra == 'altium'", specifier = ">=2026.9.22" },
+    { name = "altium-monkey", marker = "python_full_version >= '3.12'", specifier = ">=2026.9.22" },
     { name = "kicad-python", marker = "extra == 'kicad'", specifier = ">=0.7.1" },
     { name = "matplotlib", specifier = ">=3.8" },
     { name = "numpy", specifier = ">=1.24" },
@@ -879,12 +877,11 @@ requires-dist = [
     { name = "sparta-solver", specifier = ">=0.3.9" },
     { name = "triangle", specifier = ">=20230923" },
 ]
-provides-extras = ["kicad", "altium"]
+provides-extras = ["kicad"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "bump-my-version", specifier = ">=1.8.1" },
-    { name = "faradeye", extras = ["altium"] },
     { name = "faradeye", extras = ["kicad"] },
     { name = "prek", specifier = ">=0.5.10" },
     { name = "pytest", specifier = ">=8" },

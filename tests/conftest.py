@@ -22,8 +22,8 @@ if os.name == "nt":
 @pytest.fixture(autouse=True)
 def no_kicad_settings(monkeypatch):
     """Tests never read this machine's KiCad color theme."""
-    from faradeye.sources.kicad_ipc import colors
-    monkeypatch.setattr(colors, "_config_roots", lambda: [])
+    from faradeye.sources.kicad_ipc import folders
+    monkeypatch.setattr(folders, "config_roots", lambda: [])
 
 
 @pytest.fixture(autouse=True)

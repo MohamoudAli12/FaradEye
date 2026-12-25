@@ -5,6 +5,7 @@
     python -m faradeye link.faradeye-sch.json   # standalone, opening this schematic
     python -m faradeye --dump out.json.gz   # extract from the running KiCad and save, no GUI
     python -m faradeye --create-shortcut    # put FaradEye in the Start menu / applications menu
+    python -m faradeye --install-kicad-plugin   # add the FaradEye button to KiCad
 
 Started from a terminal, FaradEye runs standalone and needs no KiCad. Installed as a package
 (pip, pipx, uv tool), its first start puts it in the Start menu or applications menu. To run the plugin
@@ -32,6 +33,11 @@ def main(argv=None) -> int:
     ap.add_argument("--create-shortcut", action="store_true",
                     help="put FaradEye in the Start menu (Windows), the applications menu (Linux) "
                          "or ~/Applications (macOS), then exit")
+    ap.add_argument("--install-kicad-plugin", action="store_true",
+                    help="add the FaradEye button to KiCad's PCB editor, run by this "
+                         "installed FaradEye, then exit")
+    ap.add_argument("--remove-kicad-plugin", action="store_true",
+                    help="take away the button --install-kicad-plugin added, then exit")
     ap.add_argument("--debug", action="store_true")
     args = ap.parse_args(argv)
     if args.create_shortcut:
@@ -51,6 +57,9 @@ def main(argv=None) -> int:
               f"    python \"{Path(__file__).resolve().parents[1] / 'faradeye_launcher.py'}\"",
               file=sys.stderr)
         return 2
+    if args.install_kicad_plugin or args.remove_kicad_plugin:
+        from faradeye.sources.kicad_ipc import plugin_install
+        return plugin_install.run(remove=args.remove_kicad_plugin)
 
     from faradeye.gui.app import setup_logging
     setup_logging(logging.DEBUG if args.debug else logging.INFO)

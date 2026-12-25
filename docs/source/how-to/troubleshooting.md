@@ -62,9 +62,10 @@ their pads because the format does not say where they sit.
 
 ### An Altium board does not open, or looks wrong
 
-- **Needs the optional altium-monkey package**: answer **Yes** to install it, or run
-  `python3 faradeye_launcher.py --add-altium`.
-- **Needs Python 3.12 or newer**: install 3.12+ and run the launcher with `--repair`.
+- **Needs the optional altium-monkey package** (release zip): answer **Yes** to install it,
+  or run `python3 faradeye_launcher.py --add-altium`.
+- **Needs Python 3.12 or newer**: install 3.12+ and run the launcher with `--repair`, or
+  reinstall with `pipx install --force --python 3.12 faradeye`.
 - **Copper missing from a polygon**: repour all polygons in Altium and save.
 - **A part has no 3D model**: only models embedded in the `.PcbDoc` are shown.
 

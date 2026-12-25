@@ -29,7 +29,7 @@ HyperLynx (`.hyp`)
 : Exported by most layout tools.
 
 Altium Designer (`.PcbDoc`, `.PrjPcb`)
-: Needs the {ref}`optional Altium reader <install>`. Polygons are used as last poured, so
+: Needs the {ref}`Altium reader <install>` (included from PyPI). Polygons are used as last poured, so
   repour all and save in Altium first.
 
 FaradEye snapshots (`.faradeye.json.gz`)

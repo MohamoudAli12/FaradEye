@@ -24,7 +24,7 @@ from faradeye.launcher.system import child_kwargs
 
 PARDISO = "pypardiso"
 #: Altium board support, added on request (``--add-altium``); kept equal to pyproject.toml's
-#: "altium" extra by tests/core/test_requirements.py.
+#: dependency by tests/core/test_requirements.py.
 ALTIUM = "altium-monkey>=2026.9.22"
 ALTIUM_MIN_PYTHON = (3, 12)
 MANIFEST = Path(__file__).with_name("deps_manifest.json")

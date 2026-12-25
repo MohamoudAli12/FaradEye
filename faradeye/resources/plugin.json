@@ -1,0 +1,22 @@
+{
+    "$schema": "https://go.kicad.org/api/schemas/v1",
+    "identifier": "com.github.mohamoudali12.faradeye",
+    "name": "FaradEye",
+    "description": "Power integrity: DC IR drop, current density, via currents and temperature in 3D, and AC PDN impedance over frequency",
+    "runtime": {
+        "type": "python",
+        "min_version": "3.10"
+    },
+    "actions": [
+        {
+            "identifier": "faradeye.open",
+            "name": "FaradEye Power Integrity",
+            "description": "Open the FaradEye power integrity analyzer",
+            "show-button": true,
+            "scopes": ["pcb"],
+            "entrypoint": "faradeye_entry.py",
+            "icons-light": ["faradeye/resources/faradeye_24.png", "faradeye/resources/faradeye_48.png"],
+            "icons-dark": ["faradeye/resources/faradeye_24.png", "faradeye/resources/faradeye_48.png"]
+        }
+    ]
+}

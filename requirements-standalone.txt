@@ -1,5 +1,6 @@
 # What FaradEye needs standalone; the launcher installs these into its own environment.
-# Kept equal to pyproject.toml's dependencies by tests/test_requirements.py.
+# Kept equal to pyproject.toml's dependencies, less the Altium reader (which the launcher adds
+# on request), by tests/core/test_requirements.py.
 PySide6-Essentials>=6.6
 qtpy>=2.4
 pyvista>=0.44

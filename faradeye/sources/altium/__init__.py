@@ -5,9 +5,8 @@ from __future__ import annotations
 
 from faradeye.sources.base import ReaderMissing
 
-#: The package that reads Altium files, as pip names it, and what installs it with FaradEye.
+#: The package that reads Altium files, as pip names it.
 PACKAGE = "altium-monkey"
-EXTRA = "faradeye[altium]"
 #: The oldest Python it runs on.
 MIN_PYTHON = (3, 12)
 

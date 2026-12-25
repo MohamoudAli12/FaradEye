@@ -88,7 +88,7 @@ jobs:
       - name: Install dependencies
         run: uv pip install -r requirements.txt --group test
 
-      # The optional Altium reader (the "altium" extra) runs on Python 3.12 and newer; its
+      # The Altium reader (in pyproject.toml, not requirements.txt) runs on Python 3.12 and newer; its
       # tests skip elsewhere.
       - name: Install the Altium reader
         if: matrix.python >= '3.12'

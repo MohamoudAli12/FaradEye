@@ -34,8 +34,9 @@ list, never the reverse.
 : Standard library only, because it runs before any dependency is installed.
 
 Entry points
-: `faradeye/__main__.py` (standalone and command line) and `faradeye_entry.py` with
-  `plugin.json` (the KiCad action). `faradeye/host.py` records which one started the app.
+: `faradeye/__main__.py` (standalone and command line) and `faradeye/plugin_entry.py` (the
+  KiCad action), which KiCad reaches through `faradeye_entry.py` and `plugin.json`, or through
+  the plugin `faradeye --install-kicad-plugin` writes. `faradeye/host.py` records which one started the app.
 
 Beside the package: `examples/` (each example board with the script that generates it),
 `tests/`, `docs/` and `pcm/` (the KiCad package).

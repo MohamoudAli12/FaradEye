@@ -7,6 +7,10 @@ milestones rather than versions that were ever set.
 ## Unreleased
 
 ### Added
+- **The KiCad button from a pipx, uv or pip install.** `faradeye --install-kicad-plugin` adds a
+  small plugin to KiCad that starts the installed FaradEye, so the button and the standalone
+  app are one install, updated together; `--remove-kicad-plugin` takes it away. It needs the
+  `kicad` extra: `pipx install "faradeye[kicad]"`.
 - **Jitter for each SI channel**, on a board and in the schematic: the transmitter's random,
   deterministic and duty-cycle distortion, and the receiver's random and deterministic, in UI.
   Left alone they are the interface's, as before, and results do not change. They close the
@@ -17,6 +21,9 @@ milestones rather than versions that were ever set.
   used as a driver.
 
 ### Changed
+- **`pipx install faradeye` includes Altium support**, on Python 3.12 or newer. The `altium`
+  extra is gone: `faradeye[altium]` is now just `faradeye`. The release zip still installs it
+  only when asked.
 - **SPARTA is the main sparse direct solver, on every platform.** `sparta-solver` (AGPL-3.0)
   is now installed with FaradEye and tried first for DC, thermal and AC systems, on the CPU
   in double precision, then PARDISO where it is installed, then SciPy's SuperLU. Each

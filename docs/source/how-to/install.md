@@ -54,9 +54,29 @@ faradeye
 The first start adds FaradEye to the Start menu, the applications menu or `~/Applications`;
 `faradeye --create-shortcut` adds it again. `pipx upgrade faradeye` updates it.
 
-To also read the board from a running KiCad from the command line, install the `kicad` extra:
-`pipx install "faradeye[kicad]"`. This does not add the button in KiCad; that comes from the
-plugin.
+### The KiCad button from the same install
+
+One install can serve both, with one set of packages to download and update. Install the
+`kicad` extra, then add the button:
+
+```sh
+pipx install "faradeye[kicad]"        # or: uv tool install "faradeye[kicad]"
+faradeye --install-kicad-plugin
+```
+
+This adds a small plugin that starts the installed FaradEye to every KiCad 9.0 or later you
+have opened the PCB editor of. In KiCad, enable **Preferences → Plugins → Enable KiCad API**
+and restart the PCB editor. Afterwards:
+
+- `pipx upgrade faradeye` updates the app and the button together.
+- Run `faradeye --install-kicad-plugin` again after installing a new KiCad version, or if
+  FaradEye's environment moves.
+- Run `faradeye --remove-kicad-plugin` before `pipx uninstall faradeye`, which leaves the
+  button behind.
+
+If FaradEye is already installed from the Plugin and Content Manager, uninstall it there
+first. The Flatpak KiCad cannot start programs outside its sandbox: use the Plugin and Content
+Manager with it.
 
 ## Standalone, from the release zip
 
@@ -92,13 +112,17 @@ The plugin gets it with its other requirements. The release-zip launcher install
 default, with an opt-out. **About → Copy version info** says which solver is in use, and a
 solver that cannot load is named in the log. See {doc}`/explanation/solvers`.
 
-## Optional: Altium Designer boards
+## Altium Designer boards
 
-Opening `.PcbDoc` and `.PrjPcb` files needs the optional `altium-monkey` package, which
-needs **Python 3.12 or newer**. Open an Altium board and answer **Yes** when FaradEye offers
-to install it, or run `python3 faradeye_launcher.py --add-altium`. From PyPI:
-`pipx install "faradeye[altium]"`. altium-monkey is AGPL-3.0, which is compatible with
-FaradEye's GPL.
+Opening `.PcbDoc` and `.PrjPcb` files needs the `altium-monkey` package, which needs
+**Python 3.12 or newer**.
+
+- **From PyPI**, `pipx install faradeye` includes it. On Python 3.10 or 3.11 FaradEye installs
+  without it; use `pipx install --python 3.12 faradeye`.
+- **From the release zip** it is optional: open an Altium board and answer **Yes** when
+  FaradEye offers to install it, or run `python3 faradeye_launcher.py --add-altium`.
+
+altium-monkey is AGPL-3.0, which is compatible with FaradEye's GPL.
 
 ## Check it works
 

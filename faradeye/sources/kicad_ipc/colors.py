@@ -11,13 +11,12 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
-import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 from faradeye.core.viz.layer_colors import DEFAULT_COPPER, RGB
+from faradeye.sources.kicad_ipc import folders
 
 log = logging.getLogger(__name__)
 
@@ -30,76 +29,6 @@ def parse_color(text) -> Optional[RGB]:
     if m is None:
         return None
     return tuple(min(255, max(0, int(round(float(v))))) for v in m.groups())
-
-
-def _config_roots() -> List[Path]:
-    """KiCad's settings folders (``kicad/`` holding a folder per version), most likely
-    first. ``KICAD_CONFIG_HOME`` is KiCad's own override."""
-    roots: List[Path] = []
-    env = os.environ.get("KICAD_CONFIG_HOME")
-    if env:
-        roots.append(Path(env))
-    home = Path.home()
-    if sys.platform == "win32":
-        if os.environ.get("APPDATA"):
-            roots.append(Path(os.environ["APPDATA"]) / "kicad")
-    elif sys.platform == "darwin":
-        roots.append(home / "Library" / "Preferences" / "kicad")
-    else:
-        xdg = os.environ.get("XDG_CONFIG_HOME")
-        roots.append((Path(xdg) if xdg else home / ".config") / "kicad")
-        roots.append(home / ".var" / "app" / "org.kicad.KiCad" / "config" / "kicad")
-    return roots
-
-
-def _version_key(name: str):
-    try:
-        return tuple(int(p) for p in name.split("."))
-    except ValueError:
-        return (-1,)
-
-
-def settings_dirs(kicad_version: str = "") -> List[Path]:
-    """Existing per-version settings folders with a ``pcbnew.json``: the running KiCad's
-    version first, then the newest."""
-    m = re.match(r"\D*(\d+)\.(\d+)", kicad_version or "")
-    wanted = [f"{m.group(1)}.{m.group(2)}", f"{m.group(1)}.0"] if m else []
-    found = []
-    for rank, root in enumerate(_config_roots()):
-        try:
-            found += [(rank, d) for d in root.iterdir() if (d / "pcbnew.json").is_file()]
-        except OSError:
-            continue
-
-    def order(item):
-        rank, d = item
-        mine = wanted.index(d.name) if d.name in wanted else len(wanted)
-        return (mine, tuple(-x for x in _version_key(d.name)), rank)
-
-    return [d for _, d in sorted(found, key=order)]
-
-
-def _third_party_dirs(version: str) -> List[Path]:
-    """The Plugin and Content Manager's folders for KiCad ``version`` ("10.0"), where it
-    installs themes under ``colors/``: ``KICAD<major>_3RD_PARTY`` when set, else the
-    platform's place, the Flatpak's too."""
-    out: List[Path] = []
-    major = version.split(".")[0]
-    env = os.environ.get(f"KICAD{major}_3RD_PARTY")
-    if env:
-        out.append(Path(env))
-    home = Path.home()
-    if sys.platform == "win32":
-        out.append(home / "Documents" / "KiCad" / version / "3rdparty")
-    elif sys.platform == "darwin":
-        out.append(home / "Documents" / "KiCad" / version / "3rdparty")
-    else:
-        xdg = os.environ.get("XDG_DATA_HOME")
-        out.append((Path(xdg) if xdg else home / ".local" / "share") / "kicad" / version
-                   / "3rdparty")
-        out.append(home / ".var" / "app" / "org.kicad.KiCad" / "data" / "kicad" / version
-                   / "3rdparty")
-    return out
 
 
 def _named(files, name: str, stem: str) -> Optional[Path]:
@@ -134,7 +63,7 @@ def _theme_file(folder: Path, name: str) -> Optional[Path]:
         found = _named(sorted((folder / "colors").glob("*.json")), name, stem)
         if found is not None:
             return found
-        for root in _third_party_dirs(folder.name):
+        for root in folders.third_party_dirs(folder.name):
             found = _named(sorted((root / "colors").glob("*/*.json")), name, stem)
             if found is not None:
                 return found
@@ -149,7 +78,7 @@ def copper_theme(kicad_version: str = "") -> Tuple[Dict[str, RGB], str]:
     Never raises: anything that cannot be read leaves KiCad's default colors."""
     colors = dict(DEFAULT_COPPER)
     try:
-        for folder in settings_dirs(kicad_version):
+        for folder in folders.settings_dirs(kicad_version):
             try:
                 settings = json.loads((folder / "pcbnew.json").read_text(encoding="utf-8"))
                 name = (settings.get("appearance") or {}).get("color_theme") or ""

@@ -50,8 +50,11 @@ switch at any time.
 | You want | Install | Then |
 |---|---|---|
 | A button in KiCad's PCB editor | KiCad **Plugin and Content Manager** → search *FaradEye* → *Install*. Enable *Preferences → Plugins → Enable KiCad API* first. | Restart the PCB editor; the button appears once KiCad has built the plugin's environment (a few minutes the first time). |
-| The standalone app, from PyPI | `pipx install faradeye` (or `uv tool install faradeye`) | Run `faradeye`. The first start adds it to your applications menu. |
+| The standalone app, from PyPI | `pipx install faradeye` (or `uv tool install faradeye`) | Run `faradeye`. The first start adds it to your applications menu. Opens Altium boards too, on Python 3.12 or newer. |
 | The standalone app, from a release zip | Unzip [`FaradEye-<version>.zip`](https://github.com/MohamoudAli12/FaradEye/releases/latest) anywhere, with Python 3.10–3.13 installed | Run `faradeye_launcher.pyw` (Windows) or `python3 faradeye_launcher.py`. A setup window lists what it will download before installing anything. |
+
+To get the KiCad button and the standalone app from one install: `pipx install "faradeye[kicad]"`,
+then `faradeye --install-kicad-plugin`.
 
 Platform notes (macOS's Python for KiCad, Linux build tools, the optional PARDISO solver,
 Altium support) are in the

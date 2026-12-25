@@ -18,7 +18,7 @@ PACKAGE = ROOT / "faradeye"
 # Modules (as paths relative to the repository) that may import the KiCad source: the
 # entry points, which pick where boards come from and hand that to the window.
 KICAD_SOURCE_USERS = {
-    "faradeye_entry.py",
+    "faradeye/plugin_entry.py",
     "faradeye/__main__.py",
 }
 

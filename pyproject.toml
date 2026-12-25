@@ -36,8 +36,9 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Physics",
     "Environment :: X11 Applications :: Qt",
 ]
-# What FaradEye needs standalone. requirements.txt, which KiCad installs into the plugin's
-# venv, is these plus the "kicad" extra; tests/test_requirements.py keeps them in step.
+# What `pipx install faradeye` gets: requirements-standalone.txt plus the Altium reader.
+# requirements.txt, which KiCad installs into the plugin's venv, is requirements-standalone.txt
+# plus the "kicad" extra; tests/core/test_requirements.py keeps them in step.
 dependencies = [
     "PySide6-Essentials>=6.6",
     "qtpy>=2.4",
@@ -52,6 +53,9 @@ dependencies = [
     "matplotlib>=3.8",
     "PyYAML>=6.0",
     "sparta-solver>=0.3.9",   # the main sparse direct solver (AGPL-3.0)
+    # Altium boards (.PcbDoc, .PrjPcb); AGPL-3.0, Python 3.12 or newer. The launcher adds it on
+    # request (--add-altium); faradeye/launcher/deps.py names the same version.
+    'altium-monkey>=2026.9.22; python_version >= "3.12"',
 ]
 
 [project.optional-dependencies]
@@ -59,9 +63,6 @@ dependencies = [
 # The plugin also gets PARDISO where Intel MKL is published; the launcher asks first.
 kicad = ["kicad-python>=0.7.1",
          'pypardiso>=0.4.6; (sys_platform == "win32" or sys_platform == "linux") and (platform_machine == "AMD64" or platform_machine == "x86_64")']
-# Opening Altium boards (.PcbDoc, .PrjPcb): altium-monkey (AGPL-3.0), Python 3.12 or newer.
-# The launcher adds it with --add-altium; faradeye/launcher/deps.py names the same version.
-altium = ['altium-monkey>=2026.9.22; python_version >= "3.12"']
 
 [dependency-groups]
 # `uv sync` installs the dev group: the plugin's environment (the kicad extra brings
@@ -73,7 +74,6 @@ test = [
 ]
 dev = [
     "faradeye[kicad]",
-    "faradeye[altium]",           # the Altium reader's tests (skipped below Python 3.12)
     "prek>=0.5.10",              # git hooks (prek.toml): `uv run prek install` once per clone
     "bump-my-version>=1.8.1",    # `uv run bump-my-version bump patch|minor|major`
     { include-group = "lint" },

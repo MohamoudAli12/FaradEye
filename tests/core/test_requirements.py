@@ -1,5 +1,6 @@
 """The dependency lists agree: requirements.txt (what KiCad installs into the plugin's venv)
-is pyproject.toml's dependencies (standalone) plus its "kicad" extra (kicad-python)."""
+is requirements-standalone.txt plus pyproject.toml's "kicad" extra (kicad-python), and
+pyproject.toml's dependencies are requirements-standalone.txt plus the Altium reader."""
 
 from pathlib import Path
 
@@ -19,11 +20,19 @@ def _pyproject():
     return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
 
 
+def _altium(dependency: str) -> bool:
+    return dependency.startswith("altium-monkey")
+
+
+def _standalone():
+    """pyproject.toml's dependencies without the Altium reader."""
+    return {d.replace(" ", "") for d in _pyproject()["dependencies"] if not _altium(d)}
+
+
 def test_the_plugin_gets_standalone_plus_kicad():
     project = _pyproject()
-    standalone = {d.replace(" ", "") for d in project["dependencies"]}
     kicad = {d.replace(" ", "") for d in project["optional-dependencies"]["kicad"]}
-    assert _requirements(ROOT / "requirements.txt") == standalone | kicad
+    assert _requirements(ROOT / "requirements.txt") == _standalone() | kicad
 
 
 def test_standalone_needs_no_kicad():
@@ -44,8 +53,7 @@ def test_the_uv_dev_environment_is_the_plugins_plus_the_tools():
 
 
 def test_the_launcher_installs_what_standalone_needs():
-    standalone = {d.replace(" ", "") for d in _pyproject()["dependencies"]}
-    assert _requirements(ROOT / "requirements-standalone.txt") == standalone
+    assert _requirements(ROOT / "requirements-standalone.txt") == _standalone()
 
 
 def test_python_m_faradeye_checks_every_standalone_package():
@@ -68,9 +76,9 @@ def test_the_package_version_is_the_codes():
     assert _pyproject()["version"] == __version__
 
 
-def test_the_launcher_adds_the_altium_extra():
-    """--add-altium installs what pyproject.toml's "altium" extra names."""
+def test_a_package_install_reads_altium_boards():
+    """pipx install faradeye brings the reader --add-altium adds, with no extra to ask for."""
     from faradeye.launcher import deps
-    (extra,) = _pyproject()["optional-dependencies"]["altium"]
-    assert extra.split(";")[0].replace(" ", "") == deps.ALTIUM.replace(" ", "")
-    assert "altium-monkey" not in " ".join(_pyproject()["dependencies"])
+    (reader,) = filter(_altium, _pyproject()["dependencies"])
+    assert reader.split(";")[0].replace(" ", "") == deps.ALTIUM.replace(" ", "")
+    assert "altium" not in _pyproject()["optional-dependencies"]
