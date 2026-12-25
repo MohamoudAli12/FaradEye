@@ -58,11 +58,14 @@ jobs:
           - { os: macos-latest,   python: "3.12" }
           # The oldest kicad-python requirements.txt allows: the API calls must exist there too.
           - { os: ubuntu-latest,  python: "3.11", kipy: "0.7.1" }
-          # With the optional multithreaded direct solver (README: faster solves).
+          # On PARDISO, the backup direct solver, in place of SPARTA (see env below).
           - { os: windows-latest, python: "3.11", pardiso: true }
     env:
       QT_QPA_PLATFORM: offscreen
       PYVISTA_OFF_SCREEN: "true"
+      # SPARTA is tried first wherever it is installed, so the PARDISO job must ask for
+      # PARDISO. Empty is the same as unset: the default order.
+      FARADEYE_DIRECT_SOLVER: ${{ matrix.pardiso && 'pardiso' || '' }}
     steps:
       - uses: actions/checkout@v5
 
