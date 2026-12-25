@@ -7,7 +7,7 @@ name = "faradeye"
 # uv_build reads no version from the code, so it is written here too; KiCad runs the plugin
 # from its folder, uninstalled, so faradeye.__version__ stays. tests/core/test_requirements.py
 # keeps the two equal.
-version = "0.9.3"
+version = "0.10.0"
 description = "Power and signal integrity for PCBs in 3D: DC IR drop, thermal, PDN impedance, coupled noise and eye diagrams, as a KiCad plugin or standalone"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -119,7 +119,7 @@ module-root = ""
 # pushing the tag (git push origin v<version>) releases it (.github/workflows/release.yml).
 # Commit everything first: it refuses a dirty tree. tests/core/test_requirements.py keeps
 # the first two equal.
-current_version = "0.9.3"
+current_version = "0.10.0"
 commit = true
 tag = true
 tag_name = "v{new_version}"

@@ -795,7 +795,7 @@ wheels = [
 
 [[package]]
 name = "faradeye"
-version = "0.9.3"
+version = "0.10.0"
 source = { editable = "." }
 dependencies = [
     { name = "altium-monkey", marker = "python_full_version >= '3.12'" },

@@ -4,7 +4,7 @@ All notable changes to FaradEye, newest first. Each minor version is one develop
 The code's version number went from 0.1.0 straight to 0.5.0, so 0.2.0 to 0.4.0 name
 milestones rather than versions that were ever set.
 
-## Unreleased
+## 0.10.0
 
 ### Added
 - **The KiCad button from a pipx, uv or pip install.** `faradeye --install-kicad-plugin` adds a

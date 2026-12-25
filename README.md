@@ -37,7 +37,7 @@ before there is a layout.
 
 ![The FaradEye board window in dark mode: the multiphase buck example solved in DC, with current-density streamlines converging on the load's ball grid](https://raw.githubusercontent.com/MohamoudAli12/FaradEye/main/docs/source/images/hero-current-density.png)
 
-> **Status: 0.9.3, alpha.** Results are an engineering estimate: sanity-check anything
+> **Status: 0.10.0, alpha.** Results are an engineering estimate: sanity-check anything
 > surprising. FaradEye is a fork of [KiPI](https://github.com/drewsum/KiPI) by Drew Maatman,
 > extended with signal integrity.
 > [Changelog](https://github.com/MohamoudAli12/FaradEye/blob/main/docs/CHANGELOG.md).
