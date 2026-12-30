@@ -35,7 +35,7 @@ def kicad(tmp_path, monkeypatch):
 
 def test_the_packages_plugin_json_is_the_plugins():
     """KiCad needs it beside the entry point, a wheel only has what is in the package."""
-    assert (ROOT / "faradeye/resources/plugin.json").read_text(encoding="utf-8") == \
+    assert (ROOT / "faradeye/resources/kicad_plugin.json").read_text(encoding="utf-8") == \
         (ROOT / "plugin.json").read_text(encoding="utf-8")
 
 

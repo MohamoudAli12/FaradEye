@@ -4,6 +4,14 @@ All notable changes to FaradEye, newest first. Each minor version is one develop
 The code's version number went from 0.1.0 straight to 0.5.0, so 0.2.0 to 0.4.0 name
 milestones rather than versions that were ever set.
 
+## Unreleased
+
+### Fixed
+- **The KiCad button did not appear** when FaradEye ran as a KiCad plugin from its own folder.
+  0.10.0 shipped a second `plugin.json` inside the `faradeye` package; KiCad searches
+  subfolders too, and set the plugin up from that one, which has no `requirements.txt`. It is
+  now `kicad_plugin.json`, and the package check refuses a second `plugin.json`.
+
 ## 0.10.0
 
 ### Added

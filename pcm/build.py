@@ -240,6 +240,8 @@ def main():
                        f"version: metadata says {current['version']}, {version_file} says {cv}")
     if runtime == "ipc":
         problems.check("plugin.json" in names, "runtime ipc: plugin.json must be at the top of plugins/")
+        problems.check(sum(f.name == "plugin.json" for f in files) <= 1,
+                       "runtime ipc: only one plugin.json; KiCad also loads those in subfolders")
         if "plugin.json" in names:
             problems.extend(check_plugin_json(ROOT / "plugin.json"))
             pj = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))

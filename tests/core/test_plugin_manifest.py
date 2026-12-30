@@ -27,6 +27,12 @@ def test_the_taskbar_id_is_the_plugin_identifier():
     assert appid.APP_ID == _manifest()["identifier"]
 
 
+def test_the_package_has_no_second_plugin_json():
+    """KiCad searches a plugin's subfolders too, and of two with one identifier may set up the
+    wrong one: the button then never appears."""
+    assert list((ROOT / "faradeye").rglob("plugin.json")) == []
+
+
 def test_every_icon_the_manifest_names_ships():
     for action in _manifest()["actions"]:
         for key in ("icons-light", "icons-dark"):

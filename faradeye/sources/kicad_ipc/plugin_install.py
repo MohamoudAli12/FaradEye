@@ -56,7 +56,8 @@ class PluginError(RuntimeError):
 
 
 def _manifest() -> dict:
-    return json.loads((RESOURCES / "plugin.json").read_text(encoding="utf-8"))
+    # Not named plugin.json: KiCad loads every file of that name, however deep in the plugin.
+    return json.loads((RESOURCES / "kicad_plugin.json").read_text(encoding="utf-8"))
 
 
 def kicad_versions() -> List[str]:
